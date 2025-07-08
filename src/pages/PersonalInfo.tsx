@@ -40,6 +40,78 @@ const PersonalInfo = () => {
   }, [sessionData.personalInfo]);
 
 
+  const extractAndAnalyzeCV = async (file: File) => {
+    try {
+      // Step 1: Extract text from CV
+      const extractFormData = new FormData();
+      extractFormData.append('file', file);
+
+      const extractResponse = await supabase.functions.invoke('extract-cv-text', {
+        body: extractFormData,
+      });
+
+      if (extractResponse.error) {
+        throw new Error(extractResponse.error.message);
+      }
+
+      const { text } = extractResponse.data;
+      
+      if (!text || text.trim().length < 50) {
+        throw new Error('Impossible d\'extraire suffisamment de texte du CV');
+      }
+
+      // Step 2: Analyze CV with AI
+      const analyzeResponse = await supabase.functions.invoke('analyze-cv', {
+        body: { text },
+      });
+
+      if (analyzeResponse.error) {
+        throw new Error(analyzeResponse.error.message);
+      }
+
+      const { data: cvData } = analyzeResponse.data;
+      
+      // Store CV analysis in session
+      updateSessionData('cvAnalysis', cvData);
+      
+      // Pre-fill form with extracted data
+      setFormData(prev => ({
+        ...prev,
+        firstName: cvData.firstName || prev.firstName,
+        lastName: cvData.lastName || prev.lastName,
+        email: cvData.email || prev.email,
+        phone: cvData.phone || prev.phone,
+        currentCompany: cvData.currentCompany || prev.currentCompany,
+        lastPosition: cvData.lastPosition || prev.lastPosition,
+        yearsOfExperience: cvData.yearsOfExperience?.toString() || prev.yearsOfExperience,
+        currentLocation: cvData.currentLocation || prev.currentLocation,
+        linkedinProfile: cvData.linkedinProfile || prev.linkedinProfile,
+        cvFileName: file.name,
+        cvFilePath: `temp_${Date.now()}_${file.name}`
+      }));
+
+      toast({
+        title: "CV analysé avec succès",
+        description: "Les informations ont été extraites et pré-remplies automatiquement."
+      });
+
+    } catch (error: any) {
+      console.error('CV analysis error:', error);
+      toast({
+        title: "Erreur d'analyse",
+        description: error.message || "Impossible d'analyser le CV. Vous pouvez continuer en remplissant manuellement.",
+        variant: "destructive"
+      });
+      
+      // Still store the file even if analysis fails
+      setFormData(prev => ({
+        ...prev,
+        cvFileName: file.name,
+        cvFilePath: `temp_${Date.now()}_${file.name}`
+      }));
+    }
+  };
+
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -68,24 +140,7 @@ const PersonalInfo = () => {
     setUploading(true);
 
     try {
-      // For now, just store the file name locally
-      // TODO: Implement actual file upload when submitting final data
-      setFormData(prev => ({
-        ...prev,
-        cvFileName: file.name,
-        cvFilePath: `temp_${Date.now()}_${file.name}`
-      }));
-
-      toast({
-        title: "CV sélectionné",
-        description: "Votre CV a été sélectionné et sera uploadé avec votre candidature."
-      });
-    } catch (error: any) {
-      toast({
-        title: "Erreur",
-        description: "Une erreur s'est produite lors de la sélection du fichier.",
-        variant: "destructive"
-      });
+      await extractAndAnalyzeCV(file);
     } finally {
       setUploading(false);
     }
@@ -274,10 +329,17 @@ const PersonalInfo = () => {
                 <div className="space-y-4">
                   <Label>CV (optionnel)</Label>
                   <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center">
-                    {formData.cvFileName ? (
+                    {uploading ? (
+                      <div className="flex items-center justify-center space-y-2">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        <p className="text-sm text-muted-foreground mt-2">
+                          Analyse de votre CV en cours...
+                        </p>
+                      </div>
+                    ) : formData.cvFileName ? (
                       <div className="text-sm text-muted-foreground">
                         <p className="font-medium text-foreground mb-1">✓ {formData.cvFileName}</p>
-                        <p>CV uploadé avec succès</p>
+                        <p>CV analysé et informations pré-remplies</p>
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -297,11 +359,6 @@ const PersonalInfo = () => {
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       disabled={uploading}
                     />
-                    {uploading && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-background/80">
-                        <Loader2 className="h-6 w-6 animate-spin" />
-                      </div>
-                    )}
                   </div>
                 </div>
 

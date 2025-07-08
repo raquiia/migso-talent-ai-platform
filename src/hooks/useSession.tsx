@@ -8,6 +8,7 @@ interface SessionData {
   pmoSkills?: any;
   missionProjection?: any;
   gdprConsent?: boolean;
+  cvAnalysis?: any;
 }
 
 interface SessionContextType {

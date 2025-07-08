@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useAuth } from '@/hooks/useAuth';
+import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, Upload, MapPin, User, Building, Phone, Calendar } from 'lucide-react';
@@ -28,51 +28,17 @@ const PersonalInfo = () => {
     cvFilePath: ''
   });
 
-  const { user } = useAuth();
+  const { sessionData, updateSessionData } = useSession();
   const { toast } = useToast();
   const navigate = useNavigate();
 
   // Redirect if not authenticated
   useEffect(() => {
-    if (!user) {
-      navigate('/auth');
+    if (sessionData.personalInfo) {
+      setFormData(sessionData.personalInfo);
     }
-  }, [user, navigate]);
+  }, [sessionData.personalInfo]);
 
-  // Load existing profile data
-  useEffect(() => {
-    if (user) {
-      loadProfile();
-    }
-  }, [user]);
-
-  const loadProfile = async () => {
-    try {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user?.id)
-        .single();
-
-      if (profile) {
-        setFormData({
-          firstName: profile.first_name || '',
-          lastName: profile.last_name || '',
-          email: profile.email || user?.email || '',
-          phone: profile.phone || '',
-          currentCompany: profile.current_company || '',
-          lastPosition: profile.last_position || '',
-          yearsOfExperience: profile.years_of_experience?.toString() || '',
-          currentLocation: profile.current_location || 'Paris, France',
-          linkedinProfile: profile.linkedin_profile || '',
-          cvFileName: profile.cv_filename || '',
-          cvFilePath: profile.cv_file_path || ''
-        });
-      }
-    } catch (error) {
-      console.error('Error loading profile:', error);
-    }
-  };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -102,32 +68,22 @@ const PersonalInfo = () => {
     setUploading(true);
 
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `cv_${user?.id}_${Date.now()}.${fileExt}`;
-      const filePath = `cvs/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('documents')
-        .upload(filePath, file);
-
-      if (uploadError) {
-        throw uploadError;
-      }
-
+      // For now, just store the file name locally
+      // TODO: Implement actual file upload when submitting final data
       setFormData(prev => ({
         ...prev,
         cvFileName: file.name,
-        cvFilePath: filePath
+        cvFilePath: `temp_${Date.now()}_${file.name}`
       }));
 
       toast({
-        title: "CV uploadé avec succès",
-        description: "Votre CV a été téléchargé."
+        title: "CV sélectionné",
+        description: "Votre CV a été sélectionné et sera uploadé avec votre candidature."
       });
     } catch (error: any) {
       toast({
-        title: "Erreur d'upload",
-        description: error.message,
+        title: "Erreur",
+        description: "Une erreur s'est produite lors de la sélection du fichier.",
         variant: "destructive"
       });
     } finally {
@@ -137,86 +93,36 @@ const PersonalInfo = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .upsert({
-          id: user?.id,
-          first_name: formData.firstName,
-          last_name: formData.lastName,
-          full_name: `${formData.firstName} ${formData.lastName}`,
-          email: formData.email,
-          phone: formData.phone,
-          current_company: formData.currentCompany,
-          last_position: formData.lastPosition,
-          years_of_experience: formData.yearsOfExperience ? parseInt(formData.yearsOfExperience) : null,
-          current_location: formData.currentLocation,
-          linkedin_profile: formData.linkedinProfile,
-          cv_filename: formData.cvFileName,
-          cv_file_path: formData.cvFilePath,
-          updated_at: new Date().toISOString()
-        });
-
-      if (error) throw error;
-
+    
+    if (!formData.firstName || !formData.lastName || !formData.email) {
       toast({
-        title: "Informations sauvegardées",
-        description: "Vos informations personnelles ont été enregistrées."
-      });
-
-      navigate('/qualifications-info');
-    } catch (error: any) {
-      toast({
-        title: "Erreur de sauvegarde",
-        description: error.message,
+        title: "Champs obligatoires",
+        description: "Veuillez remplir tous les champs obligatoires.",
         variant: "destructive"
       });
-    } finally {
-      setLoading(false);
+      return;
     }
+
+    updateSessionData('personalInfo', formData);
+    
+    toast({
+      title: "Informations sauvegardées",
+      description: "Vos informations personnelles ont été enregistrées avec succès."
+    });
+    
+    navigate('/qualifications-info');
   };
 
-  // Auto-save every 30 seconds
+  // Auto-save to session every 30 seconds
   useEffect(() => {
     const interval = setInterval(() => {
-      if (user && (formData.firstName || formData.lastName || formData.phone)) {
-        saveProfile();
+      if (formData.firstName || formData.lastName || formData.phone) {
+        updateSessionData('personalInfo', formData);
       }
     }, 30000);
 
     return () => clearInterval(interval);
-  }, [formData, user]);
-
-  const saveProfile = async () => {
-    try {
-      await supabase
-        .from('profiles')
-        .upsert({
-          id: user?.id,
-          first_name: formData.firstName,
-          last_name: formData.lastName,
-          full_name: `${formData.firstName} ${formData.lastName}`,
-          email: formData.email,
-          phone: formData.phone,
-          current_company: formData.currentCompany,
-          last_position: formData.lastPosition,
-          years_of_experience: formData.yearsOfExperience ? parseInt(formData.yearsOfExperience) : null,
-          current_location: formData.currentLocation,
-          linkedin_profile: formData.linkedinProfile,
-          cv_filename: formData.cvFileName,
-          cv_file_path: formData.cvFilePath,
-          updated_at: new Date().toISOString()
-        });
-    } catch (error) {
-      console.error('Auto-save error:', error);
-    }
-  };
-
-  if (!user) {
-    return null;
-  }
+  }, [formData, updateSessionData]);
 
   return (
     <div className="min-h-screen bg-background p-4">
@@ -403,7 +309,7 @@ const PersonalInfo = () => {
                   <Button 
                     type="button" 
                     variant="outline"
-                    onClick={() => navigate('/auth')}
+                    onClick={() => navigate('/')}
                   >
                     Retour
                   </Button>

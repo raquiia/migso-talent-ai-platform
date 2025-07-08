@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
-import { useAuth } from '@/hooks/useAuth';
+import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, GraduationCap, Briefcase, Settings, Globe } from 'lucide-react';
@@ -61,52 +61,17 @@ const QualificationsInfo = () => {
     englishDetails: ''
   });
 
-  const { user } = useAuth();
+  const { sessionData, updateSessionData } = useSession();
   const { toast } = useToast();
   const navigate = useNavigate();
 
   // Redirect if not authenticated
   useEffect(() => {
-    if (!user) {
-      navigate('/auth');
+    if (sessionData.qualifications) {
+      setFormData(sessionData.qualifications);
     }
-  }, [user, navigate]);
+  }, [sessionData.qualifications]);
 
-  // Load existing data
-  useEffect(() => {
-    if (user) {
-      loadData();
-    }
-  }, [user]);
-
-  const loadData = async () => {
-    try {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user?.id)
-        .single();
-
-      if (profile) {
-        setFormData({
-          diplomaTitle: profile.diploma_title || '',
-          diplomaSchool: profile.diploma_school || '',
-          diplomaYear: profile.diploma_year || '',
-          educationField: profile.education_field || '',
-          recentMissions: profile.recent_missions || '',
-          careerChanges: profile.career_changes || '',
-          selectedMethodologies: profile.methodologies || [],
-          selectedTools: profile.tools || [],
-          customTools: profile.custom_tools || [],
-          englishLevel: profile.english_level || '',
-          englishCertification: profile.english_certification || '',
-          englishDetails: profile.english_details || ''
-        });
-      }
-    } catch (error) {
-      console.error('Error loading data:', error);
-    }
-  };
 
   const handleMethodologyChange = (methodology: string, checked: boolean) => {
     setFormData(prev => ({
@@ -143,52 +108,16 @@ const QualificationsInfo = () => {
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          diploma_title: formData.diplomaTitle,
-          diploma_school: formData.diplomaSchool,
-          diploma_year: formData.diplomaYear,
-          education_field: formData.educationField,
-          recent_missions: formData.recentMissions,
-          career_changes: formData.careerChanges,
-          methodologies: formData.selectedMethodologies,
-          tools: formData.selectedTools,
-          custom_tools: formData.customTools,
-          english_level: formData.englishLevel,
-          english_certification: formData.englishCertification,
-          english_details: formData.englishDetails,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', user?.id);
-
-      if (error) throw error;
-
-      toast({
-        title: "Qualifications sauvegardées",
-        description: "Vos informations de qualification ont été enregistrées."
-      });
-
-      navigate('/sectors-info');
-    } catch (error: any) {
-      toast({
-        title: "Erreur de sauvegarde",
-        description: error.message,
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
+  const handleContinue = () => {
+    updateSessionData('qualifications', formData);
+    
+    toast({
+      title: "Qualifications sauvegardées",
+      description: "Vos qualifications ont été enregistrées avec succès."
+    });
+    
+    navigate('/sectors-info');
   };
-
-  if (!user) {
-    return null;
-  }
 
   return (
     <div className="min-h-screen bg-background p-4">
@@ -421,26 +350,25 @@ const QualificationsInfo = () => {
               </CardContent>
             </Card>
 
-            <form onSubmit={handleSubmit}>
-              <div className="flex justify-between">
-                <Button 
-                  type="button" 
-                  variant="outline"
-                  onClick={() => navigate('/personal-info')}
-                >
-                  Retour
-                </Button>
-                
-                <Button 
-                  type="submit" 
-                  className="btn-hero"
-                  disabled={loading}
-                >
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Continuer
-                </Button>
-              </div>
-            </form>
+            <div className="flex justify-between">
+              <Button 
+                type="button" 
+                variant="outline"
+                onClick={() => {
+                  updateSessionData('qualifications', formData);
+                  navigate('/personal-info');
+                }}
+              >
+                Retour
+              </Button>
+              
+              <Button 
+                onClick={handleContinue}
+                className="btn-hero"
+              >
+                Continuer
+              </Button>
+            </div>
           </div>
         </motion.div>
       </div>

@@ -6,12 +6,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Import PDF.js for Deno
-const pdfjsLib = await import("https://esm.sh/pdfjs-dist@3.11.174/build/pdf.min.js");
-
-// Configure worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = "https://esm.sh/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
-
 serve(async (req) => {
   console.log('Function called with method:', req.method);
   
@@ -57,6 +51,12 @@ serve(async (req) => {
       console.log('Using PDF.js to extract text...');
       
       try {
+        // Import PDF.js dynamically inside the function
+        const pdfjsLib = await import("https://esm.sh/pdfjs-dist@3.11.174/build/pdf.min.js");
+        
+        // Configure worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://esm.sh/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+        
         // Load PDF with PDF.js
         const loadingTask = pdfjsLib.getDocument({ data: uint8Array });
         const pdf = await loadingTask.promise;

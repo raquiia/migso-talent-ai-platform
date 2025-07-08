@@ -40,9 +40,9 @@ function cleanExtractedText(text: string): string {
   return cleaned;
 }
 
-// Simple PDF text extraction using basic text parsing
+// Enhanced PDF text extraction focusing on readable content
 async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
-  console.log('Starting basic PDF text extraction:', arrayBuffer.byteLength, 'bytes');
+  console.log('Starting enhanced PDF text extraction:', arrayBuffer.byteLength, 'bytes');
   
   try {
     const uint8Array = new Uint8Array(arrayBuffer);
@@ -53,7 +53,7 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
       throw new Error('Invalid PDF format');
     }
     
-    // Decode PDF as text and extract readable content
+    // Decode PDF content
     console.log('Extracting readable text from PDF...');
     let pdfString: string;
     
@@ -67,62 +67,112 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
       }
     }
     
-    // Extract text content from PDF streams
     const textParts: string[] = [];
     
-    // Extract text from BT/ET blocks (text objects in PDF)
-    const btPattern = /BT\s+(.*?)\s+ET/gs;
+    // Method 1: Extract text from parentheses (most common readable text format)
+    console.log('Extracting text from parentheses...');
+    const textInParentheses = /\(([^)]+)\)/g;
     let match;
+    while ((match = textInParentheses.exec(pdfString)) !== null) {
+      let text = match[1];
+      if (text && text.length > 0) {
+        // Clean escaped characters
+        text = text
+          .replace(/\\n/g, ' ')
+          .replace(/\\r/g, ' ')
+          .replace(/\\t/g, ' ')
+          .replace(/\\\(/g, '(')
+          .replace(/\\\)/g, ')')
+          .replace(/\\\\/g, '\\')
+          .trim();
+        
+        if (text.length > 0 && /[a-zA-ZÀ-ÿ0-9@.]/.test(text)) {
+          textParts.push(text);
+        }
+      }
+    }
+    
+    // Method 2: Extract text from BT/ET blocks with focus on Tj commands
+    console.log('Extracting from BT/ET blocks...');
+    const btPattern = /BT\b(.*?)ET\b/gs;
     while ((match = btPattern.exec(pdfString)) !== null) {
       const textBlock = match[1];
       if (textBlock) {
-        // Extract strings from PDF text commands like (Hello) Tj or [(Hello)] TJ
-        const stringPattern = /\((.*?)\)|<(.*?)>/g;
-        let stringMatch;
-        while ((stringMatch = stringPattern.exec(textBlock)) !== null) {
-          const text = stringMatch[1] || stringMatch[2];
-          if (text && text.trim().length > 1) {
-            textParts.push(text.trim());
+        // Look for text showing commands: (text) Tj or [(text)] TJ
+        const tjPattern = /\(([^)]*)\)\s*Tj/g;
+        const TJPattern = /\[\(([^)]*)\)\]\s*TJ/g;
+        
+        let tjMatch;
+        while ((tjMatch = tjPattern.exec(textBlock)) !== null) {
+          const text = tjMatch[1].trim();
+          if (text.length > 0 && /[a-zA-ZÀ-ÿ0-9@.]/.test(text)) {
+            textParts.push(text);
+          }
+        }
+        
+        while ((tjMatch = TJPattern.exec(textBlock)) !== null) {
+          const text = tjMatch[1].trim();
+          if (text.length > 0 && /[a-zA-ZÀ-ÿ0-9@.]/.test(text)) {
+            textParts.push(text);
           }
         }
       }
     }
     
-    // Fallback: Extract any readable text patterns
-    if (textParts.length === 0) {
-      console.log('Using fallback text extraction...');
+    // Method 3: Look for stream objects containing text
+    console.log('Extracting from stream objects...');
+    const streamPattern = /stream\s*(.*?)\s*endstream/gs;
+    while ((match = streamPattern.exec(pdfString)) !== null) {
+      const streamContent = match[1];
       
-      // Look for common text patterns
+      // Look for readable text patterns in streams
+      const readablePattern = /\(([^)]{3,})\)/g;
+      let streamMatch;
+      while ((streamMatch = readablePattern.exec(streamContent)) !== null) {
+        let text = streamMatch[1].trim();
+        if (text && /[a-zA-ZÀ-ÿ]/.test(text)) {
+          text = text
+            .replace(/\\n/g, ' ')
+            .replace(/\\r/g, ' ')
+            .replace(/\\t/g, ' ')
+            .trim();
+          if (text.length > 2) {
+            textParts.push(text);
+          }
+        }
+      }
+    }
+    
+    // Method 4: Extract common patterns (emails, phones, names)
+    if (textParts.length < 10) {
+      console.log('Using pattern-based extraction...');
       const patterns = [
-        // Email addresses
-        /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
-        // Phone numbers
-        /(\+?[0-9\s\-\.]{8,})/g,
-        // Names and words (sequences of letters)
-        /([A-ZÀ-ÿ][a-zà-ÿ]{2,}(?:\s+[A-ZÀ-ÿ][a-zà-ÿ]{2,})*)/g,
-        // Years
-        /(19|20)\d{2}/g,
-        // Common CV terms
-        /(Expérience|Formation|Compétences|Education|Skills|Experience)/gi
+        /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, // Emails
+        /(\+?[0-9\s\-\.()]{8,})/g, // Phone numbers
+        /\b([A-ZÀ-ÿ][a-zà-ÿ]{2,}(?:\s+[A-ZÀ-ÿ][a-zà-ÿ]{1,})*)\b/g, // Names
+        /(19|20)\d{2}/g, // Years
+        /\b(Expérience|Formation|Compétences|Education|Skills|Experience|Manager|Chef|Directeur|Consultant|Analyste)\b/gi // CV terms
       ];
       
       patterns.forEach(pattern => {
-        let match;
-        while ((match = pattern.exec(pdfString)) !== null) {
-          const text = match[1] || match[0];
-          if (text && text.trim().length > 1) {
-            textParts.push(text.trim());
+        let patternMatch;
+        while ((patternMatch = pattern.exec(pdfString)) !== null) {
+          const text = (patternMatch[1] || patternMatch[0]).trim();
+          if (text.length > 1 && !textParts.includes(text)) {
+            textParts.push(text);
           }
         }
       });
     }
     
-    // Join and clean the extracted text
-    let extractedText = textParts.join(' ');
+    // Clean and join extracted text
+    const uniqueText = [...new Set(textParts)]; // Remove duplicates
+    let extractedText = uniqueText.join(' ');
     const cleanedText = cleanExtractedText(extractedText);
     
     console.log(`PDF extraction completed: ${cleanedText.length} characters`);
-    console.log('Text preview:', cleanedText.substring(0, 200));
+    console.log('Extracted parts count:', textParts.length);
+    console.log('Text preview:', cleanedText.substring(0, 300));
     
     if (cleanedText.length < 10) {
       throw new Error('Le PDF semble contenir uniquement des images ou être vide. Essayez un PDF avec du texte sélectionnable.');

@@ -26,16 +26,21 @@ serve(async (req) => {
     console.log('CV text length:', text.length);
     console.log('CV text preview:', text.substring(0, 200));
 
-    const prompt = `Analysez ce CV en français et extrayez les informations suivantes au format JSON exact. 
+    const prompt = `Analysez ce CV en français et extrayez les informations suivantes au format JSON exact.
 
-INSTRUCTIONS IMPORTANTES:
+INSTRUCTIONS CRUCIALES:
+- Vous devez analyser TRÈS ATTENTIVEMENT le texte fourni, même s'il semble mal formaté
 - Répondez UNIQUEMENT avec du JSON valide, sans texte avant ou après
 - Si une information n'est pas trouvée, utilisez null ou un tableau vide []
 - Pour yearsOfExperience, calculez depuis la première expérience ou utilisez l'info explicite
 - Pour les secteurs, identifiez les domaines d'activité des entreprises mentionnées
 - Pour les outils/méthodologies, recherchez tous les termes techniques mentionnés
-- Soyez tolérant aux fautes de frappe et à la mise en forme imparfaite du texte
-- Recherchez les informations même si elles sont mal formatées ou incomplètes
+- Soyez TRÈS tolérant aux fautes de frappe, espaces manqués, et mise en forme imparfaite
+- Recherchez les informations même si elles sont dispersées dans le texte
+- Acceptez les variations orthographiques (ex: "Chef de projet", "chef projet", "Chef projet")
+- Cherchez les emails même s'ils sont collés à d'autres mots
+- Cherchez les numéros de téléphone même avec des formats irréguliers
+- Si vous voyez des mots qui ressemblent à des noms/prénoms, considérez-les comme tels
 
 Format de réponse attendu:
 {

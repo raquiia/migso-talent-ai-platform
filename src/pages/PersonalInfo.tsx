@@ -14,6 +14,9 @@ import { Loader2, Upload, MapPin, User, Building, Phone, Calendar } from 'lucide
 const PersonalInfo = () => {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [showDebugInfo, setShowDebugInfo] = useState(false);
+  const [extractedText, setExtractedText] = useState('');
+  const [analysisDetails, setAnalysisDetails] = useState<any>(null);
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -63,15 +66,18 @@ const PersonalInfo = () => {
         throw new Error('L\'extraction du CV a échoué');
       }
 
-      const { text } = extractResponse.data;
+      const { text, wordCount, originalLength } = extractResponse.data;
       console.log(`Extracted text length: ${text?.length || 0}`);
       
+      // Store extracted text for debugging
+      setExtractedText(text || '');
+      
       if (!text || text.trim().length < 20) {
-        throw new Error('Impossible d\'extraire suffisamment de texte du CV. Vérifiez que votre fichier contient du texte lisible.');
+        setShowDebugInfo(true);
+        throw new Error('Impossible d\'extraire suffisamment de texte du CV. Cliquez sur "Voir les détails" pour diagnostiquer.');
       }
 
       // Show extraction success with more details
-      const { wordCount, originalLength } = extractResponse.data;
       toast({
         title: "Texte extrait avec succès",
         description: `${wordCount} mots extraits (${text.length} caractères). Analyse IA en cours...`
@@ -96,8 +102,10 @@ const PersonalInfo = () => {
       const { data: cvData } = analyzeResponse.data;
       console.log('CV analysis result:', cvData);
       
-      // Store CV analysis in session
+      // Store CV analysis in session and debug info
       updateSessionData('cvAnalysis', cvData);
+      setAnalysisDetails(cvData);
+      setShowDebugInfo(true);
       
       // Count fields that were extracted
       const fieldsExtracted = Object.values(cvData).filter(value => 
@@ -429,10 +437,82 @@ const PersonalInfo = () => {
                     {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Continuer
                   </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+                 </div>
+               </form>
+             </CardContent>
+           </Card>
+
+           {/* Debug Information Panel */}
+           {showDebugInfo && (
+             <Card className="mt-6 card-elevated">
+               <CardHeader>
+                 <CardTitle className="text-sm">Informations de débogage</CardTitle>
+               </CardHeader>
+               <CardContent className="space-y-4">
+                 <div>
+                   <Label className="text-xs font-medium">Texte extrait du CV ({extractedText.length} caractères)</Label>
+                   <Textarea 
+                     value={extractedText} 
+                     readOnly 
+                     className="h-32 text-xs mt-1"
+                     placeholder="Aucun texte extrait..."
+                   />
+                 </div>
+                 
+                 {analysisDetails && (
+                   <div>
+                     <Label className="text-xs font-medium">Résultat de l'analyse IA</Label>
+                     <Textarea 
+                       value={JSON.stringify(analysisDetails, null, 2)} 
+                       readOnly 
+                       className="h-32 text-xs mt-1 font-mono"
+                     />
+                   </div>
+                 )}
+                 
+                 <div className="flex gap-2">
+                   <Button
+                     type="button"
+                     variant="outline"
+                     size="sm"
+                     onClick={() => setShowDebugInfo(false)}
+                   >
+                     Masquer les détails
+                   </Button>
+                   
+                   {formData.cvFileName && (
+                     <Button
+                       type="button"
+                       variant="outline"
+                       size="sm"
+                       onClick={() => {
+                         const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+                         if (input?.files?.[0]) {
+                           extractAndAnalyzeCV(input.files[0]);
+                         }
+                       }}
+                     >
+                       Réessayer l'analyse
+                     </Button>
+                   )}
+                 </div>
+               </CardContent>
+             </Card>
+           )}
+
+           {/* Debug Toggle Button */}
+           {(extractedText || analysisDetails) && !showDebugInfo && (
+             <div className="mt-4 text-center">
+               <Button
+                 type="button"
+                 variant="outline"
+                 size="sm"
+                 onClick={() => setShowDebugInfo(true)}
+               >
+                 Voir les détails de l'extraction
+               </Button>
+             </div>
+           )}
         </motion.div>
       </div>
     </div>

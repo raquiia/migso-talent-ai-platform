@@ -5,13 +5,13 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Improved PDF text extraction function
+// Enhanced PDF text extraction with multiple strategies
 async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
   const uint8Array = new Uint8Array(arrayBuffer);
   
   console.log('PDF extraction - File size:', uint8Array.length);
   
-  // Try to decode as UTF-8 first
+  // Convert to string with multiple encoding attempts
   let pdfString: string;
   try {
     pdfString = new TextDecoder('utf-8').decode(uint8Array);
@@ -21,113 +21,110 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
   }
   
   console.log('PDF string length:', pdfString.length);
-  console.log('PDF starts with:', pdfString.substring(0, 100));
+  console.log('PDF preview:', pdfString.substring(0, 200));
   
   let extractedText = '';
+  const textSegments: string[] = [];
   
-  // Method 1: Extract text from BT/ET blocks (PostScript text blocks)
-  const btEtRegex = /BT\s+(.*?)\s+ET/gs;
-  const btEtMatches = pdfString.match(btEtRegex) || [];
-  console.log('Found BT/ET blocks:', btEtMatches.length);
+  // Strategy 1: Extract from text content streams with proper ordering
+  const objRegex = /(\d+)\s+\d+\s+obj[\s\S]*?endobj/g;
+  const objects = pdfString.match(objRegex) || [];
+  console.log('Found PDF objects:', objects.length);
   
-  btEtMatches.forEach(block => {
-    // Look for Tj commands (show text)
-    const tjMatches = block.match(/\((.*?)\)\s*Tj/g) || [];
-    tjMatches.forEach(match => {
-      const text = match.match(/\((.*?)\)/)?.[1];
-      if (text && text.length > 0) {
-        // Clean escape sequences
-        const cleanText = text
-          .replace(/\\n/g, '\n')
-          .replace(/\\r/g, '\r')
-          .replace(/\\t/g, '\t')
-          .replace(/\\\\/g, '\\')
-          .replace(/\\(.)/g, '$1');
-        extractedText += cleanText + ' ';
-      }
-    });
+  objects.forEach(obj => {
+    // Look for text content in objects
+    const streamMatches = obj.match(/stream\s*([\s\S]*?)\s*endstream/g) || [];
     
-    // Look for TJ commands (show text array)
-    const tjArrayMatches = block.match(/\[(.*?)\]\s*TJ/g) || [];
-    tjArrayMatches.forEach(match => {
-      const content = match.match(/\[(.*?)\]/)?.[1];
-      if (content) {
-        const strings = content.match(/\((.*?)\)/g) || [];
-        strings.forEach(str => {
-          const text = str.slice(1, -1);
-          if (text.length > 0) {
-            extractedText += text + ' ';
+    streamMatches.forEach(stream => {
+      const content = stream.replace(/^stream\s*/, '').replace(/\s*endstream$/, '');
+      
+      // Extract text from Tj and TJ operators with position tracking
+      const textCommands = [
+        /\(((?:[^()\\]|\\.|\\(?:[0-7]{1,3}|.))*?)\)\s*Tj/g,
+        /\[((?:[^\[\]()\\]|\([^)]*\)|\\.|\\(?:[0-7]{1,3}|.))*?)\]\s*TJ/g
+      ];
+      
+      textCommands.forEach(regex => {
+        let match;
+        while ((match = regex.exec(content)) !== null) {
+          let text = match[1];
+          
+          if (text.includes('(') && text.includes(')')) {
+            // Handle TJ array format
+            const strings = text.match(/\(([^)]*)\)/g) || [];
+            text = strings.map(s => s.slice(1, -1)).join('');
           }
-        });
-      }
+          
+          // Clean up text
+          text = text
+            .replace(/\\n/g, '\n')
+            .replace(/\\r/g, '\r')
+            .replace(/\\t/g, '\t')
+            .replace(/\\\\/g, '\\')
+            .replace(/\\(.)/g, '$1')
+            .trim();
+          
+          if (text.length > 0 && /[a-zA-ZÀ-ÿ]/.test(text)) {
+            textSegments.push(text);
+          }
+        }
+      });
     });
   });
   
-  // Method 2: Extract from stream objects if BT/ET method didn't work
-  if (extractedText.trim().length < 20) {
-    console.log('BT/ET extraction insufficient, trying stream method');
+  // Strategy 2: Extract from uncompressed text patterns
+  if (textSegments.length === 0) {
+    console.log('No structured text found, trying pattern extraction');
     
-    const streamRegex = /stream\s*(.*?)\s*endstream/gs;
-    const streamMatches = pdfString.match(streamRegex) || [];
-    console.log('Found streams:', streamMatches.length);
+    // Look for readable text patterns throughout the PDF
+    const patterns = [
+      /(?:^|\s)([A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇ][a-zàâäéèêëïîôöùûüÿç]+(?:\s+[A-ZÀÂÄÉÈÊËÏÎÔÖÙÛÜŸÇa-zàâäéèêëïîôöùûüÿç]+)*)/gm,
+      /([a-zA-ZÀ-ÿ][a-zA-ZÀ-ÿ\s]{10,})/g,
+      /([A-Za-zÀ-ÿ0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g,
+      /(\+?[0-9\s\-\.]{8,})/g
+    ];
     
-    streamMatches.forEach((stream, index) => {
-      const streamContent = stream.replace(/^stream\s*/, '').replace(/\s*endstream$/, '');
-      
-      // Look for text patterns in the stream
-      const textPatterns = [
-        /\((.*?)\)/g,  // Parentheses enclosed text
-        /\[(.*?)\]/g,  // Bracket enclosed text
-        /<([0-9A-Fa-f\s]+)>/g  // Hex encoded text
-      ];
-      
-      textPatterns.forEach(pattern => {
-        const matches = streamContent.match(pattern) || [];
-        matches.forEach(match => {
-          let text = match.slice(1, -1);
-          
-          // If it looks like hex, try to decode it
-          if (match.startsWith('<') && /^[0-9A-Fa-f\s]+$/.test(text)) {
-            try {
-              const hex = text.replace(/\s/g, '');
-              const bytes = [];
-              for (let i = 0; i < hex.length; i += 2) {
-                bytes.push(parseInt(hex.substr(i, 2), 16));
-              }
-              text = new TextDecoder('utf-8').decode(new Uint8Array(bytes));
-            } catch (e) {
-              // Keep original text if hex decode fails
-            }
-          }
-          
-          if (text.length > 1 && /[a-zA-ZÀ-ÿ]/.test(text)) {
-            extractedText += text + ' ';
-          }
-        });
+    patterns.forEach(pattern => {
+      const matches = pdfString.match(pattern) || [];
+      matches.forEach(match => {
+        const cleanMatch = match.trim();
+        if (cleanMatch.length > 2 && /[a-zA-ZÀ-ÿ]/.test(cleanMatch)) {
+          textSegments.push(cleanMatch);
+        }
       });
     });
   }
   
-  // Method 3: Fallback - extract readable characters
-  if (extractedText.trim().length < 20) {
-    console.log('Stream extraction insufficient, using fallback method');
+  // Strategy 3: Fallback to character-level extraction
+  if (textSegments.length === 0) {
+    console.log('No patterns found, using character extraction');
     
-    // Extract all printable ASCII and common accented characters
-    const readableChars = pdfString.match(/[a-zA-ZÀ-ÿ0-9\s\.,;:!?\-@()]+/g) || [];
-    const potentialText = readableChars
-      .filter(chunk => chunk.length > 2 && /[a-zA-ZÀ-ÿ]/.test(chunk))
-      .join(' ');
+    const cleanText = pdfString
+      .replace(/[\x00-\x1F\x7F-\x9F]/g, ' ')
+      .replace(/[^\x20-\x7E\u00C0-\u017F\u0100-\u024F]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     
-    if (potentialText.length > extractedText.length) {
-      extractedText = potentialText;
-    }
+    const words = cleanText.split(/\s+/)
+      .filter(word => word.length > 2 && /[a-zA-ZÀ-ÿ]/.test(word));
+    
+    textSegments.push(...words);
   }
   
-  const finalText = extractedText.trim();
-  console.log('PDF extraction result length:', finalText.length);
-  console.log('PDF extraction preview:', finalText.substring(0, 200));
+  // Combine and clean up extracted text
+  extractedText = textSegments
+    .filter(segment => segment.length > 1)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   
-  return finalText;
+  console.log('PDF extraction completed:', {
+    segments: textSegments.length,
+    finalLength: extractedText.length,
+    preview: extractedText.substring(0, 300)
+  });
+  
+  return extractedText;
 }
 
 // Extract text from Word documents

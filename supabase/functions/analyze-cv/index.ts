@@ -23,36 +23,47 @@ serve(async (req) => {
       throw new Error('OpenAI API key not configured');
     }
 
-    const prompt = `Analysez ce CV et extrayez les informations suivantes au format JSON exact. Répondez UNIQUEMENT avec du JSON valide, sans texte avant ou après :
+    console.log('CV text length:', text.length);
+    console.log('CV text preview:', text.substring(0, 200));
 
+    const prompt = `Analysez ce CV en français et extrayez les informations suivantes au format JSON exact. 
+
+INSTRUCTIONS IMPORTANTES:
+- Répondez UNIQUEMENT avec du JSON valide, sans texte avant ou après
+- Si une information n'est pas trouvée, utilisez null ou un tableau vide []
+- Pour yearsOfExperience, calculez depuis la première expérience ou utilisez l'info explicite
+- Pour les secteurs, identifiez les domaines d'activité des entreprises mentionnées
+- Pour les outils/méthodologies, recherchez tous les termes techniques mentionnés
+
+Format de réponse attendu:
 {
-  "firstName": "prénom du candidat",
-  "lastName": "nom du candidat", 
-  "email": "adresse email",
-  "phone": "numéro de téléphone",
-  "currentCompany": "entreprise actuelle ou dernière entreprise",
-  "lastPosition": "dernier poste occupé",
-  "yearsOfExperience": "nombre d'années d'expérience (nombre uniquement)",
-  "currentLocation": "ville/localisation actuelle",
-  "linkedinProfile": "profil LinkedIn si mentionné",
-  "educationLevel": "niveau d'éducation le plus élevé",
-  "educationField": "domaine d'études",
-  "diplomaTitle": "titre du diplôme principal",
-  "diplomaSchool": "école/université du diplôme",
-  "diplomaYear": "année d'obtention du diplôme",
-  "methodologies": ["méthodologies projet mentionnées (Agile, Scrum, etc.)"],
-  "tools": ["outils/logiciels mentionnés"],
-  "sectors": ["secteurs d'activité identifiés"],
+  "firstName": "prénom du candidat ou null",
+  "lastName": "nom du candidat ou null", 
+  "email": "adresse email ou null",
+  "phone": "numéro de téléphone ou null",
+  "currentCompany": "entreprise actuelle ou dernière entreprise ou null",
+  "lastPosition": "dernier poste occupé ou null",
+  "yearsOfExperience": nombre d'années d'expérience (nombre uniquement) ou null,
+  "currentLocation": "ville/localisation actuelle ou null",
+  "linkedinProfile": "profil LinkedIn si mentionné ou null",
+  "educationLevel": "niveau d'éducation le plus élevé ou null",
+  "educationField": "domaine d'études ou null",
+  "diplomaTitle": "titre du diplôme principal ou null",
+  "diplomaSchool": "école/université du diplôme ou null",
+  "diplomaYear": "année d'obtention du diplôme ou null",
+  "methodologies": ["liste des méthodologies projet mentionnées comme Agile, Scrum, Waterfall, PRINCE2, etc."],
+  "tools": ["liste des outils/logiciels mentionnés comme MS Project, Jira, Confluence, Excel, etc."],
+  "sectors": ["liste des secteurs d'activité identifiés comme Finance, IT, Santé, etc."],
   "pmoSkills": {
-    "certifications": ["certifications PMO/projet (PMP, PRINCE2, etc.)"],
-    "projectSize": "taille des projets gérés",
-    "teamSize": "taille des équipes gérées",
-    "budget": "budgets gérés",
-    "complexity": "complexité des projets"
+    "certifications": ["certifications PMO/projet mentionnées comme PMP, PRINCE2, Agile, etc."],
+    "projectSize": "taille des projets gérés (ex: petits, moyens, grands) ou null",
+    "teamSize": "taille des équipes gérées (ex: 2-5, 5-10, 10+) ou null",
+    "budget": "budgets gérés (ex: < 100k€, 100k-1M€, > 1M€) ou null",
+    "complexity": "complexité des projets (ex: simple, moyenne, complexe) ou null"
   }
 }
 
-Texte du CV:
+Texte du CV à analyser:
 ${text}`;
 
     const response = await fetch('https://api.openai.com/v1/chat/completions', {

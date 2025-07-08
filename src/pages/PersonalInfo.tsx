@@ -42,6 +42,8 @@ const PersonalInfo = () => {
 
   const extractAndAnalyzeCV = async (file: File) => {
     try {
+      console.log(`Starting CV analysis for: ${file.name} (${file.type})`);
+      
       // Step 1: Extract text from CV
       const extractFormData = new FormData();
       extractFormData.append('file', file);
@@ -50,29 +52,57 @@ const PersonalInfo = () => {
         body: extractFormData,
       });
 
+      console.log('Extract response:', extractResponse);
+
       if (extractResponse.error) {
-        throw new Error(extractResponse.error.message);
+        console.error('Extract error:', extractResponse.error);
+        throw new Error(`Erreur d'extraction: ${extractResponse.error.message}`);
+      }
+
+      if (!extractResponse.data || !extractResponse.data.success) {
+        throw new Error('L\'extraction du CV a échoué');
       }
 
       const { text } = extractResponse.data;
+      console.log(`Extracted text length: ${text?.length || 0}`);
       
-      if (!text || text.trim().length < 50) {
-        throw new Error('Impossible d\'extraire suffisamment de texte du CV');
+      if (!text || text.trim().length < 20) {
+        throw new Error('Impossible d\'extraire suffisamment de texte du CV. Vérifiez que votre fichier contient du texte lisible.');
       }
+
+      // Show extraction success
+      toast({
+        title: "Texte extrait",
+        description: `${text.length} caractères extraits du CV. Analyse en cours...`
+      });
 
       // Step 2: Analyze CV with AI
       const analyzeResponse = await supabase.functions.invoke('analyze-cv', {
         body: { text },
       });
 
+      console.log('Analyze response:', analyzeResponse);
+
       if (analyzeResponse.error) {
-        throw new Error(analyzeResponse.error.message);
+        console.error('Analyze error:', analyzeResponse.error);
+        throw new Error(`Erreur d'analyse: ${analyzeResponse.error.message}`);
+      }
+
+      if (!analyzeResponse.data || !analyzeResponse.data.success) {
+        throw new Error('L\'analyse du CV a échoué');
       }
 
       const { data: cvData } = analyzeResponse.data;
+      console.log('CV analysis result:', cvData);
       
       // Store CV analysis in session
       updateSessionData('cvAnalysis', cvData);
+      
+      // Count fields that were extracted
+      const fieldsExtracted = Object.values(cvData).filter(value => 
+        value !== null && value !== '' && 
+        (Array.isArray(value) ? value.length > 0 : true)
+      ).length;
       
       // Pre-fill form with extracted data
       setFormData(prev => ({
@@ -92,14 +122,21 @@ const PersonalInfo = () => {
 
       toast({
         title: "CV analysé avec succès",
-        description: "Les informations ont été extraites et pré-remplies automatiquement."
+        description: `${fieldsExtracted} informations extraites et pré-remplies automatiquement.`
       });
 
     } catch (error: any) {
       console.error('CV analysis error:', error);
+      
+      // Show detailed error message
+      let errorMessage = "Impossible d'analyser le CV.";
+      if (error.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "Erreur d'analyse",
-        description: error.message || "Impossible d'analyser le CV. Vous pouvez continuer en remplissant manuellement.",
+        description: `${errorMessage} Vous pouvez continuer en remplissant manuellement.`,
         variant: "destructive"
       });
       

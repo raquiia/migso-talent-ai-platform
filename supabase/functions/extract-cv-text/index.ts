@@ -5,137 +5,118 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Robust PDF text extraction using proper PDF parsing
+// Import pdf-parse library via Deno CDN
+const { default: pdfParse } = await import('https://esm.sh/pdf-parse@1.1.1');
+
+// Robust PDF text extraction using pdf-parse library
 async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
-  const uint8Array = new Uint8Array(arrayBuffer);
-  
-  console.log('PDF extraction - File size:', uint8Array.length);
+  console.log('PDF extraction - File size:', arrayBuffer.byteLength);
   
   try {
-    // Convert to string for parsing
-    let pdfString = new TextDecoder('latin1').decode(uint8Array);
-    console.log('PDF string length:', pdfString.length);
+    // Use pdf-parse library for robust PDF text extraction
+    const pdfData = await pdfParse(arrayBuffer);
     
-    let extractedText = '';
+    console.log('PDF parsed successfully:', {
+      pages: pdfData.numpages,
+      info: pdfData.info,
+      textLength: pdfData.text?.length || 0
+    });
+
+    let extractedText = pdfData.text || '';
+    
+    // Clean up the extracted text
+    extractedText = extractedText
+      .replace(/\s+/g, ' ')           // Multiple spaces to single space
+      .replace(/\n\s*\n/g, '\n')      // Multiple newlines to single newline
+      .replace(/\t+/g, ' ')           // Tabs to spaces
+      .trim();
+
+    // Additional cleanup for common PDF artifacts
+    extractedText = extractedText
+      .replace(/\f/g, ' ')            // Form feed characters
+      .replace(/\r/g, '')             // Carriage returns
+      .replace(/[^\w\sÀ-ÿ@.,:;!?\-()\/'"]/g, ' ') // Keep only readable characters
+      .replace(/\s+/g, ' ')           // Clean up multiple spaces again
+      .trim();
+
+    console.log('PDF extraction completed:', {
+      originalLength: pdfData.text?.length || 0,
+      cleanedLength: extractedText.length,
+      preview: extractedText.substring(0, 200),
+      wordCount: extractedText.split(/\s+/).filter(w => w.length > 1).length
+    });
+
+    return extractedText;
+    
+  } catch (error) {
+    console.error('PDF-parse failed, falling back to manual extraction:', error);
+    
+    // Fallback to manual extraction if pdf-parse fails
+    return await extractTextFromPDFManual(arrayBuffer);
+  }
+}
+
+// Fallback manual PDF extraction (improved version of the old method)
+async function extractTextFromPDFManual(arrayBuffer: ArrayBuffer): Promise<string> {
+  const uint8Array = new Uint8Array(arrayBuffer);
+  console.log('Manual PDF extraction - File size:', uint8Array.length);
+  
+  try {
+    // Try UTF-8 first, then latin1
+    let pdfString: string;
+    try {
+      pdfString = new TextDecoder('utf-8').decode(uint8Array);
+    } catch {
+      pdfString = new TextDecoder('latin1').decode(uint8Array);
+    }
+    
     const textSegments: string[] = [];
     
-    // Strategy 1: Extract from uncompressed streams (most common in modern PDFs)
-    const streamRegex = /stream\s*\n([\s\S]*?)\nendstream/g;
-    let streamMatch;
+    // Strategy 1: Extract email addresses (high confidence)
+    const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+    const emails = pdfString.match(emailRegex) || [];
+    textSegments.push(...emails);
     
-    while ((streamMatch = streamRegex.exec(pdfString)) !== null) {
-      const streamContent = streamMatch[1];
+    // Strategy 2: Extract phone numbers
+    const phoneRegex = /(?:\+33|0)[1-9](?:[.\s-]?\d{2}){4}/g;
+    const phones = pdfString.match(phoneRegex) || [];
+    textSegments.push(...phones);
+    
+    // Strategy 3: Extract readable words (avoiding binary data)
+    const readableWordRegex = /(?:^|\s)([A-Za-zÀ-ÿ]{3,}(?:\s+[A-Za-zÀ-ÿ]{3,})*)/g;
+    let wordMatch;
+    
+    while ((wordMatch = readableWordRegex.exec(pdfString)) !== null) {
+      const word = wordMatch[1];
       
-      // Check if stream is not compressed (no /FlateDecode)
-      if (!streamContent.includes('/FlateDecode')) {
-        // Extract text commands: (text)Tj and [(text)]TJ
-        const textRegex = /\(([^)]*)\)\s*Tj|BT\s+[^(]*\(([^)]*)\)|Td\s+\(([^)]*)\)/g;
-        let textMatch;
-        
-        while ((textMatch = textRegex.exec(streamContent)) !== null) {
-          const text = textMatch[1] || textMatch[2] || textMatch[3];
-          if (text && text.length > 0) {
-            // Decode PDF text encoding
-            const cleanText = text
-              .replace(/\\n/g, '\n')
-              .replace(/\\r/g, '\r') 
-              .replace(/\\t/g, ' ')
-              .replace(/\\\\/g, '\\')
-              .replace(/\\(.)/g, '$1')
-              .trim();
-            
-            if (cleanText.length > 0 && /[a-zA-ZÀ-ÿ0-9@.]/.test(cleanText)) {
-              textSegments.push(cleanText);
-            }
-          }
-        }
+      // Filter out PDF metadata keywords
+      if (!word.match(/^(Font|Encoding|Object|Stream|Content|Metadata|Type|Length|Filter|Root|Info|Catalog|Page|MediaBox|Resources|ProcSet|ExtGState|XObject|Transparency|Creator|Producer|Title|Subject|Author|Keywords|WinAnsiEncoding|FontDescriptor|ItalicAngle|FontWeight|BitsPerComponent|Interpolate|FlateDecode|CIDFontType)$/i)) {
+        textSegments.push(word);
       }
     }
     
-    // Strategy 2: Look for readable text in the raw PDF content
-    if (textSegments.length === 0) {
-      console.log('No text streams found, trying content extraction');
-      
-      // Extract email addresses
-      const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-      const emails = pdfString.match(emailRegex) || [];
-      textSegments.push(...emails);
-      
-      // Extract phone numbers  
-      const phoneRegex = /(?:\+33|0)[1-9](?:[.\s-]?\d{2}){4}/g;
-      const phones = pdfString.match(phoneRegex) || [];
-      textSegments.push(...phones);
-      
-      // Extract words and names (avoiding PDF metadata)
-      const wordRegex = /(?:^|[^a-zA-ZÀ-ÿ])([A-ZÀ-ÿ][a-zà-ÿ]{2,}(?:\s+[A-ZÀ-ÿ][a-zà-ÿ]{2,})*)/g;
-      let wordMatch;
-      
-      while ((wordMatch = wordRegex.exec(pdfString)) !== null) {
-        const word = wordMatch[1];
-        
-        // Skip PDF-specific terms
-        if (!word.match(/^(Font|Encoding|Object|Stream|Content|Metadata|Type|Length|Filter|Root|Info|Catalog|Page|MediaBox|Resources|ProcSet|ExtGState|XObject|Transparency|StructParents|StructTreeRoot|Marked|ViewerPreferences|DisplayDocTitle|CreationDate|Producer|Creator|Subject|Title|Author|Keywords|WinAnsiEncoding|FontDescriptor|ItalicAngle|FontWeight|BitsPerComponent|Interpolate|FlateDecode|CIDFontType|CIDToGIDMap|CIDSystemInfo|Supplement|DescendantFonts|CourierNewPSMT|ListNumbering)$/i)) {
-          textSegments.push(word);
-        }
-      }
-      
-      // Extract longer text sequences
-      const textRegex = /[a-zA-ZÀ-ÿ][a-zA-ZÀ-ÿ\s,.-]{15,}/g;
-      const longTexts = pdfString.match(textRegex) || [];
-      
-      longTexts.forEach(text => {
-        const cleanText = text
-          .replace(/[^\w\sÀ-ÿ,.-]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        
-        if (cleanText.length > 10 && !cleanText.match(/^(Font|Encoding|Object)/i)) {
-          textSegments.push(cleanText);
-        }
-      });
-    }
+    // Strategy 4: Extract numbers (years, dates, etc.)
+    const numberRegex = /\b(?:19|20)\d{2}\b|\b\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}\b/g;
+    const numbers = pdfString.match(numberRegex) || [];
+    textSegments.push(...numbers);
     
-    // Strategy 3: Advanced pattern matching for CV-specific content
-    if (textSegments.length < 5) {
-      console.log('Limited extraction, trying advanced patterns');
-      
-      // Look for structured CV content patterns
-      const cvPatterns = [
-        // Names (Capitalized words)
-        /(?:^|\s)([A-ZÀ-ÿ]{2,}\s+[A-ZÀ-ÿ]{2,})/g,
-        // Companies/positions
-        /(?:Entreprise|Company|Société|Poste|Position|Chef|Manager|Directeur|Consultant)\s*:?\s*([A-ZÀ-ÿ][a-zà-ÿ\s]+)/gi,
-        // Dates
-        /(?:19|20)\d{2}|(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)/gi,
-        // Skills/technologies
-        /(?:Excel|Word|PowerPoint|Project|Jira|Confluence|Agile|Scrum|PMO|SAP|Python|Java|JavaScript)/gi,
-        // Education
-        /(?:Diplôme|Master|Bachelor|Licence|Formation|École|Université|Institut)\s*:?\s*([A-ZÀ-ÿ][a-zà-ÿ\s]+)/gi
-      ];
-      
-      cvPatterns.forEach(pattern => {
-        const matches = pdfString.match(pattern) || [];
-        textSegments.push(...matches.map(m => m.trim()));
-      });
-    }
-    
-    // Combine and clean up extracted text
-    extractedText = textSegments
+    // Combine and clean up
+    const extractedText = textSegments
       .filter(segment => segment && segment.length > 1)
       .join(' ')
       .replace(/\s+/g, ' ')
       .trim();
     
-    console.log('PDF extraction completed:', {
+    console.log('Manual PDF extraction completed:', {
       segments: textSegments.length,
       finalLength: extractedText.length,
-      preview: extractedText.substring(0, 500)
+      preview: extractedText.substring(0, 200)
     });
     
     return extractedText;
     
   } catch (error) {
-    console.error('Error in PDF extraction:', error);
+    console.error('Manual PDF extraction failed:', error);
     throw new Error(`PDF extraction failed: ${error.message}`);
   }
 }

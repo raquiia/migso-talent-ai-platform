@@ -454,7 +454,7 @@ const PersonalInfo = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-3 bg-muted rounded-lg">
+                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-3 bg-muted rounded-lg">
                     <div className="text-center">
                       <div className="text-lg font-bold text-primary">{extractedText.length}</div>
                       <div className="text-xs text-muted-foreground">Caractères extraits</div>
@@ -464,6 +464,16 @@ const PersonalInfo = () => {
                         {extractedText.split(/\s+/).filter(w => w.length > 2).length}
                       </div>
                       <div className="text-xs text-muted-foreground">Mots détectés</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-primary">
+                        {(() => {
+                          const words = extractedText.split(/\s+/).filter(w => w.length > 2);
+                          const readableWords = words.filter(w => /^[a-zA-ZÀ-ÿ]+$/.test(w));
+                          return words.length > 0 ? Math.round((readableWords.length / words.length) * 100) : 0;
+                        })()}%
+                      </div>
+                      <div className="text-xs text-muted-foreground">Qualité du texte</div>
                     </div>
                     <div className="text-center">
                       <div className="text-lg font-bold text-primary">

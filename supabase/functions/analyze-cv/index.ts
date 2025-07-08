@@ -31,6 +31,7 @@ serve(async (req) => {
 INSTRUCTIONS CRITIQUES:
 - Répondez UNIQUEMENT avec du JSON valide, sans texte supplémentaire
 - Si une information n'existe pas, utilisez null ou un tableau vide []
+- Gardez la structure JSON SIMPLE et PLATE - évitez les objets imbriqués trop profonds
 - Soyez TRÈS tolérant aux erreurs de formatage, fautes de frappe, espaces manqués
 - Recherchez les informations même si elles sont dispersées ou mal formatées
 - Acceptez toutes les variations orthographiques possibles
@@ -40,6 +41,7 @@ INSTRUCTIONS CRITIQUES:
 - Pour les secteurs, identifiez les domaines des entreprises mentionnées
 - Pour les outils, cherchez TOUS les termes techniques (Excel, Word, SAP, Agile, etc.)
 - Soyez créatif pour extraire le maximum d'informations utiles
+- Pour les entreprises, utilisez des propriétés SIMPLES sans imbrication complexe
 
 EXEMPLES DE CV TYPIQUES:
 - "Jean DUPONT" ou "jean dupont" ou "JEAN Dupont" → firstName: "Jean", lastName: "DUPONT"
@@ -72,7 +74,7 @@ Format de réponse attendu:
     "companies": [
       {
         "name": "nom de l'entreprise",
-        "position": "poste occupé",
+        "position": "poste occupé", 
         "period": "période (ex: 2021-2024, 2021-présent)",
         "missions": "principales missions et responsabilités"
       }
@@ -123,8 +125,8 @@ ${text}`;
           },
           { role: 'user', content: prompt }
         ],
-        temperature: 0.2,
-        max_tokens: 2000,
+        temperature: 0.1,
+        max_tokens: 3000,
       }),
     });
 

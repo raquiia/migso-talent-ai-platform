@@ -59,29 +59,50 @@ const PMOSkills = () => {
       const cvPmoSkills = sessionData.cvAnalysis.pmoSkills;
       const preFilledSkills: Record<string, number> = {};
       
+      // Helper function to extract value from complex objects
+      const extractValue = (obj: any) => {
+        if (obj === null || obj === undefined) return null;
+        if (typeof obj === 'string') return obj;
+        if (typeof obj === 'number') return obj;
+        if (obj._type === 'MaxDepthReached') return obj.value || null;
+        return obj;
+      };
+      
       // Map CV skills assessment to our skill categories
       if (cvPmoSkills.skillsAssessment) {
-        if (cvPmoSkills.skillsAssessment.planning) preFilledSkills.planning = cvPmoSkills.skillsAssessment.planning;
-        if (cvPmoSkills.skillsAssessment.budget) preFilledSkills.budget = cvPmoSkills.skillsAssessment.budget;
-        if (cvPmoSkills.skillsAssessment.stakeholders) preFilledSkills.stakeholders = cvPmoSkills.skillsAssessment.stakeholders;
-        if (cvPmoSkills.skillsAssessment.risk) preFilledSkills.risk = cvPmoSkills.skillsAssessment.risk;
-        if (cvPmoSkills.skillsAssessment.governance) preFilledSkills.governance = cvPmoSkills.skillsAssessment.governance;
+        const planning = extractValue(cvPmoSkills.skillsAssessment.planning);
+        const budget = extractValue(cvPmoSkills.skillsAssessment.budget);
+        const stakeholders = extractValue(cvPmoSkills.skillsAssessment.stakeholders);
+        const risk = extractValue(cvPmoSkills.skillsAssessment.risk);
+        const governance = extractValue(cvPmoSkills.skillsAssessment.governance);
+        
+        if (planning) preFilledSkills.planning = parseInt(planning.toString());
+        if (budget) preFilledSkills.budget = parseInt(budget.toString());
+        if (stakeholders) preFilledSkills.stakeholders = parseInt(stakeholders.toString());
+        if (risk) preFilledSkills.risk = parseInt(risk.toString());
+        if (governance) preFilledSkills.governance = parseInt(governance.toString());
       }
       
       // Generate pre-filled essay from CV data
       let preFilledEssay = '';
-      if (sessionData.cvAnalysis.professionalExperience?.recentMissions) {
-        preFilledEssay = sessionData.cvAnalysis.professionalExperience.recentMissions;
+      const recentMissions = extractValue(sessionData.cvAnalysis.professionalExperience?.recentMissions);
+      if (recentMissions) {
+        preFilledEssay = recentMissions;
       }
       
       // Add project details if available
-      if (cvPmoSkills.projectSize || cvPmoSkills.teamSize || cvPmoSkills.budget) {
+      const projectSize = extractValue(cvPmoSkills.projectSize);
+      const teamSize = extractValue(cvPmoSkills.teamSize);
+      const budget = extractValue(cvPmoSkills.budget);
+      const complexity = extractValue(cvPmoSkills.complexity);
+      
+      if (projectSize || teamSize || budget || complexity) {
         preFilledEssay += preFilledEssay ? '\n\n' : '';
         preFilledEssay += 'Détails des projets gérés :\n';
-        if (cvPmoSkills.projectSize) preFilledEssay += `- Taille des projets : ${cvPmoSkills.projectSize}\n`;
-        if (cvPmoSkills.teamSize) preFilledEssay += `- Taille des équipes : ${cvPmoSkills.teamSize}\n`;
-        if (cvPmoSkills.budget) preFilledEssay += `- Budgets gérés : ${cvPmoSkills.budget}\n`;
-        if (cvPmoSkills.complexity) preFilledEssay += `- Complexité : ${cvPmoSkills.complexity}\n`;
+        if (projectSize) preFilledEssay += `- Taille des projets : ${projectSize}\n`;
+        if (teamSize) preFilledEssay += `- Taille des équipes : ${teamSize}\n`;
+        if (budget) preFilledEssay += `- Budgets gérés : ${budget}\n`;
+        if (complexity) preFilledEssay += `- Complexité : ${complexity}\n`;
       }
       
       if (Object.keys(preFilledSkills).length > 0 || preFilledEssay) {

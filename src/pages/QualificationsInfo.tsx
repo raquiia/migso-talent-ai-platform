@@ -72,12 +72,22 @@ const QualificationsInfo = () => {
     } else if (sessionData.cvAnalysis) {
       // Pre-fill from CV analysis
       const cvData = sessionData.cvAnalysis;
+      
+      // Helper function to extract value from complex objects
+      const extractValue = (obj: any) => {
+        if (obj === null || obj === undefined) return '';
+        if (typeof obj === 'string') return obj;
+        if (typeof obj === 'number') return obj.toString();
+        if (obj._type === 'MaxDepthReached') return obj.value || '';
+        return obj;
+      };
+      
       const preFillData = {
         // Formation data - essayer plusieurs sources possibles
-        diplomaTitle: cvData.diplomaTitle || cvData.qualifications?.diplomaTitle || '',
-        diplomaSchool: cvData.diplomaSchool || cvData.qualifications?.diplomaSchool || '',
-        diplomaYear: cvData.diplomaYear || cvData.qualifications?.diplomaYear || '',
-        educationField: cvData.educationField || cvData.qualifications?.educationField || '',
+        diplomaTitle: extractValue(cvData.diplomaTitle) || extractValue(cvData.qualifications?.diplomaTitle) || '',
+        diplomaSchool: extractValue(cvData.diplomaSchool) || extractValue(cvData.qualifications?.diplomaSchool) || '',
+        diplomaYear: extractValue(cvData.diplomaYear) || extractValue(cvData.qualifications?.diplomaYear) || '',
+        educationField: extractValue(cvData.educationField) || extractValue(cvData.qualifications?.educationField) || '',
         
         // Experience data
         recentMissions: cvData.professionalExperience?.recentMissions || '',
@@ -91,14 +101,15 @@ const QualificationsInfo = () => {
         customTools: cvData.tools ? cvData.tools.filter(tool => !tools.includes(tool)) : [],
         
         // Languages
-        englishLevel: cvData.englishLevel || cvData.qualifications?.languages?.english || '',
-        englishCertification: cvData.englishCertification || cvData.qualifications?.certifications?.find(cert => 
-          cert.toLowerCase().includes('toeic') || 
-          cert.toLowerCase().includes('toefl') || 
-          cert.toLowerCase().includes('cambridge')
-        ) || '',
-        englishDetails: cvData.englishDetails || (cvData.qualifications?.languages?.other?.length ? 
-          `Autres langues: ${cvData.qualifications.languages.other.join(', ')}` : '')
+        englishLevel: extractValue(cvData.englishLevel) || extractValue(cvData.qualifications?.languages?.english) || '',
+        englishCertification: extractValue(cvData.englishCertification) || 
+          (cvData.qualifications?.certifications?.find(cert => {
+            const certStr = extractValue(cert).toLowerCase();
+            return certStr.includes('toeic') || certStr.includes('toefl') || certStr.includes('cambridge');
+          }) || ''),
+        englishDetails: extractValue(cvData.englishDetails) || 
+          (cvData.qualifications?.languages?.other?.length ? 
+            `Autres langues: ${cvData.qualifications.languages.other.map(extractValue).join(', ')}` : '')
       };
       
       setFormData(preFillData);
@@ -133,12 +144,21 @@ const QualificationsInfo = () => {
     const currentYear = new Date().getFullYear();
     const threeYearsAgo = currentYear - 3;
     
+    // Helper function to extract value from complex objects
+    const extractValue = (obj: any) => {
+      if (obj === null || obj === undefined) return '';
+      if (typeof obj === 'string') return obj;
+      if (typeof obj === 'number') return obj.toString();
+      if (obj._type === 'MaxDepthReached') return obj.value || '';
+      return obj;
+    };
+    
     return sessionData.cvAnalysis.professionalExperience.companies.filter((company: any) => {
-      if (!company.period) return false;
+      const periodStr = extractValue(company.period);
+      if (!periodStr) return false;
       
       // Extract year from period string (e.g., "2021-2024", "2022-présent")
-      const periodStr = company.period.toLowerCase();
-      const yearMatch = periodStr.match(/(\d{4})/g);
+      const yearMatch = periodStr.toLowerCase().match(/(\d{4})/g);
       
       if (!yearMatch) return false;
       
@@ -146,7 +166,13 @@ const QualificationsInfo = () => {
       const latestYear = Math.max(...yearMatch.map(Number));
       
       return latestYear >= threeYearsAgo;
-    });
+    }).map(company => ({
+      ...company,
+      name: extractValue(company.name),
+      position: extractValue(company.position),
+      period: extractValue(company.period),
+      missions: extractValue(company.missions)
+    }));
   };
 
 

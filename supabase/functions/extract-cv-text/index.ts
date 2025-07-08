@@ -317,14 +317,15 @@ serve(async (req) => {
     console.log('Text analysis:', { 
       totalWords: wordCount, 
       readableWords: readableWords,
-      readabilityRatio: readableWords / wordCount 
+      readabilityRatio: wordCount > 0 ? readableWords / wordCount : 0
     });
     
-    if (wordCount < 15) {
+    if (wordCount < 10) {
       throw new Error('Le document contient très peu de texte lisible. Vérifiez que votre CV n\'est pas une image scannée.');
     }
     
-    if (readableWords / wordCount < 0.3) {
+    // Réduire le seuil de lisibilité car l'extraction PDF peut contenir du bruit
+    if (wordCount > 0 && readableWords / wordCount < 0.15) {
       throw new Error('Le texte extrait semble contenir beaucoup de caractères non lisibles. Le document pourrait être corrompu.');
     }
 

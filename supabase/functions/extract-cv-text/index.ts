@@ -1,13 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import * as pdfjs from "https://esm.sh/pdfjs-dist@3.11.174/build/pdf.min.js";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
-
-// Configure PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = "https://esm.sh/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 
 serve(async (req) => {
   console.log('Function called with method:', req.method);
@@ -51,37 +47,71 @@ serve(async (req) => {
         );
       }
       
-      console.log('Using PDF.js to extract text...');
+      console.log('Extracting text with improved method...');
       
       try {
-        // Load PDF with PDF.js
-        const loadingTask = pdfjs.getDocument({ data: uint8Array });
-        const pdf = await loadingTask.promise;
+        // Convert to string for text extraction
+        const decoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false });
+        let pdfString = decoder.decode(uint8Array);
         
-        console.log(`PDF loaded, ${pdf.numPages} pages found`);
+        // If UTF-8 fails, try latin1
+        if (!pdfString || pdfString.length < 100) {
+          const latin1Decoder = new TextDecoder('latin1');
+          pdfString = latin1Decoder.decode(uint8Array);
+        }
         
-        const allText = [];
+        console.log('PDF converted to string, extracting text...');
         
-        // Extract text from each page
-        for (let i = 1; i <= pdf.numPages; i++) {
-          console.log(`Processing page ${i}/${pdf.numPages}`);
-          
-          const page = await pdf.getPage(i);
-          const content = await page.getTextContent();
-          
-          // Extract text from page content
-          const pageText = content.items
-            .map((item: any) => 'str' in item ? item.str : '')
-            .filter(text => text.trim().length > 0)
-            .join(' ');
-          
-          if (pageText.trim()) {
-            allText.push(pageText);
+        const textParts = [];
+        
+        // Method 1: Extract text from PDF string literals
+        const stringPattern = /\(([^)]+)\)/g;
+        let match;
+        while ((match = stringPattern.exec(pdfString)) !== null) {
+          let text = match[1];
+          if (text && text.length > 0) {
+            // Clean escape sequences
+            text = text
+              .replace(/\\n/g, ' ')
+              .replace(/\\r/g, ' ')
+              .replace(/\\t/g, ' ')
+              .replace(/\\\(/g, '(')
+              .replace(/\\\)/g, ')')
+              .replace(/\\\\/g, '\\')
+              .trim();
+            
+            // Keep text with letters or numbers
+            if (text.length > 0 && /[a-zA-Z0-9À-ÿ@.\-]/.test(text)) {
+              textParts.push(text);
+            }
           }
         }
         
-        // Join all pages
-        const extractedText = allText
+        // Method 2: Extract text from brackets if not enough content
+        if (textParts.length < 20) {
+          const bracketPattern = /\[([^\]]+)\]/g;
+          while ((match = bracketPattern.exec(pdfString)) !== null) {
+            let text = match[1];
+            if (text && text.length > 1 && /[a-zA-Z0-9À-ÿ@.\-]/.test(text)) {
+              textParts.push(text.trim());
+            }
+          }
+        }
+        
+        // Method 3: Extract readable sequences as fallback
+        if (textParts.length < 10) {
+          const readablePattern = /[a-zA-Z0-9À-ÿ@.\-\s]{3,}/g;
+          const readableMatches = pdfString.match(readablePattern) || [];
+          textParts.push(...readableMatches
+            .filter(text => text.trim().length > 2 && /[a-zA-Z]/.test(text))
+            .slice(0, 500) // Limit to prevent memory issues
+          );
+        }
+        
+        console.log(`Extracted ${textParts.length} text parts`);
+        
+        // Join and clean the text
+        const extractedText = textParts
           .join(' ')
           .replace(/\s+/g, ' ')
           .trim();

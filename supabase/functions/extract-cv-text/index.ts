@@ -1,9 +1,16 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Import PDF.js for Deno
+const pdfjsLib = await import("https://esm.sh/pdfjs-dist@3.11.174/build/pdf.min.js");
+
+// Configure worker
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://esm.sh/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 
 serve(async (req) => {
   console.log('Function called with method:', req.method);
@@ -47,71 +54,46 @@ serve(async (req) => {
         );
       }
       
-      console.log('Extracting text with improved method...');
+      console.log('Using PDF.js to extract text...');
       
       try {
-        // Convert to string for text extraction
-        const decoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false });
-        let pdfString = decoder.decode(uint8Array);
+        // Load PDF with PDF.js
+        const loadingTask = pdfjsLib.getDocument({ data: uint8Array });
+        const pdf = await loadingTask.promise;
         
-        // If UTF-8 fails, try latin1
-        if (!pdfString || pdfString.length < 100) {
-          const latin1Decoder = new TextDecoder('latin1');
-          pdfString = latin1Decoder.decode(uint8Array);
-        }
+        console.log(`PDF loaded successfully, ${pdf.numPages} pages found`);
         
-        console.log('PDF converted to string, extracting text...');
+        const allText = [];
         
-        const textParts = [];
-        
-        // Method 1: Extract text from PDF string literals
-        const stringPattern = /\(([^)]+)\)/g;
-        let match;
-        while ((match = stringPattern.exec(pdfString)) !== null) {
-          let text = match[1];
-          if (text && text.length > 0) {
-            // Clean escape sequences
-            text = text
-              .replace(/\\n/g, ' ')
-              .replace(/\\r/g, ' ')
-              .replace(/\\t/g, ' ')
-              .replace(/\\\(/g, '(')
-              .replace(/\\\)/g, ')')
-              .replace(/\\\\/g, '\\')
-              .trim();
-            
-            // Keep text with letters or numbers
-            if (text.length > 0 && /[a-zA-Z0-9À-ÿ@.\-]/.test(text)) {
-              textParts.push(text);
-            }
+        // Extract text from each page
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          console.log(`Processing page ${pageNum}/${pdf.numPages}`);
+          
+          const page = await pdf.getPage(pageNum);
+          const textContent = await page.getTextContent();
+          
+          // Extract text from page content
+          const pageText = textContent.items
+            .map((item: any) => {
+              // Handle both old and new PDF.js API
+              if ('str' in item) {
+                return item.str;
+              } else if ('chars' in item) {
+                return item.chars;
+              }
+              return '';
+            })
+            .filter(text => text.trim().length > 0)
+            .join(' ');
+          
+          if (pageText.trim()) {
+            allText.push(pageText);
+            console.log(`Page ${pageNum}: extracted ${pageText.length} characters`);
           }
         }
         
-        // Method 2: Extract text from brackets if not enough content
-        if (textParts.length < 20) {
-          const bracketPattern = /\[([^\]]+)\]/g;
-          while ((match = bracketPattern.exec(pdfString)) !== null) {
-            let text = match[1];
-            if (text && text.length > 1 && /[a-zA-Z0-9À-ÿ@.\-]/.test(text)) {
-              textParts.push(text.trim());
-            }
-          }
-        }
-        
-        // Method 3: Extract readable sequences as fallback
-        if (textParts.length < 10) {
-          const readablePattern = /[a-zA-Z0-9À-ÿ@.\-\s]{3,}/g;
-          const readableMatches = pdfString.match(readablePattern) || [];
-          textParts.push(...readableMatches
-            .filter(text => text.trim().length > 2 && /[a-zA-Z]/.test(text))
-            .slice(0, 500) // Limit to prevent memory issues
-          );
-        }
-        
-        console.log(`Extracted ${textParts.length} text parts`);
-        
-        // Join and clean the text
-        const extractedText = textParts
+        // Join all pages
+        const extractedText = allText
           .join(' ')
           .replace(/\s+/g, ' ')
           .trim();

@@ -1,9 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import * as pdfjs from "https://esm.sh/pdfjs-dist@3.11.174/build/pdf.min.js";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Configure PDF.js worker
+pdfjs.GlobalWorkerOptions.workerSrc = "https://esm.sh/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 
 serve(async (req) => {
   console.log('Function called with method:', req.method);
@@ -47,105 +51,78 @@ serve(async (req) => {
         );
       }
       
-      // Convert to string for pattern matching
-      let pdfString: string;
-      try {
-        pdfString = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false }).decode(uint8Array);
-      } catch {
-        pdfString = new TextDecoder('latin1').decode(uint8Array);
-      }
-      
-      console.log('PDF decoded, extracting text...');
-      
-      const textParts: string[] = [];
+      console.log('Using PDF.js to extract text...');
       
       try {
-        // Extract text from PDF strings - robust pattern matching
-        const patterns = [
-          /\(([^)]*)\)/g,  // Text in parentheses
-          /\[([^\]]*)\]/g, // Text in square brackets
-          /BT\s+[^ET]*?Tj/g, // PDF text objects
-        ];
+        // Load PDF with PDF.js
+        const loadingTask = pdfjs.getDocument({ data: uint8Array });
+        const pdf = await loadingTask.promise;
         
-        for (const pattern of patterns) {
-          let match;
-          const tempPattern = new RegExp(pattern.source, pattern.flags);
+        console.log(`PDF loaded, ${pdf.numPages} pages found`);
+        
+        const allText = [];
+        
+        // Extract text from each page
+        for (let i = 1; i <= pdf.numPages; i++) {
+          console.log(`Processing page ${i}/${pdf.numPages}`);
           
-          while ((match = tempPattern.exec(pdfString)) !== null) {
-            if (match[1]) {
-              let text = match[1];
-              
-              // Basic cleanup
-              text = text
-                .replace(/\\n/g, ' ')
-                .replace(/\\r/g, ' ')
-                .replace(/\\t/g, ' ')
-                .replace(/\\\(/g, '(')
-                .replace(/\\\)/g, ')')
-                .replace(/\\\\/g, '\\')
-                .replace(/[^\x20-\x7E\xC0-\xFF]/g, ' ') // Remove non-printable chars
-                .trim();
-              
-              // Keep meaningful text
-              if (text.length > 1 && /[a-zA-Z0-9À-ÿ@.\-]/.test(text)) {
-                textParts.push(text);
-              }
-            }
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          
+          // Extract text from page content
+          const pageText = content.items
+            .map((item: any) => 'str' in item ? item.str : '')
+            .filter(text => text.trim().length > 0)
+            .join(' ');
+          
+          if (pageText.trim()) {
+            allText.push(pageText);
           }
         }
         
-        // Fallback: extract any readable text sequences
-        if (textParts.length < 10) {
-          const fallbackPattern = /[a-zA-Z0-9À-ÿ@.\-\s]{3,}/g;
-          const fallbackMatches = pdfString.match(fallbackPattern) || [];
-          textParts.push(...fallbackMatches.filter(text => 
-            text.trim().length > 2 && /[a-zA-Z]/.test(text)
-          ));
+        // Join all pages
+        const extractedText = allText
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+          
+        console.log(`Final extracted text length: ${extractedText.length}`);
+        
+        if (extractedText.length < 10) {
+          console.log('Not enough readable text found');
+          return new Response(
+            JSON.stringify({ 
+              error: 'Le PDF ne contient pas assez de texte lisible. Il peut s\'agir d\'un PDF scanné.',
+              success: false 
+            }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
         }
         
-      } catch (regexError) {
-        console.log('Regex error, using fallback:', regexError);
-        // Ultra-simple fallback
-        const words = pdfString.split(/\s+/).filter(word => 
-          word.length > 2 && /[a-zA-Z]/.test(word)
-        );
-        textParts.push(...words.slice(0, 1000)); // Limit to avoid memory issues
-      }
-      
-      console.log(`Extracted ${textParts.length} text parts from PDF`);
-      
-      // Join and clean the text
-      const extractedText = textParts
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      
-      console.log(`Final extracted text length: ${extractedText.length}`);
-      
-      if (extractedText.length < 10) {
-        console.log('Not enough readable text found');
+        const wordCount = extractedText.split(/\s+/).filter(word => word.length > 1).length;
+        
+        console.log(`Text extraction successful: ${wordCount} words`);
+        
         return new Response(
           JSON.stringify({ 
-            error: 'Le PDF ne contient pas assez de texte lisible. Il peut s\'agir d\'un PDF scanné.',
+            text: extractedText.substring(0, 15000),
+            originalLength: extractedText.length,
+            wordCount: wordCount,
+            success: true 
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+        
+      } catch (pdfError) {
+        console.error('PDF.js error:', pdfError);
+        return new Response(
+          JSON.stringify({ 
+            error: `Erreur lors de l'extraction PDF: ${pdfError.message}`,
             success: false 
           }),
-          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      
-      const wordCount = extractedText.split(/\s+/).filter(word => word.length > 1).length;
-      
-      console.log(`Text extraction successful: ${wordCount} words`);
-      
-      return new Response(
-        JSON.stringify({ 
-          text: extractedText.substring(0, 15000),
-          originalLength: extractedText.length,
-          wordCount: wordCount,
-          success: true 
-        }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
     }
     
     // Handle other file types

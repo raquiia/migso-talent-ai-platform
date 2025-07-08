@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { extractText, getDocumentProxy } from "https://esm.sh/unpdf@0.11.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -41,9 +40,9 @@ function cleanExtractedText(text: string): string {
   return cleaned;
 }
 
-// Main PDF extraction using unpdf library
+// Simple PDF text extraction using basic text parsing
 async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
-  console.log('Starting PDF extraction with unpdf library:', arrayBuffer.byteLength, 'bytes');
+  console.log('Starting basic PDF text extraction:', arrayBuffer.byteLength, 'bytes');
   
   try {
     const uint8Array = new Uint8Array(arrayBuffer);
@@ -54,28 +53,80 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
       throw new Error('Invalid PDF format');
     }
     
-    // Use unpdf to extract text properly
-    console.log('Loading PDF document...');
-    const pdf = await getDocumentProxy(uint8Array);
+    // Decode PDF as text and extract readable content
+    console.log('Extracting readable text from PDF...');
+    let pdfString: string;
     
-    console.log('Extracting text from PDF...');
-    const { totalPages, text } = await extractText(pdf);
-    
-    console.log(`PDF text extracted: ${text.length} characters from ${totalPages} pages`);
-    
-    if (!text || typeof text !== 'string') {
-      throw new Error('PDF extraction returned invalid text');
+    try {
+      pdfString = new TextDecoder('utf-8', { ignoreBOM: true }).decode(uint8Array);
+    } catch {
+      try {
+        pdfString = new TextDecoder('latin1').decode(uint8Array);
+      } catch {
+        throw new Error('Unable to decode PDF content');
+      }
     }
     
-    // Clean and normalize the extracted text
-    const cleanedText = cleanExtractedText(text);
+    // Extract text content from PDF streams
+    const textParts: string[] = [];
+    
+    // Extract text from BT/ET blocks (text objects in PDF)
+    const btPattern = /BT\s+(.*?)\s+ET/gs;
+    let match;
+    while ((match = btPattern.exec(pdfString)) !== null) {
+      const textBlock = match[1];
+      if (textBlock) {
+        // Extract strings from PDF text commands like (Hello) Tj or [(Hello)] TJ
+        const stringPattern = /\((.*?)\)|<(.*?)>/g;
+        let stringMatch;
+        while ((stringMatch = stringPattern.exec(textBlock)) !== null) {
+          const text = stringMatch[1] || stringMatch[2];
+          if (text && text.trim().length > 1) {
+            textParts.push(text.trim());
+          }
+        }
+      }
+    }
+    
+    // Fallback: Extract any readable text patterns
+    if (textParts.length === 0) {
+      console.log('Using fallback text extraction...');
+      
+      // Look for common text patterns
+      const patterns = [
+        // Email addresses
+        /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
+        // Phone numbers
+        /(\+?[0-9\s\-\.]{8,})/g,
+        // Names and words (sequences of letters)
+        /([A-ZÀ-ÿ][a-zà-ÿ]{2,}(?:\s+[A-ZÀ-ÿ][a-zà-ÿ]{2,})*)/g,
+        // Years
+        /(19|20)\d{2}/g,
+        // Common CV terms
+        /(Expérience|Formation|Compétences|Education|Skills|Experience)/gi
+      ];
+      
+      patterns.forEach(pattern => {
+        let match;
+        while ((match = pattern.exec(pdfString)) !== null) {
+          const text = match[1] || match[0];
+          if (text && text.trim().length > 1) {
+            textParts.push(text.trim());
+          }
+        }
+      });
+    }
+    
+    // Join and clean the extracted text
+    let extractedText = textParts.join(' ');
+    const cleanedText = cleanExtractedText(extractedText);
+    
+    console.log(`PDF extraction completed: ${cleanedText.length} characters`);
+    console.log('Text preview:', cleanedText.substring(0, 200));
     
     if (cleanedText.length < 10) {
-      throw new Error('Insufficient meaningful content extracted from PDF');
+      throw new Error('Le PDF semble contenir uniquement des images ou être vide. Essayez un PDF avec du texte sélectionnable.');
     }
-    
-    console.log('PDF extraction completed successfully');
-    console.log('Text preview:', cleanedText.substring(0, 200));
     
     return cleanedText;
     
@@ -85,9 +136,9 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
     // Provide helpful error messages
     if (error.message.includes('Invalid PDF')) {
       throw new Error('Le fichier PDF semble être corrompu ou invalide.');
-    } else if (error.message.includes('password')) {
-      throw new Error('Le PDF est protégé par un mot de passe et ne peut pas être lu.');
-    } else if (error.message.includes('Insufficient meaningful content')) {
+    } else if (error.message.includes('decode')) {
+      throw new Error('Impossible de décoder le contenu du PDF. Le fichier pourrait être endommagé.');
+    } else if (error.message.includes('uniquement des images')) {
       throw new Error('Le PDF semble contenir uniquement des images ou être vide. Essayez un PDF avec du texte sélectionnable.');
     }
     

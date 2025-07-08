@@ -73,11 +73,11 @@ const QualificationsInfo = () => {
       // Pre-fill from CV analysis
       const cvData = sessionData.cvAnalysis;
       const preFillData = {
-        // Formation data
-        diplomaTitle: cvData.qualifications?.diplomaTitle || cvData.diplomaTitle || '',
-        diplomaSchool: cvData.qualifications?.diplomaSchool || cvData.diplomaSchool || '',
-        diplomaYear: cvData.qualifications?.diplomaYear || cvData.diplomaYear || '',
-        educationField: cvData.qualifications?.educationField || cvData.educationField || '',
+        // Formation data - essayer plusieurs sources possibles
+        diplomaTitle: cvData.diplomaTitle || cvData.qualifications?.diplomaTitle || '',
+        diplomaSchool: cvData.diplomaSchool || cvData.qualifications?.diplomaSchool || '',
+        diplomaYear: cvData.diplomaYear || cvData.qualifications?.diplomaYear || '',
+        educationField: cvData.educationField || cvData.qualifications?.educationField || '',
         
         // Experience data
         recentMissions: cvData.professionalExperience?.recentMissions || '',
@@ -91,27 +91,63 @@ const QualificationsInfo = () => {
         customTools: cvData.tools ? cvData.tools.filter(tool => !tools.includes(tool)) : [],
         
         // Languages
-        englishLevel: cvData.qualifications?.languages?.english || '',
-        englishCertification: cvData.qualifications?.certifications?.find(cert => 
+        englishLevel: cvData.englishLevel || cvData.qualifications?.languages?.english || '',
+        englishCertification: cvData.englishCertification || cvData.qualifications?.certifications?.find(cert => 
           cert.toLowerCase().includes('toeic') || 
           cert.toLowerCase().includes('toefl') || 
           cert.toLowerCase().includes('cambridge')
         ) || '',
-        englishDetails: cvData.qualifications?.languages?.other?.length ? 
-          `Autres langues: ${cvData.qualifications.languages.other.join(', ')}` : ''
+        englishDetails: cvData.englishDetails || (cvData.qualifications?.languages?.other?.length ? 
+          `Autres langues: ${cvData.qualifications.languages.other.join(', ')}` : '')
       };
       
       setFormData(preFillData);
       
       // Show toast about pre-filled data
-      if (cvData.qualifications || cvData.professionalExperience || cvData.methodologies?.length || cvData.tools?.length) {
+      const hasFormationData = preFillData.diplomaTitle || preFillData.diplomaSchool || preFillData.diplomaYear || preFillData.educationField;
+      const hasExperienceData = preFillData.recentMissions || preFillData.careerChanges;
+      const hasMethodologies = preFillData.selectedMethodologies.length > 0;
+      const hasTools = preFillData.selectedTools.length > 0 || preFillData.customTools.length > 0;
+      
+      if (hasFormationData || hasExperienceData || hasMethodologies || hasTools) {
+        let message = "Données pré-remplies automatiquement : ";
+        const parts = [];
+        if (hasFormationData) parts.push("formation");
+        if (hasExperienceData) parts.push("expérience");
+        if (hasMethodologies) parts.push("méthodologies");
+        if (hasTools) parts.push("outils");
+        message += parts.join(", ");
+        
         toast({
-          title: "Données pré-remplies",
-          description: "Les informations de votre CV ont été automatiquement pré-remplies. Vérifiez et complétez si nécessaire."
+          title: "Informations détectées",
+          description: message + ". Vérifiez et complétez si nécessaire."
         });
       }
     }
   }, [sessionData.qualifications, sessionData.cvAnalysis, toast]);
+
+  // Function to filter companies to only show those from the last 3 years
+  const getRecentCompanies = () => {
+    if (!sessionData.cvAnalysis?.professionalExperience?.companies) return [];
+    
+    const currentYear = new Date().getFullYear();
+    const threeYearsAgo = currentYear - 3;
+    
+    return sessionData.cvAnalysis.professionalExperience.companies.filter((company: any) => {
+      if (!company.period) return false;
+      
+      // Extract year from period string (e.g., "2021-2024", "2022-présent")
+      const periodStr = company.period.toLowerCase();
+      const yearMatch = periodStr.match(/(\d{4})/g);
+      
+      if (!yearMatch) return false;
+      
+      // Get the latest year mentioned
+      const latestYear = Math.max(...yearMatch.map(Number));
+      
+      return latestYear >= threeYearsAgo;
+    });
+  };
 
 
   const handleMethodologyChange = (methodology: string, checked: boolean) => {
@@ -244,65 +280,68 @@ const QualificationsInfo = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 {/* Smart experience section based on CV analysis */}
-                {sessionData.cvAnalysis?.professionalExperience?.companies?.length > 1 ? (
-                  <div className="space-y-4">
-                    <div className="bg-muted/50 p-4 rounded-lg">
-                      <h4 className="font-medium mb-2">Entreprises détectées dans votre CV</h4>
-                      <p className="text-sm text-muted-foreground mb-3">
-                        Complétez les informations pour chaque entreprise des 3 dernières années
-                      </p>
-                      <div className="space-y-4">
-                        {sessionData.cvAnalysis.professionalExperience.companies.map((company: any, index: number) => (
-                          <div key={index} className="border rounded-lg p-3 bg-background">
-                            <div className="flex justify-between items-start mb-2">
-                              <h5 className="font-medium">{company.name}</h5>
-                              <span className="text-sm text-muted-foreground">{company.period}</span>
-                            </div>
-                            <div className="space-y-2">
-                              <div>
-                                <Label className="text-sm">Poste occupé</Label>
-                                <p className="text-sm font-medium">{company.position}</p>
+                {(() => {
+                  const recentCompanies = getRecentCompanies();
+                  return recentCompanies.length > 0 ? (
+                    <div className="space-y-4">
+                      <div className="bg-muted/50 p-4 rounded-lg">
+                        <h4 className="font-medium mb-2">Expériences récentes détectées</h4>
+                        <p className="text-sm text-muted-foreground mb-3">
+                          Entreprises des 3 dernières années - complétez les informations si nécessaire
+                        </p>
+                        <div className="space-y-4">
+                          {recentCompanies.map((company: any, index: number) => (
+                            <div key={index} className="border rounded-lg p-3 bg-background">
+                              <div className="flex justify-between items-start mb-2">
+                                <h5 className="font-medium">{company.name}</h5>
+                                <span className="text-sm text-muted-foreground">{company.period}</span>
                               </div>
-                              <div>
-                                <Label className="text-sm">Missions principales</Label>
-                                <Textarea
-                                  value={company.missions || ''}
-                                  onChange={(e) => {
-                                    const updatedCompanies = [...sessionData.cvAnalysis.professionalExperience.companies];
-                                    updatedCompanies[index] = { ...company, missions: e.target.value };
-                                    updateSessionData('cvAnalysis', {
-                                      ...sessionData.cvAnalysis,
-                                      professionalExperience: {
-                                        ...sessionData.cvAnalysis.professionalExperience,
-                                        companies: updatedCompanies
-                                      }
-                                    });
-                                  }}
-                                  placeholder="Décrivez vos missions et responsabilités..."
-                                  rows={2}
-                                  className="mt-1"
-                                />
+                              <div className="space-y-2">
+                                <div>
+                                  <Label className="text-sm">Poste occupé</Label>
+                                  <p className="text-sm font-medium">{company.position}</p>
+                                </div>
+                                <div>
+                                  <Label className="text-sm">Missions principales</Label>
+                                  <Textarea
+                                    value={company.missions || ''}
+                                    onChange={(e) => {
+                                      const updatedCompanies = [...sessionData.cvAnalysis.professionalExperience.companies];
+                                      updatedCompanies[index] = { ...company, missions: e.target.value };
+                                      updateSessionData('cvAnalysis', {
+                                        ...sessionData.cvAnalysis,
+                                        professionalExperience: {
+                                          ...sessionData.cvAnalysis.professionalExperience,
+                                          companies: updatedCompanies
+                                        }
+                                      });
+                                    }}
+                                    placeholder="Décrivez vos missions et responsabilités..."
+                                    rows={2}
+                                    className="mt-1"
+                                  />
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="recentMissions">Missions récentes (3 dernières années)</Label>
-                      <Textarea
-                        id="recentMissions"
-                        value={formData.recentMissions}
-                        onChange={(e) => setFormData(prev => ({ ...prev, recentMissions: e.target.value }))}
-                        placeholder="Décrivez brièvement vos missions les plus récentes..."
-                        rows={4}
-                      />
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="recentMissions">Missions récentes (3 dernières années)</Label>
+                        <Textarea
+                          id="recentMissions"
+                          value={formData.recentMissions}
+                          onChange={(e) => setFormData(prev => ({ ...prev, recentMissions: e.target.value }))}
+                          placeholder="Décrivez brièvement vos missions les plus récentes..."
+                          rows={4}
+                        />
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 <div className="space-y-2">
                   <Label htmlFor="careerChanges">Évolutions de carrière</Label>

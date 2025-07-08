@@ -26,21 +26,26 @@ serve(async (req) => {
     console.log('CV text length:', text.length);
     console.log('CV text preview:', text.substring(0, 200));
 
-    const prompt = `Analysez ce CV en français et extrayez les informations suivantes au format JSON exact.
+    const prompt = `Analysez ce CV français et extrayez les informations au format JSON. Soyez très intelligent et tolérant dans votre analyse.
 
-INSTRUCTIONS CRUCIALES:
-- Vous devez analyser TRÈS ATTENTIVEMENT le texte fourni, même s'il semble mal formaté
-- Répondez UNIQUEMENT avec du JSON valide, sans texte avant ou après
-- Si une information n'est pas trouvée, utilisez null ou un tableau vide []
-- Pour yearsOfExperience, calculez depuis la première expérience ou utilisez l'info explicite
-- Pour les secteurs, identifiez les domaines d'activité des entreprises mentionnées
-- Pour les outils/méthodologies, recherchez tous les termes techniques mentionnés
-- Soyez TRÈS tolérant aux fautes de frappe, espaces manqués, et mise en forme imparfaite
-- Recherchez les informations même si elles sont dispersées dans le texte
-- Acceptez les variations orthographiques (ex: "Chef de projet", "chef projet", "Chef projet")
-- Cherchez les emails même s'ils sont collés à d'autres mots
-- Cherchez les numéros de téléphone même avec des formats irréguliers
-- Si vous voyez des mots qui ressemblent à des noms/prénoms, considérez-les comme tels
+INSTRUCTIONS CRITIQUES:
+- Répondez UNIQUEMENT avec du JSON valide, sans texte supplémentaire
+- Si une information n'existe pas, utilisez null ou un tableau vide []
+- Soyez TRÈS tolérant aux erreurs de formatage, fautes de frappe, espaces manqués
+- Recherchez les informations même si elles sont dispersées ou mal formatées
+- Acceptez toutes les variations orthographiques possibles
+- Pour les emails/téléphones, cherchez même s'ils sont collés à d'autres mots
+- Identifiez intelligemment les noms/prénoms même avec des casses irrégulières
+- Pour l'expérience, calculez depuis la première mention ou cherchez "X ans d'expérience"
+- Pour les secteurs, identifiez les domaines des entreprises mentionnées
+- Pour les outils, cherchez TOUS les termes techniques (Excel, Word, SAP, Agile, etc.)
+- Soyez créatif pour extraire le maximum d'informations utiles
+
+EXEMPLES DE CV TYPIQUES:
+- "Jean DUPONT" ou "jean dupont" ou "JEAN Dupont" → firstName: "Jean", lastName: "DUPONT"
+- "Chef de projet PMO" ou "chef projet" → lastPosition: "Chef de projet PMO"
+- "5 ans exp" ou "5années" → yearsOfExperience: 5
+- "Microsoft Project, Excel" → tools: ["Microsoft Project", "Excel"]
 
 Format de réponse attendu:
 {

@@ -442,63 +442,108 @@ const PersonalInfo = () => {
              </CardContent>
            </Card>
 
-           {/* Debug Information Panel */}
-           {showDebugInfo && (
-             <Card className="mt-6 card-elevated">
-               <CardHeader>
-                 <CardTitle className="text-sm">Informations de débogage</CardTitle>
-               </CardHeader>
-               <CardContent className="space-y-4">
-                 <div>
-                   <Label className="text-xs font-medium">Texte extrait du CV ({extractedText.length} caractères)</Label>
-                   <Textarea 
-                     value={extractedText} 
-                     readOnly 
-                     className="h-32 text-xs mt-1"
-                     placeholder="Aucun texte extrait..."
-                   />
-                 </div>
-                 
-                 {analysisDetails && (
-                   <div>
-                     <Label className="text-xs font-medium">Résultat de l'analyse IA</Label>
-                     <Textarea 
-                       value={JSON.stringify(analysisDetails, null, 2)} 
-                       readOnly 
-                       className="h-32 text-xs mt-1 font-mono"
-                     />
-                   </div>
-                 )}
-                 
-                 <div className="flex gap-2">
-                   <Button
-                     type="button"
-                     variant="outline"
-                     size="sm"
-                     onClick={() => setShowDebugInfo(false)}
-                   >
-                     Masquer les détails
-                   </Button>
-                   
-                   {formData.cvFileName && (
-                     <Button
-                       type="button"
-                       variant="outline"
-                       size="sm"
-                       onClick={() => {
-                         const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-                         if (input?.files?.[0]) {
-                           extractAndAnalyzeCV(input.files[0]);
-                         }
-                       }}
-                     >
-                       Réessayer l'analyse
-                     </Button>
-                   )}
-                 </div>
-               </CardContent>
-             </Card>
-           )}
+            {/* Enhanced Debug Information Panel */}
+            {showDebugInfo && (
+              <Card className="mt-6 card-elevated">
+                <CardHeader>
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    🔍 Diagnostic d'extraction CV
+                    <div className="ml-auto text-xs text-muted-foreground">
+                      {extractedText.length > 100 ? '✅ Extraction réussie' : '⚠️ Extraction limitée'}
+                    </div>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-3 bg-muted rounded-lg">
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-primary">{extractedText.length}</div>
+                      <div className="text-xs text-muted-foreground">Caractères extraits</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-primary">
+                        {extractedText.split(/\s+/).filter(w => w.length > 2).length}
+                      </div>
+                      <div className="text-xs text-muted-foreground">Mots détectés</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-primary">
+                        {analysisDetails ? Object.values(analysisDetails).filter(v => 
+                          v !== null && v !== '' && (Array.isArray(v) ? v.length > 0 : true)
+                        ).length : 0}
+                      </div>
+                      <div className="text-xs text-muted-foreground">Champs remplis</div>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <Label className="text-xs font-medium">Texte extrait ({extractedText.length} caractères)</Label>
+                    <Textarea 
+                      value={extractedText} 
+                      readOnly 
+                      className="h-40 text-xs mt-1 font-mono"
+                      placeholder="Aucun texte extrait..."
+                    />
+                    {extractedText.length < 50 && (
+                      <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-xs">
+                        ⚠️ Texte extrait très court. Le CV pourrait être une image scannée ou corrompu.
+                      </div>
+                    )}
+                  </div>
+                  
+                  {analysisDetails && (
+                    <div>
+                      <Label className="text-xs font-medium">Résultat de l'analyse IA</Label>
+                      <Textarea 
+                        value={JSON.stringify(analysisDetails, null, 2)} 
+                        readOnly 
+                        className="h-40 text-xs mt-1 font-mono"
+                      />
+                    </div>
+                  )}
+                  
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowDebugInfo(false)}
+                    >
+                      Masquer les détails
+                    </Button>
+                    
+                    {formData.cvFileName && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+                          if (input?.files?.[0]) {
+                            setUploading(true);
+                            extractAndAnalyzeCV(input.files[0]).finally(() => setUploading(false));
+                          }
+                        }}
+                        disabled={uploading}
+                      >
+                        {uploading ? 'Analyse...' : 'Réessayer l\'analyse'}
+                      </Button>
+                    )}
+                    
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        navigator.clipboard.writeText(extractedText);
+                        toast({ title: "Texte copié", description: "Le texte extrait a été copié dans le presse-papier" });
+                      }}
+                    >
+                      Copier le texte
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
            {/* Debug Toggle Button */}
            {(extractedText || analysisDetails) && !showDebugInfo && (

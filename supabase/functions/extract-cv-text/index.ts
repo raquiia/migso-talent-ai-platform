@@ -48,52 +48,63 @@ serve(async (req) => {
         );
       }
       
-      console.log('Using PDF.js to extract text...');
+      console.log('Extracting text using robust pattern matching...');
       
       try {
-        // Import PDF.js dynamically inside the function
-        const pdfjsLib = await import("https://esm.sh/pdfjs-dist@3.11.174/build/pdf.min.js");
+        // Convert PDF bytes to string for pattern extraction
+        const decoder = new TextDecoder('latin1'); // Use latin1 for better PDF compatibility
+        const pdfString = decoder.decode(uint8Array);
         
-        // Configure worker
-        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://esm.sh/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+        console.log('PDF decoded, applying text extraction patterns...');
         
-        // Load PDF with PDF.js
-        const loadingTask = pdfjsLib.getDocument({ data: uint8Array });
-        const pdf = await loadingTask.promise;
+        const textParts = [];
         
-        console.log(`PDF loaded successfully, ${pdf.numPages} pages found`);
-        
-        const allText = [];
-        
-        // Extract text from each page
-        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-          console.log(`Processing page ${pageNum}/${pdf.numPages}`);
+        // Pattern 1: Text in parentheses (most common in PDFs)
+        const parenthesesPattern = /\(([^)]{2,})\)/g;
+        let match;
+        while ((match = parenthesesPattern.exec(pdfString)) !== null) {
+          let text = match[1];
           
-          const page = await pdf.getPage(pageNum);
-          const textContent = await page.getTextContent();
+          // Clean up escape sequences and formatting
+          text = text
+            .replace(/\\n/g, ' ')
+            .replace(/\\r/g, ' ')
+            .replace(/\\t/g, ' ')
+            .replace(/\\\(/g, '(')
+            .replace(/\\\)/g, ')')
+            .replace(/\\\\/g, '\\')
+            .replace(/\\([0-9]{3})/g, '') // Remove octal escapes
+            .trim();
           
-          // Extract text from page content
-          const pageText = textContent.items
-            .map((item: any) => {
-              // Handle both old and new PDF.js API
-              if ('str' in item) {
-                return item.str;
-              } else if ('chars' in item) {
-                return item.chars;
-              }
-              return '';
-            })
-            .filter(text => text.trim().length > 0)
-            .join(' ');
-          
-          if (pageText.trim()) {
-            allText.push(pageText);
-            console.log(`Page ${pageNum}: extracted ${pageText.length} characters`);
+          // Keep meaningful text (contains letters)
+          if (text.length > 1 && /[a-zA-ZÀ-ÿ]/.test(text)) {
+            textParts.push(text);
           }
         }
         
-        // Join all pages
-        const extractedText = allText
+        // Pattern 2: Text in square brackets
+        const bracketsPattern = /\[([^\]]{2,})\]/g;
+        while ((match = bracketsPattern.exec(pdfString)) !== null) {
+          let text = match[1].trim();
+          if (text.length > 1 && /[a-zA-ZÀ-ÿ]/.test(text)) {
+            textParts.push(text);
+          }
+        }
+        
+        // Pattern 3: Text between 'Tj' commands (PDF text showing operators)
+        const tjPattern = /([a-zA-ZÀ-ÿ0-9@.\-\s]{3,})\s*Tj/g;
+        while ((match = tjPattern.exec(pdfString)) !== null) {
+          let text = match[1].trim();
+          if (text.length > 2 && /[a-zA-ZÀ-ÿ]/.test(text)) {
+            textParts.push(text);
+          }
+        }
+        
+        console.log(`Extracted ${textParts.length} text parts from PDF`);
+        
+        // Remove duplicates and join
+        const uniqueTextParts = [...new Set(textParts)];
+        const extractedText = uniqueTextParts
           .join(' ')
           .replace(/\s+/g, ' ')
           .trim();

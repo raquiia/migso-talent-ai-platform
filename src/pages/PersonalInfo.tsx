@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Upload, MapPin, User, Building, Phone, Calendar } from 'lucide-react';
+import { Loader2, Upload, MapPin, User, Building, Phone, Calendar, X, RefreshCw, Trash2 } from 'lucide-react';
 
 const PersonalInfo = () => {
   const [loading, setLoading] = useState(false);
@@ -201,6 +201,60 @@ const PersonalInfo = () => {
     }
   };
 
+  const clearCV = () => {
+    setFormData(prev => ({
+      ...prev,
+      cvFileName: '',
+      cvFilePath: ''
+    }));
+    setExtractedText('');
+    setAnalysisDetails(null);
+    setShowDebugInfo(false);
+    
+    // Reset file input
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    if (input) {
+      input.value = '';
+    }
+    
+    toast({
+      title: "CV supprimé",
+      description: "Vous pouvez maintenant uploader un nouveau CV."
+    });
+  };
+
+  const clearAllData = () => {
+    setFormData({
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      currentCompany: '',
+      lastPosition: '',
+      yearsOfExperience: '',
+      currentLocation: 'Paris, France',
+      linkedinProfile: '',
+      cvFileName: '',
+      cvFilePath: ''
+    });
+    setExtractedText('');
+    setAnalysisDetails(null);
+    setShowDebugInfo(false);
+    updateSessionData('personalInfo', null);
+    updateSessionData('cvAnalysis', null);
+    
+    // Reset file input
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    if (input) {
+      input.value = '';
+    }
+    
+    toast({
+      title: "Données effacées",
+      description: "Toutes les informations ont été supprimées. Vous pouvez recommencer."
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -243,13 +297,27 @@ const PersonalInfo = () => {
           transition={{ duration: 0.5 }}
         >
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gradient-primary mb-2">
-              Informations Personnelles
-            </h1>
-            <p className="text-muted-foreground">
-              Étape 1/6 - Renseignez vos informations de base
-            </p>
-            <div className="mt-4 w-full bg-muted rounded-full h-2">
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h1 className="text-3xl font-bold text-gradient-primary mb-2">
+                  Informations Personnelles
+                </h1>
+                <p className="text-muted-foreground">
+                  Étape 1/6 - Renseignez vos informations de base
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={clearAllData}
+                className="text-destructive hover:text-destructive"
+              >
+                <Trash2 className="h-4 w-4 mr-1" />
+                Tout effacer
+              </Button>
+            </div>
+            <div className="w-full bg-muted rounded-full h-2">
               <div className="bg-primary h-2 rounded-full w-1/6 transition-all duration-300"></div>
             </div>
           </div>
@@ -383,7 +451,7 @@ const PersonalInfo = () => {
 
                 <div className="space-y-4">
                   <Label>CV (optionnel)</Label>
-                  <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center">
+                  <div className="relative border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center">
                     {uploading ? (
                       <div className="flex items-center justify-center space-y-2">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -392,12 +460,37 @@ const PersonalInfo = () => {
                         </p>
                       </div>
                      ) : formData.cvFileName ? (
-                      <div className="text-sm">
-                        <p className="font-medium text-green-600 mb-1">✓ {formData.cvFileName}</p>
-                        <p className="text-muted-foreground">CV analysé et informations pré-remplies</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Vérifiez les champs ci-dessus et corrigez si nécessaire
-                        </p>
+                      <div className="text-sm space-y-3">
+                        <div>
+                          <p className="font-medium text-green-600 mb-1">✓ {formData.cvFileName}</p>
+                          <p className="text-muted-foreground">CV analysé et informations pré-remplies</p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Vérifiez les champs ci-dessus et corrigez si nécessaire
+                          </p>
+                        </div>
+                        <div className="flex gap-2 justify-center">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+                              if (input) input.click();
+                            }}
+                          >
+                            <RefreshCw className="h-4 w-4 mr-1" />
+                            Remplacer
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={clearCV}
+                          >
+                            <X className="h-4 w-4 mr-1" />
+                            Supprimer
+                          </Button>
+                        </div>
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -415,7 +508,8 @@ const PersonalInfo = () => {
                       onChange={handleFileUpload}
                       accept=".pdf,.doc,.docx"
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      disabled={uploading}
+                      disabled={uploading || !!formData.cvFileName}
+                      style={{ display: formData.cvFileName ? 'none' : 'block' }}
                     />
                   </div>
                 </div>

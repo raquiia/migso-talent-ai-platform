@@ -5,55 +5,165 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Import pdf-parse library via Deno CDN
-const { default: pdfParse } = await import('https://esm.sh/pdf-parse@1.1.1');
-
-// Robust PDF text extraction using pdf-parse library
+// Enhanced PDF text extraction using native Deno APIs
 async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
   console.log('PDF extraction - File size:', arrayBuffer.byteLength);
   
   try {
-    // Use pdf-parse library for robust PDF text extraction
-    const pdfData = await pdfParse(arrayBuffer);
+    // Use optimized manual extraction as primary method
+    return await extractTextFromPDFEnhanced(arrayBuffer);
     
-    console.log('PDF parsed successfully:', {
-      pages: pdfData.numpages,
-      info: pdfData.info,
-      textLength: pdfData.text?.length || 0
+  } catch (error) {
+    console.error('Enhanced PDF extraction failed, using fallback:', error);
+    
+    // Fallback to basic manual extraction
+    return await extractTextFromPDFManual(arrayBuffer);
+  }
+}
+
+// Enhanced PDF extraction with better encoding support
+async function extractTextFromPDFEnhanced(arrayBuffer: ArrayBuffer): Promise<string> {
+  const uint8Array = new Uint8Array(arrayBuffer);
+  console.log('Enhanced PDF extraction - File size:', uint8Array.length);
+  
+  const textSegments: string[] = [];
+  
+  try {
+    // Try multiple encoding strategies
+    const encodings = ['utf-8', 'latin1', 'windows-1252'];
+    let bestResult = '';
+    let bestScore = 0;
+    
+    for (const encoding of encodings) {
+      try {
+        const decoded = encoding === 'windows-1252' 
+          ? decodeWindows1252(uint8Array)
+          : new TextDecoder(encoding, { ignoreBOM: true }).decode(uint8Array);
+        
+        // Score this decoding by counting readable characters
+        const readableChars = (decoded.match(/[a-zA-ZÀ-ÿ0-9@.\-+]/g) || []).length;
+        const score = readableChars / decoded.length;
+        
+        if (score > bestScore) {
+          bestScore = score;
+          bestResult = decoded;
+        }
+      } catch (e) {
+        console.log(`Encoding ${encoding} failed:`, e.message);
+      }
+    }
+    
+    const pdfString = bestResult;
+    console.log(`Best encoding score: ${bestScore.toFixed(3)}`);
+    
+    // Strategy 1: Extract contact information (high confidence)
+    const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+    const phoneRegex = /(?:\+33|0)[1-9](?:[.\s-]?\d{2}){4}|(?:\+33|0)\s?[1-9](?:\s?\d{2}){4}/g;
+    
+    const emails = pdfString.match(emailRegex) || [];
+    const phones = pdfString.match(phoneRegex) || [];
+    
+    textSegments.push(...emails, ...phones);
+    
+    // Strategy 2: Extract readable text between common PDF delimiters
+    const textPatterns = [
+      /\(([^)]{3,50})\)/g,           // Text in parentheses
+      /\[([^\]]{3,50})\]/g,          // Text in brackets  
+      />([^<]{3,50})</g,             // Text between angle brackets
+      /\s([A-ZÀ-Ÿ][a-zà-ÿ]{2,}(?:\s[A-ZÀ-Ÿ][a-zà-ÿ]{2,})*)\s/g // Capitalized words
+    ];
+    
+    textPatterns.forEach(pattern => {
+      let match;
+      while ((match = pattern.exec(pdfString)) !== null) {
+        const text = match[1];
+        if (text && isReadableText(text)) {
+          textSegments.push(text);
+        }
+      }
     });
-
-    let extractedText = pdfData.text || '';
     
-    // Clean up the extracted text
-    extractedText = extractedText
-      .replace(/\s+/g, ' ')           // Multiple spaces to single space
-      .replace(/\n\s*\n/g, '\n')      // Multiple newlines to single newline
-      .replace(/\t+/g, ' ')           // Tabs to spaces
+    // Strategy 3: Extract standalone readable words and phrases
+    const wordRegex = /\b[A-ZÀ-Ÿ][a-zà-ÿ]+(?:\s+[A-ZÀ-Ÿ][a-zà-ÿ]+)*\b/g;
+    const words = pdfString.match(wordRegex) || [];
+    
+    words.forEach(word => {
+      if (word.length >= 3 && word.length <= 30 && isReadableText(word)) {
+        textSegments.push(word);
+      }
+    });
+    
+    // Strategy 4: Extract years and dates
+    const dateRegex = /\b(?:19|20)\d{2}\b|\b\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}\b/g;
+    const dates = pdfString.match(dateRegex) || [];
+    textSegments.push(...dates);
+    
+    // Strategy 5: Extract company and position keywords
+    const jobKeywords = /\b(?:Chef|Manager|Directeur|Responsable|Consultant|Analyste|Développeur|Ingénieur|PMO|Project|Projet)\b[^]{0,50}/gi;
+    const jobMatches = pdfString.match(jobKeywords) || [];
+    
+    jobMatches.forEach(match => {
+      const cleaned = match.replace(/[^\w\sÀ-ÿ\-]/g, ' ').trim();
+      if (cleaned.length > 3) {
+        textSegments.push(cleaned);
+      }
+    });
+    
+    // Combine and clean up
+    const extractedText = textSegments
+      .filter(segment => segment && segment.length > 1)
+      .filter((segment, index, array) => array.indexOf(segment) === index) // Remove duplicates
+      .join(' ')
+      .replace(/\s+/g, ' ')
       .trim();
-
-    // Additional cleanup for common PDF artifacts
-    extractedText = extractedText
-      .replace(/\f/g, ' ')            // Form feed characters
-      .replace(/\r/g, '')             // Carriage returns
-      .replace(/[^\w\sÀ-ÿ@.,:;!?\-()\/'"]/g, ' ') // Keep only readable characters
-      .replace(/\s+/g, ' ')           // Clean up multiple spaces again
-      .trim();
-
-    console.log('PDF extraction completed:', {
-      originalLength: pdfData.text?.length || 0,
-      cleanedLength: extractedText.length,
+    
+    console.log('Enhanced PDF extraction completed:', {
+      segments: textSegments.length,
+      finalLength: extractedText.length,
       preview: extractedText.substring(0, 200),
-      wordCount: extractedText.split(/\s+/).filter(w => w.length > 1).length
+      readabilityScore: bestScore.toFixed(3)
     });
-
+    
     return extractedText;
     
   } catch (error) {
-    console.error('PDF-parse failed, falling back to manual extraction:', error);
-    
-    // Fallback to manual extraction if pdf-parse fails
-    return await extractTextFromPDFManual(arrayBuffer);
+    console.error('Enhanced PDF extraction failed:', error);
+    throw new Error(`Enhanced PDF extraction failed: ${error.message}`);
   }
+}
+
+// Helper function to check if text is readable
+function isReadableText(text: string): boolean {
+  if (!text || text.length < 2) return false;
+  
+  // Check for reasonable ratio of letters to other characters
+  const letters = (text.match(/[a-zA-ZÀ-ÿ]/g) || []).length;
+  const total = text.length;
+  const letterRatio = letters / total;
+  
+  // Must have at least 50% letters and not be all uppercase (unless short)
+  return letterRatio >= 0.5 && !(text.length > 10 && text === text.toUpperCase());
+}
+
+// Windows-1252 decoder for better French character support
+function decodeWindows1252(uint8Array: Uint8Array): string {
+  const chars = [];
+  for (let i = 0; i < uint8Array.length; i++) {
+    const byte = uint8Array[i];
+    if (byte < 128) {
+      chars.push(String.fromCharCode(byte));
+    } else {
+      // Common Windows-1252 to Unicode mappings for French
+      const win1252Map: Record<number, string> = {
+        128: '€', 130: '‚', 131: 'ƒ', 132: '„', 133: '…', 134: '†', 135: '‡',
+        136: 'ˆ', 137: '‰', 138: 'Š', 139: '‹', 140: 'Œ', 142: 'Ž',
+        145: ''', 146: ''', 147: '"', 148: '"', 149: '•', 150: '–', 151: '—',
+        152: '˜', 153: '™', 154: 'š', 155: '›', 156: 'œ', 158: 'ž', 159: 'Ÿ'
+      };
+      chars.push(win1252Map[byte] || String.fromCharCode(byte));
+    }
+  }
+  return chars.join('');
 }
 
 // Fallback manual PDF extraction (improved version of the old method)

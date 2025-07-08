@@ -70,10 +70,11 @@ const PersonalInfo = () => {
         throw new Error('Impossible d\'extraire suffisamment de texte du CV. Vérifiez que votre fichier contient du texte lisible.');
       }
 
-      // Show extraction success
+      // Show extraction success with more details
+      const { wordCount, originalLength } = extractResponse.data;
       toast({
-        title: "Texte extrait",
-        description: `${text.length} caractères extraits du CV. Analyse en cours...`
+        title: "Texte extrait avec succès",
+        description: `${wordCount} mots extraits (${text.length} caractères). Analyse IA en cours...`
       });
 
       // Step 2: Analyze CV with AI
@@ -122,7 +123,16 @@ const PersonalInfo = () => {
 
       toast({
         title: "CV analysé avec succès",
-        description: `${fieldsExtracted} informations extraites et pré-remplies automatiquement.`
+        description: `${fieldsExtracted} informations détectées et pré-remplies automatiquement.`
+      });
+      
+      // Log for debugging
+      console.log('CV analysis completed:', {
+        fieldsExtracted,
+        extractedData: Object.keys(cvData).filter(key => 
+          cvData[key] !== null && cvData[key] !== '' && 
+          (Array.isArray(cvData[key]) ? cvData[key].length > 0 : true)
+        )
       });
 
     } catch (error: any) {
@@ -373,10 +383,13 @@ const PersonalInfo = () => {
                           Analyse de votre CV en cours...
                         </p>
                       </div>
-                    ) : formData.cvFileName ? (
-                      <div className="text-sm text-muted-foreground">
-                        <p className="font-medium text-foreground mb-1">✓ {formData.cvFileName}</p>
-                        <p>CV analysé et informations pré-remplies</p>
+                     ) : formData.cvFileName ? (
+                      <div className="text-sm">
+                        <p className="font-medium text-green-600 mb-1">✓ {formData.cvFileName}</p>
+                        <p className="text-muted-foreground">CV analysé et informations pré-remplies</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Vérifiez les champs ci-dessus et corrigez si nécessaire
+                        </p>
                       </div>
                     ) : (
                       <div className="space-y-2">

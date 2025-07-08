@@ -34,6 +34,8 @@ INSTRUCTIONS IMPORTANTES:
 - Pour yearsOfExperience, calculez depuis la première expérience ou utilisez l'info explicite
 - Pour les secteurs, identifiez les domaines d'activité des entreprises mentionnées
 - Pour les outils/méthodologies, recherchez tous les termes techniques mentionnés
+- Soyez tolérant aux fautes de frappe et à la mise en forme imparfaite du texte
+- Recherchez les informations même si elles sont mal formatées ou incomplètes
 
 Format de réponse attendu:
 {
@@ -77,12 +79,12 @@ ${text}`;
         messages: [
           { 
             role: 'system', 
-            content: 'Tu es un expert en analyse de CV. Tu extrais uniquement les informations demandées et réponds UNIQUEMENT en JSON valide, sans commentaire.' 
+            content: 'Tu es un expert en analyse de CV français. Tu es très tolérant aux erreurs de formatage et extrais intelligemment les informations même si le texte est mal structuré. Tu réponds UNIQUEMENT en JSON valide.' 
           },
           { role: 'user', content: prompt }
         ],
-        temperature: 0.1,
-        max_tokens: 1500,
+        temperature: 0.2,
+        max_tokens: 2000,
       }),
     });
 
@@ -95,14 +97,34 @@ ${text}`;
     const analyzedData = data.choices[0].message.content;
 
     console.log('Raw AI response:', analyzedData);
+    console.log('AI response length:', analyzedData?.length || 0);
 
     // Parse the JSON response
     let parsedData;
     try {
-      parsedData = JSON.parse(analyzedData);
+      // Clean the response in case there's extra text
+      let cleanedResponse = analyzedData.trim();
+      
+      // Try to extract JSON if it's wrapped in other text
+      const jsonMatch = cleanedResponse.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        cleanedResponse = jsonMatch[0];
+      }
+      
+      console.log('Cleaned response for parsing:', cleanedResponse.substring(0, 200));
+      parsedData = JSON.parse(cleanedResponse);
+      
+      // Validate that we have a valid structure
+      if (!parsedData || typeof parsedData !== 'object') {
+        throw new Error('Parsed data is not a valid object');
+      }
+      
+      console.log('Successfully parsed CV data:', Object.keys(parsedData));
+      
     } catch (parseError) {
       console.error('Failed to parse AI response as JSON:', parseError);
-      throw new Error('Failed to parse CV analysis results');
+      console.error('Original response:', analyzedData);
+      throw new Error(`Failed to parse CV analysis results: ${parseError.message}`);
     }
 
     return new Response(

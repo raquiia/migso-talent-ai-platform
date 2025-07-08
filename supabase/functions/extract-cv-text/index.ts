@@ -59,28 +59,57 @@ serve(async (req) => {
       
       const textParts: string[] = [];
       
-      // Extract text from PDF strings - simple and reliable method
-      const stringPattern = /\(([^)]+)\)/g;
-      let match;
-      
-      while ((match = stringPattern.exec(pdfString)) !== null) {
-        let text = match[1];
-        if (text && text.length > 0) {
-          // Basic cleanup
-          text = text
-            .replace(/\\n/g, ' ')
-            .replace(/\\r/g, ' ')
-            .replace(/\\t/g, ' ')
-            .replace(/\\\(/g, '(')
-            .replace(/\\\)/g, ')')
-            .replace(/\\\\/g, '\\')
-            .trim();
+      try {
+        // Extract text from PDF strings - robust pattern matching
+        const patterns = [
+          /\(([^)]*)\)/g,  // Text in parentheses
+          /\[([^\]]*)\]/g, // Text in square brackets
+          /BT\s+[^ET]*?Tj/g, // PDF text objects
+        ];
+        
+        for (const pattern of patterns) {
+          let match;
+          const tempPattern = new RegExp(pattern.source, pattern.flags);
           
-          // Keep text that contains letters or numbers
-          if (text.length > 0 && /[a-zA-Z0-9À-ÿ@.\-]/.test(text)) {
-            textParts.push(text);
+          while ((match = tempPattern.exec(pdfString)) !== null) {
+            if (match[1]) {
+              let text = match[1];
+              
+              // Basic cleanup
+              text = text
+                .replace(/\\n/g, ' ')
+                .replace(/\\r/g, ' ')
+                .replace(/\\t/g, ' ')
+                .replace(/\\\(/g, '(')
+                .replace(/\\\)/g, ')')
+                .replace(/\\\\/g, '\\')
+                .replace(/[^\x20-\x7E\xC0-\xFF]/g, ' ') // Remove non-printable chars
+                .trim();
+              
+              // Keep meaningful text
+              if (text.length > 1 && /[a-zA-Z0-9À-ÿ@.\-]/.test(text)) {
+                textParts.push(text);
+              }
+            }
           }
         }
+        
+        // Fallback: extract any readable text sequences
+        if (textParts.length < 10) {
+          const fallbackPattern = /[a-zA-Z0-9À-ÿ@.\-\s]{3,}/g;
+          const fallbackMatches = pdfString.match(fallbackPattern) || [];
+          textParts.push(...fallbackMatches.filter(text => 
+            text.trim().length > 2 && /[a-zA-Z]/.test(text)
+          ));
+        }
+        
+      } catch (regexError) {
+        console.log('Regex error, using fallback:', regexError);
+        // Ultra-simple fallback
+        const words = pdfString.split(/\s+/).filter(word => 
+          word.length > 2 && /[a-zA-Z]/.test(word)
+        );
+        textParts.push(...words.slice(0, 1000)); // Limit to avoid memory issues
       }
       
       console.log(`Extracted ${textParts.length} text parts from PDF`);

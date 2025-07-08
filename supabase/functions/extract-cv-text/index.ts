@@ -34,139 +34,118 @@ serve(async (req) => {
     
     console.log('File loaded, starting text extraction...');
 
-    // Simple text extraction for PDF
+    // PDF text extraction using PDF.js
     if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
       console.log('Processing PDF file...');
       
-      // Validate PDF
+      // Validate PDF header
       const header = new TextDecoder('utf-8').decode(uint8Array.slice(0, 8));
       if (!header.startsWith('%PDF-')) {
-        console.error('Invalid PDF format');
+        console.error('Invalid PDF format - header:', header);
         return new Response(
           JSON.stringify({ error: 'Invalid PDF format', success: false }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
       
-      console.log('Processing PDF with proper extraction...');
+      console.log('Valid PDF detected, using PDF.js extraction...');
       
       try {
-        // Méthode 1: Tentative avec PDF.js (approche propre)
-        try {
-          const pdfjsLib = await import("https://esm.sh/pdfjs-dist@3.11.174/legacy/build/pdf.min.js");
-          
-          // Configuration worker pour Deno
-          if (pdfjsLib.GlobalWorkerOptions) {
-            pdfjsLib.GlobalWorkerOptions.workerSrc = "https://esm.sh/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js";
-          }
-          
-          const loadingTask = pdfjsLib.getDocument({ data: uint8Array });
-          const pdf = await loadingTask.promise;
-          
-          console.log(`PDF.js loaded: ${pdf.numPages} pages`);
-          
-          const allText = [];
-          for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-            const page = await pdf.getPage(pageNum);
-            const content = await page.getTextContent();
-            
-            // Extraction propre comme suggérée par l'expert
-            const pageText = content.items
-              .map((item: any) => 'str' in item ? item.str : '')
-              .join(' ');
-            
-            if (pageText.trim()) {
-              allText.push(pageText);
-            }
-          }
-          
-          const extractedText = allText.join(' ').replace(/\s+/g, ' ').trim();
-          
-          if (extractedText.length > 50) {
-            console.log(`PDF.js extraction successful: ${extractedText.length} characters`);
-            
-            const wordCount = extractedText.split(/\s+/).filter(word => word.length > 1).length;
-            
-            return new Response(
-              JSON.stringify({ 
-                text: extractedText.substring(0, 15000),
-                originalLength: extractedText.length,
-                wordCount: wordCount,
-                success: true,
-                method: 'PDF.js'
-              }),
-              { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
-          }
-        } catch (pdfjsError) {
-          console.log('PDF.js failed, using fallback:', pdfjsError.message);
+        // Import PDF.js for Deno edge functions
+        const pdfjsLib = await import("https://esm.sh/pdfjs-dist@4.0.379/legacy/build/pdf.min.js");
+        
+        console.log('PDF.js imported successfully');
+        
+        // Configure worker for Deno environment
+        const pdfjsWorker = await import("https://esm.sh/pdfjs-dist@4.0.379/legacy/build/pdf.worker.min.js");
+        
+        // Set worker configuration
+        if (pdfjsLib.GlobalWorkerOptions) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = "https://esm.sh/pdfjs-dist@4.0.379/legacy/build/pdf.worker.min.js";
+          console.log('PDF.js worker configured');
         }
         
-        // Méthode 2: Fallback avec nettoyage strict (comme suggéré par l'expert)
-        console.log('Using fallback extraction with strict cleaning...');
+        // Load PDF document
+        console.log('Loading PDF document...');
+        const loadingTask = pdfjsLib.getDocument({ 
+          data: uint8Array,
+          verbosity: 0 // Reduce PDF.js internal logging
+        });
         
-        const decoder = new TextDecoder('latin1');
-        const pdfString = decoder.decode(uint8Array);
+        const pdf = await loadingTask.promise;
+        console.log(`PDF loaded successfully: ${pdf.numPages} pages`);
         
-        const textBlocks = [];
+        const allTextBlocks = [];
         
-        // Pattern principal: parenthèses avec nettoyage strict
-        const parenthesesPattern = /\(([^)]+)\)/g;
-        let match;
-        
-        while ((match = parenthesesPattern.exec(pdfString)) !== null) {
-          if (match[1] && match[1].length > 10) {
-            // Nettoyage strict comme suggéré par l'expert
-            const cleanedText = match[1]
-              .replace(/[^\x20-\x7E\r\n]/g, ' ') // Garde seulement ASCII imprimables + retours ligne
-              .replace(/\s+/g, ' ')
-              .trim();
-            
-            // Validation et filtrage intelligent
-            if (cleanedText.length > 20) {
-              textBlocks.push(cleanedText);
-            }
+        // Extract text from each page using expert's recommended method
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          console.log(`Processing page ${pageNum}/${pdf.numPages}`);
+          
+          const page = await pdf.getPage(pageNum);
+          const textContent = await page.getTextContent();
+          
+          // Clean text extraction as recommended by expert
+          const pageText = textContent.items
+            .map((item: any) => 'str' in item ? item.str : '')
+            .filter(text => text.trim().length > 0)
+            .join(' ');
+          
+          if (pageText.trim().length > 0) {
+            allTextBlocks.push(pageText.trim());
+            console.log(`Page ${pageNum}: extracted ${pageText.length} characters`);
           }
         }
         
-        console.log(`Fallback extracted ${textBlocks.length} text blocks`);
+        // Combine all text with proper spacing
+        const extractedText = allTextBlocks
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
         
-        // Remove duplicates et join
-        const uniqueBlocks = [...new Set(textBlocks)];
-        const extractedText = uniqueBlocks.join(' ').replace(/\s+/g, ' ').trim();
-          
-        console.log(`Final extracted text length: ${extractedText.length}`);
+        console.log(`Total extracted text: ${extractedText.length} characters`);
         
-        if (extractedText.length < 10) {
-          console.log('Not enough readable text found');
+        // Validate extraction quality
+        if (extractedText.length < 20) {
+          console.error('Insufficient text extracted from PDF');
           return new Response(
             JSON.stringify({ 
-              error: 'Le PDF ne contient pas assez de texte lisible. Il peut s\'agir d\'un PDF scanné.',
+              error: 'Le PDF ne contient pas assez de texte lisible. Il pourrait s\'agir d\'un PDF scanné ou d\'images.',
               success: false 
             }),
             { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
         
-        const wordCount = extractedText.split(/\s+/).filter(word => word.length > 1).length;
+        // Count meaningful words
+        const wordCount = extractedText
+          .split(/\s+/)
+          .filter(word => word.length > 1 && /[a-zA-ZÀ-ÿ]/.test(word))
+          .length;
         
-        console.log(`Text extraction successful: ${wordCount} words`);
+        console.log(`PDF.js extraction successful: ${wordCount} words, ${extractedText.length} characters`);
+        
+        // Return first 15000 characters to prevent payload size issues
+        const finalText = extractedText.substring(0, 15000);
         
         return new Response(
           JSON.stringify({ 
-            text: extractedText.substring(0, 15000),
+            text: finalText,
             originalLength: extractedText.length,
             wordCount: wordCount,
-            success: true 
+            success: true,
+            method: 'PDF.js',
+            pages: pdf.numPages
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
         
       } catch (pdfError) {
-        console.error('PDF.js error:', pdfError);
+        console.error('PDF.js extraction failed:', pdfError.message);
+        console.error('PDF.js error stack:', pdfError.stack);
+        
         return new Response(
           JSON.stringify({ 
-            error: `Erreur lors de l'extraction PDF: ${pdfError.message}`,
+            error: `Impossible d'extraire le texte du PDF: ${pdfError.message}. Le PDF pourrait être corrompu ou protégé.`,
             success: false 
           }),
           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -177,12 +156,13 @@ serve(async (req) => {
     // Handle other file types
     console.log('Unsupported file type:', file.type);
     return new Response(
-      JSON.stringify({ error: `Type de fichier non supporté: ${file.type}`, success: false }),
+      JSON.stringify({ error: `Type de fichier non supporté: ${file.type}. Seuls les fichiers PDF sont acceptés.`, success: false }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
   } catch (error) {
-    console.error('Function error:', error);
+    console.error('Function error:', error.message);
+    console.error('Error stack:', error.stack);
     return new Response(
       JSON.stringify({ 
         error: `Erreur lors de l'extraction: ${error.message}`,

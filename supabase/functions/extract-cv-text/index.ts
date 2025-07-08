@@ -10,16 +10,16 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
   console.log('Starting PDF.js text extraction:', arrayBuffer.byteLength, 'bytes');
   
   try {
-    // Import PDF.js from CDN
-    const { default: pdfjs } = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+    // Import PDF.js for Deno environment
+    const pdfjs = await import('https://esm.sh/pdfjs-dist@3.11.174/build/pdf.min.mjs');
     
-    // Initialize PDF.js worker
-    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    console.log('PDF.js loaded:', !!pdfjs.getDocument);
     
-    console.log('PDF.js initialized, loading document...');
-    
-    // Load the PDF document
-    const loadingTask = pdfjs.getDocument({ data: arrayBuffer });
+    // Load the PDF document - direct import approach
+    const loadingTask = pdfjs.getDocument({ 
+      data: new Uint8Array(arrayBuffer),
+      useSystemFonts: true
+    });
     const pdf = await loadingTask.promise;
     
     console.log(`PDF loaded successfully. Number of pages: ${pdf.numPages}`);
@@ -34,33 +34,29 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
         const page = await pdf.getPage(pageNum);
         const textContent = await page.getTextContent();
         
+        console.log(`Page ${pageNum} has ${textContent.items.length} text items`);
+        
         // Extract text items from the page
         const pageText = textContent.items
           .map((item: any) => {
-            if ('str' in item && item.str) {
-              return item.str.trim();
+            if (item && typeof item === 'object' && 'str' in item && item.str) {
+              return String(item.str).trim();
             }
             return '';
           })
-          .filter((text: string) => text.length > 0)
+          .filter((text: string) => text.length > 0 && text !== ' ')
           .join(' ');
         
         if (pageText.trim()) {
-          textParts.push(pageText);
-          console.log(`Page ${pageNum} extracted ${pageText.length} characters`);
+          textParts.push(pageText.trim());
+          console.log(`Page ${pageNum} extracted: "${pageText.substring(0, 100)}..."`);
         }
-        
-        // Clean up page resources
-        page.cleanup();
         
       } catch (pageError) {
         console.error(`Error processing page ${pageNum}:`, pageError);
         // Continue with other pages
       }
     }
-    
-    // Clean up PDF document
-    pdf.destroy();
     
     // Combine all page texts
     const fullText = textParts.join('\n\n');
@@ -72,7 +68,7 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
       .trim();
     
     console.log(`PDF.js extraction completed: ${cleanedText.length} characters`);
-    console.log('Text preview:', cleanedText.substring(0, 200));
+    console.log('Text preview:', cleanedText.substring(0, 300));
     
     if (cleanedText.length < 10) {
       throw new Error('Le PDF ne contient pas assez de texte lisible. Il peut s\'agir d\'un PDF scanné ou contenant uniquement des images.');

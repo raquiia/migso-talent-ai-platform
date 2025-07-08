@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { readPdf } from "https://deno.land/x/pdf_reader@v1.0.1/mod.ts";
+import { extractText, getDocumentProxy } from "https://esm.sh/unpdf@0.11.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -41,9 +41,9 @@ function cleanExtractedText(text: string): string {
   return cleaned;
 }
 
-// Main PDF extraction using proper PDF parser
+// Main PDF extraction using unpdf library
 async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
-  console.log('Starting PDF extraction with proper parser:', arrayBuffer.byteLength, 'bytes');
+  console.log('Starting PDF extraction with unpdf library:', arrayBuffer.byteLength, 'bytes');
   
   try {
     const uint8Array = new Uint8Array(arrayBuffer);
@@ -54,18 +54,21 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
       throw new Error('Invalid PDF format');
     }
     
-    // Use the PDF reader library to extract text properly
-    console.log('Using PDF reader library for text extraction...');
-    const pdfText = await readPdf(uint8Array);
+    // Use unpdf to extract text properly
+    console.log('Loading PDF document...');
+    const pdf = await getDocumentProxy(uint8Array);
     
-    if (!pdfText || typeof pdfText !== 'string') {
-      throw new Error('PDF reader returned invalid text');
+    console.log('Extracting text from PDF...');
+    const { totalPages, text } = await extractText(pdf);
+    
+    console.log(`PDF text extracted: ${text.length} characters from ${totalPages} pages`);
+    
+    if (!text || typeof text !== 'string') {
+      throw new Error('PDF extraction returned invalid text');
     }
     
-    console.log(`Raw PDF text extracted: ${pdfText.length} characters`);
-    
     // Clean and normalize the extracted text
-    const cleanedText = cleanExtractedText(pdfText);
+    const cleanedText = cleanExtractedText(text);
     
     if (cleanedText.length < 10) {
       throw new Error('Insufficient meaningful content extracted from PDF');
@@ -79,12 +82,16 @@ async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
   } catch (error) {
     console.error('PDF extraction failed:', error);
     
-    // If the PDF library fails, provide a more helpful error message
-    if (error.message.includes('PDF reader')) {
-      throw new Error('Le PDF ne peut pas être lu. Il pourrait être corrompu, protégé par un mot de passe, ou contenir uniquement des images.');
+    // Provide helpful error messages
+    if (error.message.includes('Invalid PDF')) {
+      throw new Error('Le fichier PDF semble être corrompu ou invalide.');
+    } else if (error.message.includes('password')) {
+      throw new Error('Le PDF est protégé par un mot de passe et ne peut pas être lu.');
+    } else if (error.message.includes('Insufficient meaningful content')) {
+      throw new Error('Le PDF semble contenir uniquement des images ou être vide. Essayez un PDF avec du texte sélectionnable.');
     }
     
-    throw error;
+    throw new Error(`Erreur lors de l'extraction du PDF: ${error.message}`);
   }
 }
 

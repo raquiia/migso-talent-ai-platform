@@ -5,94 +5,186 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// PDF.js extraction using Mozilla's library
+// Clean and normalize extracted text
+function cleanExtractedText(text: string): string {
+  return text
+    .replace(/\s+/g, ' ')
+    .replace(/[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F]/g, ' ')
+    .replace(/Ã©/g, 'é')
+    .replace(/Ã¨/g, 'è')
+    .replace(/Ã /g, 'à')
+    .replace(/Ã´/g, 'ô')
+    .replace(/Ã§/g, 'ç')
+    .replace(/Ã¢/g, 'â')
+    .replace(/Ã®/g, 'î')
+    .replace(/Ã¹/g, 'ù')
+    .replace(/Ã»/g, 'û')
+    .replace(/Ã«/g, 'ë')
+    .replace(/Ã¯/g, 'ï')
+    .replace(/Ã¼/g, 'ü')
+    .replace(/Ã¿/g, 'ÿ')
+    .replace(/â€™/g, "'")
+    .replace(/â€œ/g, '"')
+    .replace(/â€/g, '"')
+    .replace(/â€\"/g, '–')
+    .trim();
+}
+
+// PDF text extraction optimized for readable content
 async function extractTextFromPDF(arrayBuffer: ArrayBuffer): Promise<string> {
-  console.log('Starting PDF.js text extraction:', arrayBuffer.byteLength, 'bytes');
+  console.log('Starting PDF text extraction:', arrayBuffer.byteLength, 'bytes');
   
   try {
-    // Import PDF.js for Deno environment
-    const pdfjs = await import('https://esm.sh/pdfjs-dist@3.11.174/build/pdf.min.mjs');
+    const uint8Array = new Uint8Array(arrayBuffer);
     
-    console.log('PDF.js loaded:', !!pdfjs.getDocument);
+    // Validate PDF header
+    const header = new TextDecoder('utf-8').decode(uint8Array.slice(0, 8));
+    if (!header.startsWith('%PDF-')) {
+      throw new Error('Invalid PDF format');
+    }
     
-    // Load the PDF document - direct import approach
-    const loadingTask = pdfjs.getDocument({ 
-      data: new Uint8Array(arrayBuffer),
-      useSystemFonts: true
-    });
-    const pdf = await loadingTask.promise;
+    console.log('PDF format validated');
     
-    console.log(`PDF loaded successfully. Number of pages: ${pdf.numPages}`);
-    
-    const textParts: string[] = [];
-    
-    // Extract text from each page
-    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-      console.log(`Processing page ${pageNum}/${pdf.numPages}`);
-      
+    // Decode PDF content
+    let pdfContent: string;
+    try {
+      pdfContent = new TextDecoder('utf-8', { ignoreBOM: true, fatal: false }).decode(uint8Array);
+    } catch {
       try {
-        const page = await pdf.getPage(pageNum);
-        const textContent = await page.getTextContent();
-        
-        console.log(`Page ${pageNum} has ${textContent.items.length} text items`);
-        
-        // Extract text items from the page
-        const pageText = textContent.items
-          .map((item: any) => {
-            if (item && typeof item === 'object' && 'str' in item && item.str) {
-              return String(item.str).trim();
-            }
-            return '';
-          })
-          .filter((text: string) => text.length > 0 && text !== ' ')
-          .join(' ');
-        
-        if (pageText.trim()) {
-          textParts.push(pageText.trim());
-          console.log(`Page ${pageNum} extracted: "${pageText.substring(0, 100)}..."`);
-        }
-        
-      } catch (pageError) {
-        console.error(`Error processing page ${pageNum}:`, pageError);
-        // Continue with other pages
+        pdfContent = new TextDecoder('latin1').decode(uint8Array);
+      } catch {
+        pdfContent = Array.from(uint8Array).map(byte => String.fromCharCode(byte)).join('');
       }
     }
     
-    // Combine all page texts
-    const fullText = textParts.join('\n\n');
+    console.log('PDF decoded, content length:', pdfContent.length);
     
-    // Basic text cleanup
-    const cleanedText = fullText
-      .replace(/\s+/g, ' ')  // Normalize whitespace
-      .replace(/[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F]/g, ' ')  // Remove control characters
-      .trim();
+    const textSegments: string[] = [];
     
-    console.log(`PDF.js extraction completed: ${cleanedText.length} characters`);
-    console.log('Text preview:', cleanedText.substring(0, 300));
+    // Method 1: Extract from BT...ET text blocks (most reliable for readable text)
+    console.log('Extracting from text blocks...');
+    const textBlockPattern = /BT\s*([\s\S]*?)\s*ET/g;
+    let btMatch;
+    while ((btMatch = textBlockPattern.exec(pdfContent)) !== null) {
+      const textBlock = btMatch[1];
+      
+      // Extract strings from this text block
+      const stringPattern = /\(([^)]*)\)\s*(?:Tj|TJ)/g;
+      let stringMatch;
+      while ((stringMatch = stringPattern.exec(textBlock)) !== null) {
+        let text = stringMatch[1];
+        if (text && text.length > 0) {
+          // Process escape sequences
+          text = text
+            .replace(/\\n/g, '\n')
+            .replace(/\\r/g, '\r')
+            .replace(/\\t/g, '\t')
+            .replace(/\\\(/g, '(')
+            .replace(/\\\)/g, ')')
+            .replace(/\\\\/g, '\\')
+            .replace(/\\(\d{3})/g, (_, octal) => String.fromCharCode(parseInt(octal, 8)))
+            .trim();
+          
+          // Only keep readable text
+          if (text.length > 0 && /[a-zA-ZÀ-ÿ0-9@.\-]/.test(text)) {
+            textSegments.push(text);
+          }
+        }
+      }
+    }
     
-    if (cleanedText.length < 10) {
-      throw new Error('Le PDF ne contient pas assez de texte lisible. Il peut s\'agir d\'un PDF scanné ou contenant uniquement des images.');
+    console.log(`Text blocks method found ${textSegments.length} segments`);
+    
+    // Method 2: Direct string extraction if not enough content
+    if (textSegments.length < 10) {
+      console.log('Using direct string extraction...');
+      const directStringPattern = /\(([^)]{2,})\)/g;
+      let directMatch;
+      while ((directMatch = directStringPattern.exec(pdfContent)) !== null) {
+        let text = directMatch[1];
+        if (text && text.length > 1) {
+          text = text
+            .replace(/\\n/g, ' ')
+            .replace(/\\r/g, ' ')
+            .replace(/\\t/g, ' ')
+            .replace(/\\\(/g, '(')
+            .replace(/\\\)/g, ')')
+            .replace(/\\\\/g, '\\')
+            .trim();
+          
+          if (text.length > 1 && /[a-zA-ZÀ-ÿ0-9@.\-]/.test(text) && !textSegments.includes(text)) {
+            textSegments.push(text);
+          }
+        }
+      }
+    }
+    
+    console.log(`Total segments found: ${textSegments.length}`);
+    
+    // Method 3: Pattern-based extraction for specific content
+    if (textSegments.length < 20) {
+      console.log('Using pattern-based extraction...');
+      const cleanContent = pdfContent.replace(/[\x00-\x1F\x7F-\xFF]/g, ' ');
+      
+      const patterns = [
+        /\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/g, // Email
+        /\b(?:\+33|0)[1-9](?:[.\s-]*\d{2}){4}\b/g, // Phone
+        /\b[A-ZÀ-Ÿ][a-zà-ÿ]{1,}\s+[A-ZÀ-Ÿ][a-zà-ÿ]{1,}\b/g, // Names
+        /\b(?:EXPERIENCE|FORMATION|COMPETENCES|CONTACT|PROFIL|EDUCATION|LANGUES|SKILLS|PROJECTS)\b/gi, // Headers
+        /\b(?:Manager|Chef|Directeur|Consultant|Analyste|Responsable|Ingénieur|Développeur|Developer|Engineer)\b/gi, // Titles
+        /\b(?:19|20)\d{2}\b/g, // Years
+      ];
+      
+      patterns.forEach(pattern => {
+        let match;
+        while ((match = pattern.exec(cleanContent)) !== null) {
+          const text = match[0].trim();
+          if (text.length > 1 && !textSegments.includes(text)) {
+            textSegments.push(text);
+          }
+        }
+      });
+    }
+    
+    // Remove duplicates and sort by relevance
+    const uniqueSegments = [...new Set(textSegments)];
+    console.log(`Unique segments: ${uniqueSegments.length}`);
+    
+    // Prioritize emails, names, and longer text
+    uniqueSegments.sort((a, b) => {
+      const aIsEmail = /@/.test(a);
+      const bIsEmail = /@/.test(b);
+      const aIsName = /^[A-ZÀ-Ÿ][a-zà-ÿ]+\s+[A-ZÀ-Ÿ][a-zà-ÿ]+$/.test(a);
+      const bIsName = /^[A-ZÀ-Ÿ][a-zà-ÿ]+\s+[A-ZÀ-Ÿ][a-zà-ÿ]+$/.test(b);
+      
+      if (aIsEmail && !bIsEmail) return -1;
+      if (bIsEmail && !aIsEmail) return 1;
+      if (aIsName && !bIsName) return -1;
+      if (bIsName && !aIsName) return 1;
+      
+      return b.length - a.length;
+    });
+    
+    // Join with spaces
+    const extractedText = uniqueSegments.join(' ');
+    const cleanedText = cleanExtractedText(extractedText);
+    
+    console.log(`Final extracted text length: ${cleanedText.length}`);
+    console.log('Sample content:', cleanedText.substring(0, 500));
+    
+    if (cleanedText.length < 20) {
+      throw new Error('Le PDF ne contient pas assez de texte lisible.');
     }
     
     return cleanedText;
     
   } catch (error) {
-    console.error('PDF extraction failed:', error);
-    
-    // Provide helpful error messages
-    if (error.message.includes('Invalid PDF')) {
-      throw new Error('Le fichier PDF semble être corrompu ou invalide.');
-    } else if (error.message.includes('decode')) {
-      throw new Error('Impossible de décoder le contenu du PDF. Le fichier pourrait être endommagé.');
-    } else if (error.message.includes('uniquement des images')) {
-      throw new Error('Le PDF semble contenir uniquement des images ou être vide. Essayez un PDF avec du texte sélectionnable.');
-    }
-    
+    console.error('PDF extraction error:', error);
     throw new Error(`Erreur lors de l'extraction du PDF: ${error.message}`);
   }
 }
 
-// Word document extraction (simplified)
+// Word document extraction
 async function extractTextFromWord(arrayBuffer: ArrayBuffer): Promise<string> {
   const uint8Array = new Uint8Array(arrayBuffer);
   console.log('Word extraction - File size:', uint8Array.length);
@@ -107,8 +199,8 @@ async function extractTextFromWord(arrayBuffer: ArrayBuffer): Promise<string> {
     
     const textSegments: string[] = [];
     
-    // DOCX extraction (ZIP format)
     if (docString.includes('PK') && docString.includes('word/')) {
+      // DOCX format
       const xmlPatterns = [
         /<w:t[^>]*>(.*?)<\/w:t>/g,
         /<w:t>(.*?)<\/w:t>/g,
@@ -128,7 +220,7 @@ async function extractTextFromWord(arrayBuffer: ArrayBuffer): Promise<string> {
               .replace(/&apos;/g, "'")
               .trim();
             
-            if (text.length > 0 && /[a-zA-ZÀ-ÿ0-9@.]/.test(text)) {
+            if (text.length > 0 && /[a-zA-ZÀ-ÿ0-9@]/.test(text)) {
               textSegments.push(text);
             }
           }
@@ -138,11 +230,11 @@ async function extractTextFromWord(arrayBuffer: ArrayBuffer): Promise<string> {
       // Legacy DOC format
       const cleanedText = docString
         .replace(/[\x00-\x08\x0B-\x1F\x7F-\x9F]/g, ' ')
-        .replace(/[^\x20-\x7E\u00C0-\u017F\u0100-\u024F]/g, ' ')
+        .replace(/[^ \x20-\x7E\u00C0-\u017F\u0100-\u024F]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
       
-      const textRegex = /[a-zA-ZÀ-ÿ][a-zA-ZÀ-ÿ\s\.,;:!?\-@()0-9]{8,}/g;
+      const textRegex = /[a-zA-ZÀ-ÿ][a-zA-ZÀ-ÿ\s.,;:!?\-\@()0-9]{8,}/g;
       const matches = cleanedText.match(textRegex) || [];
       
       matches.forEach(match => {

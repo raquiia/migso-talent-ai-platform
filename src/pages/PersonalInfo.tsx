@@ -442,10 +442,17 @@ const PersonalInfo = () => {
                   <Label htmlFor="linkedinProfile">Profil LinkedIn (optionnel)</Label>
                   <Input
                     id="linkedinProfile"
-                    type="url"
+                    type="text"
                     value={formData.linkedinProfile}
                     onChange={(e) => setFormData(prev => ({ ...prev, linkedinProfile: e.target.value }))}
-                    placeholder="https://linkedin.com/in/votre-profil"
+                    onBlur={(e) => {
+                      let value = e.target.value.trim();
+                      if (value && !value.startsWith('http://') && !value.startsWith('https://')) {
+                        value = 'https://' + value;
+                        setFormData(prev => ({ ...prev, linkedinProfile: value }));
+                      }
+                    }}
+                    placeholder="linkedin.com/in/votre-profil ou https://linkedin.com/in/votre-profil"
                   />
                 </div>
 

@@ -65,12 +65,53 @@ const QualificationsInfo = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
 
-  // Redirect if not authenticated
+  // Load existing data and pre-fill from CV analysis
   useEffect(() => {
     if (sessionData.qualifications) {
       setFormData(sessionData.qualifications);
+    } else if (sessionData.cvAnalysis) {
+      // Pre-fill from CV analysis
+      const cvData = sessionData.cvAnalysis;
+      const preFillData = {
+        // Formation data
+        diplomaTitle: cvData.qualifications?.diplomaTitle || cvData.diplomaTitle || '',
+        diplomaSchool: cvData.qualifications?.diplomaSchool || cvData.diplomaSchool || '',
+        diplomaYear: cvData.qualifications?.diplomaYear || cvData.diplomaYear || '',
+        educationField: cvData.qualifications?.educationField || cvData.educationField || '',
+        
+        // Experience data
+        recentMissions: cvData.professionalExperience?.recentMissions || '',
+        careerChanges: cvData.professionalExperience?.careerProgression || '',
+        
+        // Pre-select methodologies detected in CV
+        selectedMethodologies: cvData.methodologies || [],
+        
+        // Pre-select tools detected in CV
+        selectedTools: cvData.tools ? cvData.tools.filter(tool => tools.includes(tool)) : [],
+        customTools: cvData.tools ? cvData.tools.filter(tool => !tools.includes(tool)) : [],
+        
+        // Languages
+        englishLevel: cvData.qualifications?.languages?.english || '',
+        englishCertification: cvData.qualifications?.certifications?.find(cert => 
+          cert.toLowerCase().includes('toeic') || 
+          cert.toLowerCase().includes('toefl') || 
+          cert.toLowerCase().includes('cambridge')
+        ) || '',
+        englishDetails: cvData.qualifications?.languages?.other?.length ? 
+          `Autres langues: ${cvData.qualifications.languages.other.join(', ')}` : ''
+      };
+      
+      setFormData(preFillData);
+      
+      // Show toast about pre-filled data
+      if (cvData.qualifications || cvData.professionalExperience || cvData.methodologies?.length || cvData.tools?.length) {
+        toast({
+          title: "Données pré-remplies",
+          description: "Les informations de votre CV ont été automatiquement pré-remplies. Vérifiez et complétez si nécessaire."
+        });
+      }
     }
-  }, [sessionData.qualifications]);
+  }, [sessionData.qualifications, sessionData.cvAnalysis, toast]);
 
 
   const handleMethodologyChange = (methodology: string, checked: boolean) => {
@@ -202,16 +243,66 @@ const QualificationsInfo = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="recentMissions">Missions récentes (3 dernières années)</Label>
-                  <Textarea
-                    id="recentMissions"
-                    value={formData.recentMissions}
-                    onChange={(e) => setFormData(prev => ({ ...prev, recentMissions: e.target.value }))}
-                    placeholder="Décrivez brièvement vos missions les plus récentes..."
-                    rows={4}
-                  />
-                </div>
+                {/* Smart experience section based on CV analysis */}
+                {sessionData.cvAnalysis?.professionalExperience?.companies?.length > 1 ? (
+                  <div className="space-y-4">
+                    <div className="bg-muted/50 p-4 rounded-lg">
+                      <h4 className="font-medium mb-2">Entreprises détectées dans votre CV</h4>
+                      <p className="text-sm text-muted-foreground mb-3">
+                        Complétez les informations pour chaque entreprise des 3 dernières années
+                      </p>
+                      <div className="space-y-4">
+                        {sessionData.cvAnalysis.professionalExperience.companies.map((company: any, index: number) => (
+                          <div key={index} className="border rounded-lg p-3 bg-background">
+                            <div className="flex justify-between items-start mb-2">
+                              <h5 className="font-medium">{company.name}</h5>
+                              <span className="text-sm text-muted-foreground">{company.period}</span>
+                            </div>
+                            <div className="space-y-2">
+                              <div>
+                                <Label className="text-sm">Poste occupé</Label>
+                                <p className="text-sm font-medium">{company.position}</p>
+                              </div>
+                              <div>
+                                <Label className="text-sm">Missions principales</Label>
+                                <Textarea
+                                  value={company.missions || ''}
+                                  onChange={(e) => {
+                                    const updatedCompanies = [...sessionData.cvAnalysis.professionalExperience.companies];
+                                    updatedCompanies[index] = { ...company, missions: e.target.value };
+                                    updateSessionData('cvAnalysis', {
+                                      ...sessionData.cvAnalysis,
+                                      professionalExperience: {
+                                        ...sessionData.cvAnalysis.professionalExperience,
+                                        companies: updatedCompanies
+                                      }
+                                    });
+                                  }}
+                                  placeholder="Décrivez vos missions et responsabilités..."
+                                  rows={2}
+                                  className="mt-1"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="recentMissions">Missions récentes (3 dernières années)</Label>
+                      <Textarea
+                        id="recentMissions"
+                        value={formData.recentMissions}
+                        onChange={(e) => setFormData(prev => ({ ...prev, recentMissions: e.target.value }))}
+                        placeholder="Décrivez brièvement vos missions les plus récentes..."
+                        rows={4}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="space-y-2">
                   <Label htmlFor="careerChanges">Évolutions de carrière</Label>

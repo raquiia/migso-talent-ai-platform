@@ -54,8 +54,47 @@ const PMOSkills = () => {
     if (sessionData.pmoSkills) {
       setSkills(sessionData.pmoSkills.skills || {});
       setEssay(sessionData.pmoSkills.essay || '');
+    } else if (sessionData.cvAnalysis?.pmoSkills) {
+      // Pre-fill skills from CV analysis
+      const cvPmoSkills = sessionData.cvAnalysis.pmoSkills;
+      const preFilledSkills: Record<string, number> = {};
+      
+      // Map CV skills assessment to our skill categories
+      if (cvPmoSkills.skillsAssessment) {
+        if (cvPmoSkills.skillsAssessment.planning) preFilledSkills.planning = cvPmoSkills.skillsAssessment.planning;
+        if (cvPmoSkills.skillsAssessment.budget) preFilledSkills.budget = cvPmoSkills.skillsAssessment.budget;
+        if (cvPmoSkills.skillsAssessment.stakeholders) preFilledSkills.stakeholders = cvPmoSkills.skillsAssessment.stakeholders;
+        if (cvPmoSkills.skillsAssessment.risk) preFilledSkills.risk = cvPmoSkills.skillsAssessment.risk;
+        if (cvPmoSkills.skillsAssessment.governance) preFilledSkills.governance = cvPmoSkills.skillsAssessment.governance;
+      }
+      
+      // Generate pre-filled essay from CV data
+      let preFilledEssay = '';
+      if (sessionData.cvAnalysis.professionalExperience?.recentMissions) {
+        preFilledEssay = sessionData.cvAnalysis.professionalExperience.recentMissions;
+      }
+      
+      // Add project details if available
+      if (cvPmoSkills.projectSize || cvPmoSkills.teamSize || cvPmoSkills.budget) {
+        preFilledEssay += preFilledEssay ? '\n\n' : '';
+        preFilledEssay += 'Détails des projets gérés :\n';
+        if (cvPmoSkills.projectSize) preFilledEssay += `- Taille des projets : ${cvPmoSkills.projectSize}\n`;
+        if (cvPmoSkills.teamSize) preFilledEssay += `- Taille des équipes : ${cvPmoSkills.teamSize}\n`;
+        if (cvPmoSkills.budget) preFilledEssay += `- Budgets gérés : ${cvPmoSkills.budget}\n`;
+        if (cvPmoSkills.complexity) preFilledEssay += `- Complexité : ${cvPmoSkills.complexity}\n`;
+      }
+      
+      if (Object.keys(preFilledSkills).length > 0 || preFilledEssay) {
+        setSkills(preFilledSkills);
+        setEssay(preFilledEssay);
+        
+        toast({
+          title: "Compétences pré-remplies",
+          description: `${Object.keys(preFilledSkills).length} compétence(s) évaluée(s) automatiquement depuis votre CV.`
+        });
+      }
     }
-  }, [sessionData.pmoSkills]);
+  }, [sessionData.pmoSkills, sessionData.cvAnalysis, toast]);
 
   const handleSkillChange = (skillId: string, value: number[]) => {
     setSkills(prev => ({

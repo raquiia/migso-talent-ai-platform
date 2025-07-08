@@ -30,8 +30,33 @@ const SectorsInfo = () => {
   useEffect(() => {
     if (sessionData.sectors) {
       setSelectedSectors(sessionData.sectors);
+    } else if (sessionData.cvAnalysis?.sectors) {
+      // Pre-select sectors based on CV analysis
+      const cvSectors = sessionData.cvAnalysis.sectors;
+      const mappedSectors = cvSectors.map(sector => {
+        const sectorLower = sector.toLowerCase();
+        // Map CV sectors to our sector IDs
+        if (sectorLower.includes('banque') || sectorLower.includes('finance')) return 'banking';
+        if (sectorLower.includes('assurance')) return 'insurance';
+        if (sectorLower.includes('énergie') || sectorLower.includes('energie')) return 'energy';
+        if (sectorLower.includes('telecom') || sectorLower.includes('télécoms')) return 'telecom';
+        if (sectorLower.includes('industrie') || sectorLower.includes('manufacturing')) return 'industry';
+        if (sectorLower.includes('retail') || sectorLower.includes('distribution')) return 'retail';
+        if (sectorLower.includes('public') || sectorLower.includes('gouvernement')) return 'public';
+        if (sectorLower.includes('immobilier')) return 'real-estate';
+        if (sectorLower.includes('conseil') || sectorLower.includes('consulting')) return 'consulting';
+        return null;
+      }).filter(Boolean) as string[];
+      
+      if (mappedSectors.length > 0) {
+        setSelectedSectors(mappedSectors);
+        toast({
+          title: "Secteurs pré-sélectionnés",
+          description: `${mappedSectors.length} secteur(s) détecté(s) dans votre CV et pré-sélectionné(s).`
+        });
+      }
     }
-  }, [sessionData.sectors]);
+  }, [sessionData.sectors, sessionData.cvAnalysis, toast]);
 
   const handleSectorToggle = (sectorId: string) => {
     setSelectedSectors(prev => {

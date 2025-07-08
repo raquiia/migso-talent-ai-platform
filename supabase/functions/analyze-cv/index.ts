@@ -66,12 +66,42 @@ Format de réponse attendu:
   "methodologies": ["liste des méthodologies projet mentionnées comme Agile, Scrum, Waterfall, PRINCE2, etc."],
   "tools": ["liste des outils/logiciels mentionnés comme MS Project, Jira, Confluence, Excel, etc."],
   "sectors": ["liste des secteurs d'activité identifiés comme Finance, IT, Santé, etc."],
+  "professionalExperience": {
+    "recentMissions": "description des missions des 3 dernières années ou null",
+    "careerProgression": "évolution de carrière détectée ou null",
+    "companies": [
+      {
+        "name": "nom de l'entreprise",
+        "position": "poste occupé",
+        "period": "période (ex: 2021-2024, 2021-présent)",
+        "missions": "principales missions et responsabilités"
+      }
+    ]
+  },
+  "qualifications": {
+    "diplomaTitle": "titre du diplôme principal ou null",
+    "diplomaSchool": "école/université du diplôme ou null", 
+    "diplomaYear": "année d'obtention du diplôme ou null",
+    "educationField": "domaine d'études ou null",
+    "certifications": ["certifications mentionnées comme PMP, PRINCE2, Agile, etc."],
+    "languages": {
+      "english": "niveau d'anglais détecté ou null",
+      "other": ["autres langues mentionnées"]
+    }
+  },
   "pmoSkills": {
     "certifications": ["certifications PMO/projet mentionnées comme PMP, PRINCE2, Agile, etc."],
     "projectSize": "taille des projets gérés (ex: petits, moyens, grands) ou null",
     "teamSize": "taille des équipes gérées (ex: 2-5, 5-10, 10+) ou null",
     "budget": "budgets gérés (ex: < 100k€, 100k-1M€, > 1M€) ou null",
-    "complexity": "complexité des projets (ex: simple, moyenne, complexe) ou null"
+    "complexity": "complexité des projets (ex: simple, moyenne, complexe) ou null",
+    "skillsAssessment": {
+      "planning": "niveau de planification détecté (0-10) ou null",
+      "budget": "niveau de gestion budgétaire détecté (0-10) ou null", 
+      "stakeholders": "niveau de gestion des parties prenantes détecté (0-10) ou null",
+      "risk": "niveau de gestion des risques détecté (0-10) ou null",
+      "governance": "niveau de gouvernance détecté (0-10) ou null"
+    }
   }
 }
 

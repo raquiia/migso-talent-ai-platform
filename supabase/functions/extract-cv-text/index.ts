@@ -48,66 +48,92 @@ serve(async (req) => {
         );
       }
       
-      console.log('Extracting text using robust pattern matching...');
+      console.log('Processing PDF with proper extraction...');
       
       try {
-        // Convert PDF bytes to string for pattern extraction
-        const decoder = new TextDecoder('latin1'); // Use latin1 for better PDF compatibility
+        // Méthode 1: Tentative avec PDF.js (approche propre)
+        try {
+          const pdfjsLib = await import("https://esm.sh/pdfjs-dist@3.11.174/legacy/build/pdf.min.js");
+          
+          // Configuration worker pour Deno
+          if (pdfjsLib.GlobalWorkerOptions) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = "https://esm.sh/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js";
+          }
+          
+          const loadingTask = pdfjsLib.getDocument({ data: uint8Array });
+          const pdf = await loadingTask.promise;
+          
+          console.log(`PDF.js loaded: ${pdf.numPages} pages`);
+          
+          const allText = [];
+          for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+            const page = await pdf.getPage(pageNum);
+            const content = await page.getTextContent();
+            
+            // Extraction propre comme suggérée par l'expert
+            const pageText = content.items
+              .map((item: any) => 'str' in item ? item.str : '')
+              .join(' ');
+            
+            if (pageText.trim()) {
+              allText.push(pageText);
+            }
+          }
+          
+          const extractedText = allText.join(' ').replace(/\s+/g, ' ').trim();
+          
+          if (extractedText.length > 50) {
+            console.log(`PDF.js extraction successful: ${extractedText.length} characters`);
+            
+            const wordCount = extractedText.split(/\s+/).filter(word => word.length > 1).length;
+            
+            return new Response(
+              JSON.stringify({ 
+                text: extractedText.substring(0, 15000),
+                originalLength: extractedText.length,
+                wordCount: wordCount,
+                success: true,
+                method: 'PDF.js'
+              }),
+              { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+        } catch (pdfjsError) {
+          console.log('PDF.js failed, using fallback:', pdfjsError.message);
+        }
+        
+        // Méthode 2: Fallback avec nettoyage strict (comme suggéré par l'expert)
+        console.log('Using fallback extraction with strict cleaning...');
+        
+        const decoder = new TextDecoder('latin1');
         const pdfString = decoder.decode(uint8Array);
         
-        console.log('PDF decoded, applying text extraction patterns...');
+        const textBlocks = [];
         
-        const textParts = [];
-        
-        // Pattern 1: Text in parentheses (most common in PDFs)
-        const parenthesesPattern = /\(([^)]{2,})\)/g;
+        // Pattern principal: parenthèses avec nettoyage strict
+        const parenthesesPattern = /\(([^)]+)\)/g;
         let match;
+        
         while ((match = parenthesesPattern.exec(pdfString)) !== null) {
-          let text = match[1];
-          
-          // Clean up escape sequences and formatting
-          text = text
-            .replace(/\\n/g, ' ')
-            .replace(/\\r/g, ' ')
-            .replace(/\\t/g, ' ')
-            .replace(/\\\(/g, '(')
-            .replace(/\\\)/g, ')')
-            .replace(/\\\\/g, '\\')
-            .replace(/\\([0-9]{3})/g, '') // Remove octal escapes
-            .trim();
-          
-          // Keep meaningful text (contains letters)
-          if (text.length > 1 && /[a-zA-ZÀ-ÿ]/.test(text)) {
-            textParts.push(text);
+          if (match[1] && match[1].length > 10) {
+            // Nettoyage strict comme suggéré par l'expert
+            const cleanedText = match[1]
+              .replace(/[^\x20-\x7E\r\n]/g, ' ') // Garde seulement ASCII imprimables + retours ligne
+              .replace(/\s+/g, ' ')
+              .trim();
+            
+            // Validation et filtrage intelligent
+            if (cleanedText.length > 20) {
+              textBlocks.push(cleanedText);
+            }
           }
         }
         
-        // Pattern 2: Text in square brackets
-        const bracketsPattern = /\[([^\]]{2,})\]/g;
-        while ((match = bracketsPattern.exec(pdfString)) !== null) {
-          let text = match[1].trim();
-          if (text.length > 1 && /[a-zA-ZÀ-ÿ]/.test(text)) {
-            textParts.push(text);
-          }
-        }
+        console.log(`Fallback extracted ${textBlocks.length} text blocks`);
         
-        // Pattern 3: Text between 'Tj' commands (PDF text showing operators)
-        const tjPattern = /([a-zA-ZÀ-ÿ0-9@.\-\s]{3,})\s*Tj/g;
-        while ((match = tjPattern.exec(pdfString)) !== null) {
-          let text = match[1].trim();
-          if (text.length > 2 && /[a-zA-ZÀ-ÿ]/.test(text)) {
-            textParts.push(text);
-          }
-        }
-        
-        console.log(`Extracted ${textParts.length} text parts from PDF`);
-        
-        // Remove duplicates and join
-        const uniqueTextParts = [...new Set(textParts)];
-        const extractedText = uniqueTextParts
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim();
+        // Remove duplicates et join
+        const uniqueBlocks = [...new Set(textBlocks)];
+        const extractedText = uniqueBlocks.join(' ').replace(/\s+/g, ' ').trim();
           
         console.log(`Final extracted text length: ${extractedText.length}`);
         

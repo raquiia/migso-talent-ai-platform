@@ -123,7 +123,12 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
   };
 
   const calculateAutoEvalScore = (assessments: any) => {
-    if (!assessments) return null;
+    console.log('calculateAutoEvalScore called with:', assessments);
+    
+    if (!assessments) {
+      console.log('No assessments found');
+      return null;
+    }
     
     const skills = [
       assessments.skills_planning,
@@ -133,14 +138,24 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
       assessments.skills_governance
     ];
     
+    console.log('Skills array:', skills);
+    
     // Filtrer les compétences qui ont été notées (> 0)
     const validSkills = skills.filter(skill => skill && skill > 0);
     
-    if (validSkills.length === 0) return null;
+    console.log('Valid skills (> 0):', validSkills);
+    
+    if (validSkills.length === 0) {
+      console.log('No valid skills found');
+      return null;
+    }
     
     // Calculer la moyenne et convertir sur 100 (les compétences sont notées sur 10)
     const average = validSkills.reduce((sum, skill) => sum + skill, 0) / validSkills.length;
-    return Math.round(average * 10); // Convertir de /10 à /100
+    const result = Math.round(average * 10); // Convertir de /10 à /100
+    
+    console.log('Calculated auto-eval score:', result);
+    return result;
   };
 
   const handleExportCSV = () => {

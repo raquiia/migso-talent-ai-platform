@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,7 +8,6 @@ import { Badge } from '@/components/ui/badge';
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
 import { 
-  ArrowLeft, 
   ArrowRight, 
   CheckCircle, 
   XCircle, 
@@ -16,7 +15,8 @@ import {
   TrendingUp,
   Users,
   AlertTriangle,
-  Clock
+  Clock,
+  Timer
 } from 'lucide-react';
 
 interface QuestionOption {
@@ -190,6 +190,57 @@ const PMOCasePractique = () => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<{ [key: string]: QuestionOption }>({});
   const [showResults, setShowResults] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(50);
+  const [questionStartTime, setQuestionStartTime] = useState(Date.now());
+
+  // Timer effect
+  useEffect(() => {
+    if (showResults) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          // Auto-select first option when time runs out
+          const currentQ = caseStudyQuestions[currentQuestion];
+          if (!answers[currentQ.id]) {
+            handleAnswerSelect(currentQ.options[0]);
+          }
+          return 50;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [currentQuestion, showResults, answers]);
+
+  // Reset timer when question changes
+  useEffect(() => {
+    setTimeLeft(50);
+    setQuestionStartTime(Date.now());
+  }, [currentQuestion]);
+
+  // Disable navigation back
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    const handlePopState = (e: PopStateEvent) => {
+      e.preventDefault();
+      window.history.pushState(null, '', window.location.pathname);
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('popstate', handlePopState);
+    window.history.pushState(null, '', window.location.pathname);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
 
   const progress = ((currentQuestion + 1) / caseStudyQuestions.length) * 100;
   const totalScore = Object.values(answers).reduce((sum, answer) => sum + answer.points, 0);
@@ -374,16 +425,7 @@ const PMOCasePractique = () => {
                 </Card>
 
                 {/* Navigation */}
-                <div className="flex justify-between pt-6">
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowResults(false)}
-                    className="flex items-center gap-2"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    Revoir les questions
-                  </Button>
-
+                <div className="flex justify-center pt-6">
                   <Button
                     onClick={handleFinish}
                     className="btn-hero flex items-center gap-2"
@@ -414,7 +456,13 @@ const PMOCasePractique = () => {
               <span className="text-white text-sm">
                 Question {currentQuestion + 1} sur {caseStudyQuestions.length}
               </span>
-              <span className="text-white text-sm">{Math.round(progress)}%</span>
+              <div className="flex items-center gap-2 text-white text-sm">
+                <Timer className={`w-4 h-4 ${timeLeft <= 10 ? 'text-red-400' : ''}`} />
+                <span className={timeLeft <= 10 ? 'text-red-400 font-bold' : ''}>
+                  {timeLeft}s
+                </span>
+                <span>• {Math.round(progress)}%</span>
+              </div>
             </div>
             <Progress value={progress} className="h-2" />
           </div>
@@ -481,23 +529,13 @@ const PMOCasePractique = () => {
               </div>
 
               {/* Navigation */}
-              <div className="flex justify-between pt-6">
-                <Button
-                  variant="outline"
-                  onClick={handlePrevious}
-                  disabled={currentQuestion === 0}
-                  className="flex items-center gap-2"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Précédent
-                </Button>
-
+              <div className="flex justify-end pt-6">
                 <Button
                   onClick={handleNext}
                   disabled={!currentAnswer}
                   className="btn-hero flex items-center gap-2"
                 >
-                  {currentQuestion === caseStudyQuestions.length - 1 ? 'Voir les résultats' : 'Suivant'}
+                  {currentQuestion === caseStudyQuestions.length - 1 ? 'Terminer le test' : 'Suivant'}
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </div>

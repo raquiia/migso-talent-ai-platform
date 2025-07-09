@@ -71,6 +71,16 @@ const DashboardFilters = ({ candidates, onFilter }: DashboardFiltersProps) => {
                 <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
               </Button>
             </CollapsibleTrigger>
+
+            {/* Filtres avancés */}
+            <CollapsibleContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t">
+                {/* Les filtres seront implémentés ici */}
+                <div className="text-sm text-muted-foreground">
+                  Filtres avancés en cours d'implémentation...
+                </div>
+              </div>
+            </CollapsibleContent>
           </Collapsible>
 
           {activeFiltersCount > 0 && (
@@ -114,16 +124,6 @@ const DashboardFilters = ({ candidates, onFilter }: DashboardFiltersProps) => {
             })}
           </div>
         )}
-
-        {/* Filtres avancés */}
-        <CollapsibleContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t">
-            {/* Les filtres seront implémentés ici */}
-            <div className="text-sm text-muted-foreground">
-              Filtres avancés en cours d'implémentation...
-            </div>
-          </div>
-        </CollapsibleContent>
       </CardContent>
     </Card>
   );

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FileText, Eye, Brain, RefreshCw } from "lucide-react";
 import { CandidateFullData } from "@/hooks/useCandidateData";
@@ -170,14 +171,75 @@ const CVSection = ({ candidate, onRefresh }: CVSectionProps) => {
 
         {/* CV Analysis Summary */}
         {pmo_assessments?.cv_analysis && (
-          <div>
-            <label className="text-sm font-medium text-muted-foreground">
-              Résumé d'analyse
-            </label>
-            <div className="mt-1 p-3 bg-muted/50 rounded-lg">
-              <p className="text-sm">
-                Analyse disponible - Voir section "Analyse IA" pour plus de détails
-              </p>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium text-muted-foreground">
+                Résumé d'analyse
+              </label>
+              <div className="mt-1 p-3 bg-muted/50 rounded-lg">
+                <p className="text-sm">
+                  Analyse disponible - Voir section "Analyse IA" pour plus de détails
+                </p>
+              </div>
+            </div>
+
+            {/* CV Analysis Details */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(pmo_assessments.cv_analysis as any)?.sectors && (
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Secteurs identifiés
+                  </label>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {((pmo_assessments.cv_analysis as any).sectors as string[]).map((sector: string, index: number) => (
+                      <Badge key={index} variant="outline" className="text-xs">
+                        {sector}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(pmo_assessments.cv_analysis as any)?.languages && (
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Langues
+                  </label>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {((pmo_assessments.cv_analysis as any).languages as string[]).map((language: string, index: number) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        {language}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(pmo_assessments.cv_analysis as any)?.skills && (
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Compétences clés
+                  </label>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {((pmo_assessments.cv_analysis as any).skills as string[]).slice(0, 6).map((skill: string, index: number) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        {skill}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(pmo_assessments.cv_analysis as any)?.summary && (
+                <div className="md:col-span-2">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Résumé du profil
+                  </label>
+                  <p className="text-sm mt-1 text-muted-foreground">
+                    {(pmo_assessments.cv_analysis as any).summary}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         )}

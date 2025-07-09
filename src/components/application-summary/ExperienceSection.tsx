@@ -8,7 +8,33 @@ interface ExperienceSectionProps {
 }
 
 const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
-  const { profile } = candidate;
+  const { profile, pmo_assessments } = candidate;
+  const cvAnalysis = pmo_assessments?.cv_analysis as any;
+
+  // Get tools and methodologies from CV analysis first, then fallback to profile
+  const getToolsAndMethodologies = () => {
+    const tools = cvAnalysis?.tools || profile?.tools || [];
+    const methodologies = cvAnalysis?.methodologies || profile?.methodologies || [];
+    const customTools = profile?.custom_tools || [];
+    
+    return { tools, methodologies, customTools };
+  };
+
+  const { tools, methodologies, customTools } = getToolsAndMethodologies();
+
+  // Get professional experience from CV analysis
+  const getProfessionalExperience = () => {
+    if (cvAnalysis?.professionalExperience && Array.isArray(cvAnalysis.professionalExperience)) {
+      return cvAnalysis.professionalExperience;
+    }
+    return [];
+  };
+
+  const professionalExperience = getProfessionalExperience();
+
+  const hasExperienceInfo = profile?.recent_missions || profile?.career_changes || 
+                          tools.length > 0 || methodologies.length > 0 || 
+                          customTools.length > 0 || professionalExperience.length > 0;
 
   return (
     <Card>
@@ -16,14 +42,44 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
         <CardTitle className="flex items-center gap-2">
           <Briefcase className="h-5 w-5" />
           Expérience Professionnelle
+          {cvAnalysis && (
+            <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">CV analysé</span>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {/* Professional Experience from CV Analysis */}
+        {professionalExperience.length > 0 && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground">
+              Expérience professionnelle (CV)
+            </label>
+            <div className="mt-2 space-y-3">
+              {professionalExperience.map((exp: any, index: number) => (
+                <div key={index} className="border-l-2 border-primary/20 pl-4 py-2">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="font-medium text-sm">{exp.position}</p>
+                      <p className="text-sm text-muted-foreground">{exp.company}</p>
+                      {exp.description && (
+                        <p className="text-xs text-muted-foreground mt-1">{exp.description}</p>
+                      )}
+                    </div>
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">
+                      {exp.duration || exp.startDate}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Recent Missions */}
         {profile?.recent_missions && (
           <div>
             <label className="text-sm font-medium text-muted-foreground">
-              Missions récentes
+              Missions récentes (déclaré)
             </label>
             <p className="text-sm mt-1 whitespace-pre-wrap">
               {profile.recent_missions}
@@ -45,13 +101,13 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
         )}
 
         {/* Methodologies */}
-        {profile?.methodologies && profile.methodologies.length > 0 && (
+        {methodologies.length > 0 && (
           <div>
             <label className="text-sm font-medium text-muted-foreground">
               Méthodologies
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
-              {profile.methodologies.map((methodology, index) => (
+              {methodologies.map((methodology: string, index: number) => (
                 <Badge key={index} variant="outline" className="text-xs">
                   {methodology}
                 </Badge>
@@ -61,14 +117,14 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
         )}
 
         {/* Tools */}
-        {profile?.tools && profile.tools.length > 0 && (
+        {tools.length > 0 && (
           <div>
             <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Wrench className="h-4 w-4" />
               Outils
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
-              {profile.tools.map((tool, index) => (
+              {tools.map((tool: string, index: number) => (
                 <Badge key={index} variant="secondary" className="text-xs">
                   {tool}
                 </Badge>
@@ -78,13 +134,13 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
         )}
 
         {/* Custom Tools */}
-        {profile?.custom_tools && profile.custom_tools.length > 0 && (
+        {customTools.length > 0 && (
           <div>
             <label className="text-sm font-medium text-muted-foreground">
               Outils personnalisés
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
-              {profile.custom_tools.map((tool, index) => (
+              {customTools.map((tool: string, index: number) => (
                 <Badge key={index} variant="secondary" className="text-xs bg-blue-100 text-blue-800">
                   {tool}
                 </Badge>
@@ -94,9 +150,7 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
         )}
 
         {/* No Experience Info */}
-        {!profile?.recent_missions && !profile?.career_changes && 
-         (!profile?.methodologies || profile.methodologies.length === 0) &&
-         (!profile?.tools || profile.tools.length === 0) && (
+        {!hasExperienceInfo && (
           <div className="text-center py-4 text-muted-foreground">
             <Briefcase className="h-8 w-8 mx-auto mb-2 opacity-50" />
             <p className="text-sm">Aucune information d'expérience renseignée</p>

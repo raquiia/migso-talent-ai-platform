@@ -5,6 +5,8 @@ import { useToast } from "@/hooks/use-toast";
 export interface CandidateData {
   id: string;
   full_name: string | null;
+  first_name: string | null;
+  last_name: string | null;
   email: string | null;
   phone: string | null;
   created_at: string | null;
@@ -52,6 +54,8 @@ export const useAdminData = () => {
         .select(`
           id,
           full_name,
+          first_name,
+          last_name,
           email,
           phone,
           created_at,

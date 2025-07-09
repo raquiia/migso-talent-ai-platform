@@ -89,6 +89,16 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     }).format(salary);
   };
 
+  const getDisplayName = (candidate: CandidateData) => {
+    if (candidate.full_name) return candidate.full_name;
+    if (candidate.first_name && candidate.last_name) {
+      return `${candidate.first_name} ${candidate.last_name}`;
+    }
+    if (candidate.first_name) return candidate.first_name;
+    if (candidate.last_name) return candidate.last_name;
+    return "N/A";
+  };
+
   const getStatusBadge = (status: string | null) => {
     switch (status) {
       case 'accepted':
@@ -159,7 +169,7 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
   const CandidateDetailsDialog = ({ candidate }: { candidate: CandidateData }) => (
     <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
       <DialogHeader>
-        <DialogTitle>Détails du candidat - {candidate.full_name}</DialogTitle>
+        <DialogTitle>Détails du candidat - {getDisplayName(candidate)}</DialogTitle>
         <DialogDescription>
           Informations complètes du candidat
         </DialogDescription>
@@ -312,7 +322,7 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                   
                   <TableCell>
                     <div>
-                      <div className="font-medium">{candidate.full_name || "N/A"}</div>
+                      <div className="font-medium">{getDisplayName(candidate)}</div>
                       <div className="text-sm text-muted-foreground">
                         {formatDate(candidate.created_at)}
                       </div>
@@ -435,17 +445,17 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                         <AlertDialogContent>
                           <AlertDialogHeader>
                             <AlertDialogTitle>Supprimer le candidat</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Êtes-vous sûr de vouloir supprimer le candidat <strong>{candidate.full_name}</strong> ? 
-                              Cette action peut être annulée depuis l'onglet "Candidats supprimés".
-                            </AlertDialogDescription>
+                             <AlertDialogDescription>
+                               Êtes-vous sûr de vouloir supprimer le candidat <strong>{getDisplayName(candidate)}</strong> ? 
+                               Cette action peut être annulée depuis l'onglet "Candidats supprimés".
+                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => handleDeleteCandidate(candidate.id, candidate.full_name || "N/A")}
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            >
+                             <AlertDialogAction
+                               onClick={() => handleDeleteCandidate(candidate.id, getDisplayName(candidate))}
+                               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                             >
                               Supprimer
                             </AlertDialogAction>
                           </AlertDialogFooter>

@@ -12,6 +12,8 @@ export interface CandidateData {
   gdpr_accepted: boolean | null;
   gdpr_accepted_date: string | null;
   sembly_consent: boolean | null;
+  data_processing_consent: boolean | null;
+  data_retention_consent: boolean | null;
   current_location: string | null;
   cv_filename: string | null;
   deleted: boolean | null;
@@ -56,6 +58,8 @@ export const useAdminData = () => {
           gdpr_accepted,
           gdpr_accepted_date,
           sembly_consent,
+          data_processing_consent,
+          data_retention_consent,
           current_location,
           cv_filename,
           deleted,
@@ -88,7 +92,7 @@ export const useAdminData = () => {
         ...item,
         mission_preferences: item.mission_preferences?.[0] || null,
         pmo_assessments: item.pmo_assessments?.[0] || null
-      }));
+      })) as CandidateData[];
       
       setCandidates(transformedData);
     } catch (err) {
@@ -104,6 +108,118 @@ export const useAdminData = () => {
     }
   };
 
+  const fetchDeletedCandidates = async () => {
+    try {
+      const { data, error: fetchError } = await supabase
+        .from('profiles')
+        .select(`
+          id,
+          full_name,
+          email,
+          phone,
+          created_at,
+          deleted_at,
+          application_status,
+          current_location,
+          cv_filename
+        `)
+        .eq('deleted', true)
+        .order('deleted_at', { ascending: false });
+
+      if (fetchError) {
+        throw fetchError;
+      }
+
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching deleted candidates:', err);
+      toast({
+        title: "Erreur",
+        description: "Impossible de charger les candidats supprimés",
+        variant: "destructive"
+      });
+      return [];
+    }
+  };
+
+  const fetchAuditLogs = async () => {
+    try {
+      const { data, error: fetchError } = await supabase
+        .from('audit_logs')
+        .select('*')
+        .order('timestamp', { ascending: false })
+        .limit(100);
+
+      if (fetchError) {
+        throw fetchError;
+      }
+
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching audit logs:', err);
+      toast({
+        title: "Erreur",
+        description: "Impossible de charger les logs d'audit",
+        variant: "destructive"
+      });
+      return [];
+    }
+  };
+
+  const fetchUserPermissions = async () => {
+    try {
+      const { data, error: fetchError } = await supabase
+        .from('user_permissions')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (fetchError) {
+        throw fetchError;
+      }
+
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching user permissions:', err);
+      toast({
+        title: "Erreur",
+        description: "Impossible de charger les permissions utilisateur",
+        variant: "destructive"
+      });
+      return [];
+    }
+  };
+
+  const restoreCandidate = async (candidateId: string) => {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ 
+          deleted: false, 
+          deleted_at: null 
+        })
+        .eq('id', candidateId);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Succès",
+        description: "Candidat restauré avec succès",
+      });
+      
+      return true;
+    } catch (err) {
+      console.error('Error restoring candidate:', err);
+      toast({
+        title: "Erreur",
+        description: "Impossible de restaurer le candidat",
+        variant: "destructive"
+      });
+      return false;
+    }
+  };
+
   useEffect(() => {
     fetchCandidates();
   }, []);
@@ -116,6 +232,10 @@ export const useAdminData = () => {
     candidates,
     loading,
     error,
-    refreshData
+    refreshData,
+    fetchDeletedCandidates,
+    fetchAuditLogs,
+    fetchUserPermissions,
+    restoreCandidate
   };
 };

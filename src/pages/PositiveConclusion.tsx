@@ -399,10 +399,11 @@ const PositiveConclusion = () => {
                   <h4 className="font-semibold mb-4">Réservation directe</h4>
                   <div className="border rounded-lg overflow-hidden bg-white">
                     <iframe
-                      src="https://outlook.office365.com/owa/calendar/MIGSOPCUBED1@migso-pcubed.com/bookings/"
+                      src="https://outlook.office.com/book/MIGSORecrutementSuisse@altengroup.eu/"
                       width="100%"
-                      height="650"
-                      frameBorder="0"
+                      height="100%"
+                      scrolling="yes"
+                      style={{ border: 0 }}
                       title="Calendrier de réservation MI-GSO | PCUBED"
                       className="w-full"
                     />

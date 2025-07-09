@@ -265,18 +265,27 @@ const PersonalInfo = () => {
     
     // Validation based on anonymous mode
     const isAnonymous = sessionData.anonymousMode;
-    const requiredFieldsMissing = !formData.email || 
-      (!isAnonymous && (!formData.firstName || !formData.lastName));
     
-    if (requiredFieldsMissing) {
-      toast({
-        title: "Champs obligatoires",
-        description: isAnonymous ? 
-          "Veuillez remplir l'email." : 
-          "Veuillez remplir tous les champs obligatoires (nom, prénom, email).",
-        variant: "destructive"
-      });
-      return;
+    if (isAnonymous) {
+      // In anonymous mode: only email is required
+      if (!formData.email) {
+        toast({
+          title: "Champ obligatoire",
+          description: "Veuillez remplir votre email.",
+          variant: "destructive"
+        });
+        return;
+      }
+    } else {
+      // In normal mode: firstName, lastName and email are required
+      if (!formData.firstName || !formData.lastName || !formData.email) {
+        toast({
+          title: "Champs obligatoires",
+          description: "Veuillez remplir tous les champs obligatoires (nom, prénom, email).",
+          variant: "destructive"
+        });
+        return;
+      }
     }
 
     updateSessionData('personalInfo', formData);

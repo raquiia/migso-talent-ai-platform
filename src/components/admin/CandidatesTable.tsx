@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -417,16 +418,13 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                     )}
                   </TableCell>
                   
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button variant="outline" size="sm" title="Voir les détails">
-                            <Eye className="h-3 w-3" />
-                          </Button>
-                        </DialogTrigger>
-                        <CandidateDetailsDialog candidate={candidate} />
-                      </Dialog>
+                   <TableCell>
+                     <div className="flex gap-1">
+                       <Button variant="outline" size="sm" title="Voir le profil complet" asChild>
+                         <Link to={`/application-summary/${candidate.id}`}>
+                           <Eye className="h-3 w-3" />
+                         </Link>
+                       </Button>
                       
                       <AlertDialog>
                         <AlertDialogTrigger asChild>

@@ -46,7 +46,8 @@ export const useAdminData = () => {
       setLoading(true);
       setError(null);
 
-      const { data, error: fetchError } = await supabase
+      // 1. Récupérer les profils de base
+      const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
         .select(`
           id,
@@ -63,37 +64,71 @@ export const useAdminData = () => {
           current_location,
           cv_filename,
           deleted,
-          deleted_at,
-          mission_preferences:mission_preferences(
-            availability,
-            salary,
-            work_mode,
-            locations,
-            mobility_radius
-          ),
-          pmo_assessments:pmo_assessments(
-            ai_pmo_score,
-            cv_pmo_score,
-            ai_recommendation,
-            seniority_level,
-            team_size_managed,
-            project_methodology
-          )
+          deleted_at
         `)
         .eq('deleted', false)
         .order('created_at', { ascending: false });
 
-      if (fetchError) {
-        throw fetchError;
+      if (profilesError) {
+        throw profilesError;
       }
 
-      // Transform the data to match our interface
-      const transformedData = (data || []).map(item => ({
-        ...item,
-        mission_preferences: item.mission_preferences?.[0] || null,
-        pmo_assessments: item.pmo_assessments?.[0] || null
-      })) as CandidateData[];
-      
+      console.log('Profils récupérés:', profiles?.length || 0);
+
+      if (!profiles || profiles.length === 0) {
+        setCandidates([]);
+        return;
+      }
+
+      // 2. Récupérer les préférences de mission pour tous les profils
+      const profileIds = profiles.map(p => p.id);
+      const { data: missionPrefs, error: missionError } = await supabase
+        .from('mission_preferences')
+        .select(`
+          user_id,
+          availability,
+          salary,
+          work_mode,
+          locations,
+          mobility_radius
+        `)
+        .in('user_id', profileIds);
+
+      if (missionError) {
+        console.warn('Erreur récupération préférences:', missionError);
+      }
+
+      // 3. Récupérer les évaluations PMO pour tous les profils
+      const { data: pmoAssessments, error: pmoError } = await supabase
+        .from('pmo_assessments')
+        .select(`
+          user_id,
+          ai_pmo_score,
+          cv_pmo_score,
+          ai_recommendation,
+          seniority_level,
+          team_size_managed,
+          project_methodology
+        `)
+        .in('user_id', profileIds);
+
+      if (pmoError) {
+        console.warn('Erreur récupération évaluations PMO:', pmoError);
+      }
+
+      // 4. Combiner toutes les données
+      const transformedData = profiles.map(profile => {
+        const missionPref = missionPrefs?.find(mp => mp.user_id === profile.id) || null;
+        const pmoAssessment = pmoAssessments?.find(pa => pa.user_id === profile.id) || null;
+
+        return {
+          ...profile,
+          mission_preferences: missionPref,
+          pmo_assessments: pmoAssessment
+        };
+      }) as CandidateData[];
+
+      console.log('Candidats transformés:', transformedData.length);
       setCandidates(transformedData);
     } catch (err) {
       console.error('Error fetching candidates:', err);

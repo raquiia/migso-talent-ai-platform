@@ -7,6 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { v4 as uuidv4 } from 'uuid';
 import { Heart, TrendingUp, BookOpen, Mail, FileText, Users } from 'lucide-react';
 
 const NegativeConclusion = () => {
@@ -38,6 +40,9 @@ const NegativeConclusion = () => {
     setIsSubmitting(true);
 
     try {
+      // Sauvegarder les données dans Supabase
+      await saveCandidateData(email, gdprConsent, dataProcessingConsent);
+
       updateSessionData('gdprConsent', {
         email,
         gdprAccepted: gdprConsent,
@@ -63,6 +68,92 @@ const NegativeConclusion = () => {
       });
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // Fonction pour sauvegarder les données du candidat
+  const saveCandidateData = async (email: string, gdprConsent: boolean, dataProcessingConsent: boolean) => {
+    try {
+      const candidateId = uuidv4();
+      
+      // Sauvegarder le profil principal avec statut 'rejected'
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .insert({
+          id: candidateId,
+          full_name: sessionData.personalInfo?.fullName || '',
+          first_name: sessionData.personalInfo?.firstName || '',
+          last_name: sessionData.personalInfo?.lastName || '',
+          email: email,
+          phone: sessionData.personalInfo?.phone || '',
+          current_company: sessionData.personalInfo?.currentCompany || '',
+          last_position: sessionData.personalInfo?.lastPosition || '',
+          years_of_experience: sessionData.personalInfo?.yearsOfExperience || 0,
+          current_location: sessionData.personalInfo?.currentLocation || '',
+          linkedin_profile: sessionData.personalInfo?.linkedinProfile || '',
+          
+          // Qualifications
+          education_level: sessionData.qualifications?.educationLevel || '',
+          education_field: sessionData.qualifications?.educationField || '',
+          diploma_title: sessionData.qualifications?.diplomaTitle || '',
+          diploma_school: sessionData.qualifications?.diplomaSchool || '',
+          diploma_year: sessionData.qualifications?.diplomaYear || '',
+          english_level: sessionData.qualifications?.englishLevel || '',
+          english_certification: sessionData.qualifications?.englishCertification || '',
+          english_details: sessionData.qualifications?.englishDetails || '',
+          
+          // Autres données
+          sectors_of_interest: sessionData.sectors?.selectedSectors || [],
+          methodologies: sessionData.pmoSkills?.methodologies || [],
+          tools: sessionData.pmoSkills?.tools || [],
+          
+          // Statuts - profil rejeté
+          application_status: 'rejected',
+          gdpr_accepted: gdprConsent,
+          gdpr_accepted_date: new Date().toISOString(),
+          data_processing_consent: dataProcessingConsent,
+          
+          // Données CV si disponibles
+          cv_filename: sessionData.cvAnalysis?.cvFilename || null,
+          cv_file_path: sessionData.cvAnalysis?.cvFilePath || null,
+        });
+
+      if (profileError) {
+        console.error('Erreur sauvegarde profil:', profileError);
+        throw profileError;
+      }
+
+      // Sauvegarder les autres données si disponibles
+      if (sessionData.missionProjection) {
+        await supabase
+          .from('mission_preferences')
+          .insert({
+            user_id: candidateId,
+            availability: sessionData.missionProjection?.availability || new Date().toISOString(),
+            salary: sessionData.missionProjection?.salary || 0,
+            work_mode: sessionData.missionProjection?.workMode || 'hybrid',
+            locations: sessionData.missionProjection?.locations || ['Paris'],
+            mobility_radius: sessionData.missionProjection?.mobilityRadius || 50,
+          });
+      }
+
+      if (sessionData.pmoSkills) {
+        await supabase
+          .from('pmo_assessments')
+          .insert({
+            user_id: candidateId,
+            ai_pmo_score: mockScore,
+            ai_recommendation: 'Profil avec potentiel à développer',
+            ai_analysis_summary: 'Profil nécessitant un développement de compétences',
+            cv_analysis: sessionData.cvAnalysis || null,
+          });
+      }
+
+      console.log('✅ Données du candidat rejeté sauvegardées avec succès');
+      
+    } catch (error) {
+      console.error('❌ Erreur lors de la sauvegarde:', error);
+      throw error;
     }
   };
 

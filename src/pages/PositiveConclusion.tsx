@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { v4 as uuidv4 } from 'uuid';
 import { 
   Trophy, Sparkles, CheckCircle, Award, CalendarClock, 
   ShieldCheck, MessageSquare, ExternalLink, Bot, Loader2,
@@ -43,14 +44,14 @@ const PositiveConclusion = () => {
   const [showChat, setShowChat] = useState(false);
   const [chatMode, setChatMode] = useState<'text' | 'voice'>('text');
 
-  // Chargement initial
+  // Chargement initial et sauvegarde des données
   useEffect(() => {
     const loadUserData = async () => {
       try {
         setIsLoading(true);
         
-        // Simuler le chargement (en attendant l'intégration Supabase complète)
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        // Sauvegarder les données du candidat dans Supabase
+        await saveCandidateData();
         
         // Récupérer les données depuis la session
         setUserProfile({
@@ -59,8 +60,8 @@ const PositiveConclusion = () => {
           semblyConsent: false
         });
         
-        // Récupérer les localisations depuis mission_preferences (simulé)
-        setUserLocations(['Paris', 'Lyon', 'Remote']);
+        // Récupérer les localisations depuis mission_preferences
+        setUserLocations(sessionData.missionProjection?.locations || ['Paris']);
         
         setGdprConsent(true);
         setSemblyConsent(false);
@@ -68,8 +69,8 @@ const PositiveConclusion = () => {
       } catch (error) {
         console.error('Erreur lors du chargement:', error);
         toast({
-          title: "Erreur de chargement",
-          description: "Impossible de charger vos données. Veuillez réessayer.",
+          title: "Erreur de sauvegarde",
+          description: "Impossible de sauvegarder vos données. Veuillez réessayer.",
           variant: "destructive"
         });
       } finally {
@@ -77,8 +78,131 @@ const PositiveConclusion = () => {
       }
     };
 
-    loadUserData();
+    if (sessionData.personalInfo) {
+      loadUserData();
+    }
   }, [sessionData, toast]);
+
+  // Fonction pour sauvegarder les données du candidat
+  const saveCandidateData = async () => {
+    try {
+      const candidateId = uuidv4();
+      
+      // 1. Sauvegarder le profil principal
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .insert({
+          id: candidateId,
+          full_name: sessionData.personalInfo?.fullName || '',
+          first_name: sessionData.personalInfo?.firstName || '',
+          last_name: sessionData.personalInfo?.lastName || '',
+          email: sessionData.personalInfo?.email || '',
+          phone: sessionData.personalInfo?.phone || '',
+          current_company: sessionData.personalInfo?.currentCompany || '',
+          last_position: sessionData.personalInfo?.lastPosition || '',
+          years_of_experience: sessionData.personalInfo?.yearsOfExperience || 0,
+          current_location: sessionData.personalInfo?.currentLocation || '',
+          linkedin_profile: sessionData.personalInfo?.linkedinProfile || '',
+          
+          // Qualifications
+          education_level: sessionData.qualifications?.educationLevel || '',
+          education_field: sessionData.qualifications?.educationField || '',
+          diploma_title: sessionData.qualifications?.diplomaTitle || '',
+          diploma_school: sessionData.qualifications?.diplomaSchool || '',
+          diploma_year: sessionData.qualifications?.diplomaYear || '',
+          english_level: sessionData.qualifications?.englishLevel || '',
+          english_certification: sessionData.qualifications?.englishCertification || '',
+          english_details: sessionData.qualifications?.englishDetails || '',
+          
+          // Autres données
+          sectors_of_interest: sessionData.sectors?.selectedSectors || [],
+          methodologies: sessionData.pmoSkills?.methodologies || [],
+          tools: sessionData.pmoSkills?.tools || [],
+          
+          // Statuts
+          application_status: 'accepted',
+          gdpr_accepted: true,
+          gdpr_accepted_date: new Date().toISOString(),
+          
+          // Données CV si disponibles
+          cv_filename: sessionData.cvAnalysis?.cvFilename || null,
+          cv_file_path: sessionData.cvAnalysis?.cvFilePath || null,
+        });
+
+      if (profileError) {
+        console.error('Erreur sauvegarde profil:', profileError);
+        throw profileError;
+      }
+
+      // 2. Sauvegarder les préférences de mission
+      if (sessionData.missionProjection) {
+        const { error: missionError } = await supabase
+          .from('mission_preferences')
+          .insert({
+            user_id: candidateId,
+            availability: sessionData.missionProjection?.availability || new Date().toISOString(),
+            salary: sessionData.missionProjection?.salary || 0,
+            work_mode: sessionData.missionProjection?.workMode || 'hybrid',
+            locations: sessionData.missionProjection?.locations || ['Paris'],
+            mobility_radius: sessionData.missionProjection?.mobilityRadius || 50,
+            mission_duration: sessionData.missionProjection?.missionDuration || '',
+            mission_type: sessionData.missionProjection?.missionType || '',
+            team_preference: sessionData.missionProjection?.teamPreference || '',
+            additional_info: sessionData.missionProjection?.additionalInfo || '',
+          });
+
+        if (missionError) {
+          console.error('Erreur sauvegarde mission:', missionError);
+          throw missionError;
+        }
+      }
+
+      // 3. Sauvegarder l'évaluation PMO
+      if (sessionData.pmoSkills) {
+        const { error: pmoError } = await supabase
+          .from('pmo_assessments')
+          .insert({
+            user_id: candidateId,
+            certification_pmp: sessionData.pmoSkills?.certificationPmp || false,
+            certification_prince2: sessionData.pmoSkills?.certificationPrince2 || false,
+            certification_other: sessionData.pmoSkills?.certificationOther || '',
+            project_methodology: sessionData.pmoSkills?.projectMethodology || 'agile',
+            team_size_managed: sessionData.pmoSkills?.teamSizeManaged || 0,
+            largest_project_budget: sessionData.pmoSkills?.largestProjectBudget || 0,
+            project_complexity: sessionData.pmoSkills?.projectComplexity || '',
+            project_size: sessionData.pmoSkills?.projectSize || '',
+            seniority_level: sessionData.pmoSkills?.seniorityLevel || '',
+            skills_planning: sessionData.pmoSkills?.skillsPlanning || 0,
+            skills_budget_management: sessionData.pmoSkills?.skillsBudgetManagement || 0,
+            skills_stakeholder_management: sessionData.pmoSkills?.skillsStakeholderManagement || 0,
+            skills_risk_management: sessionData.pmoSkills?.skillsRiskManagement || 0,
+            skills_governance: sessionData.pmoSkills?.skillsGovernance || 0,
+            industries_experience: sessionData.pmoSkills?.industriesExperience || [],
+            project_tools: sessionData.pmoSkills?.projectTools || [],
+            remote_team_experience: sessionData.pmoSkills?.remoteTeamExperience || false,
+            international_experience: sessionData.pmoSkills?.internationalExperience || false,
+            pmo_skills_essay: sessionData.pmoSkills?.pmoSkillsEssay || '',
+            case_studies_answers: sessionData.caseStudyResults || null,
+            ai_pmo_score: sessionData.pmoSkills?.aiPmoScore || null,
+            cv_pmo_score: sessionData.cvAnalysis?.pmoScore || null,
+            ai_recommendation: 'Profil recommandé par l\'IA',
+            ai_analysis_summary: sessionData.cvAnalysis?.aiSummary || null,
+            cv_analysis: sessionData.cvAnalysis || null,
+          });
+
+        if (pmoError) {
+          console.error('Erreur sauvegarde PMO:', pmoError);
+          throw pmoError;
+        }
+      }
+
+      console.log('✅ Données du candidat sauvegardées avec succès');
+      
+    } catch (error) {
+      console.error('❌ Erreur lors de la sauvegarde:', error);
+      throw error;
+    }
+  };
 
   // Charger le script ElevenLabs
   useEffect(() => {

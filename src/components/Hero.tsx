@@ -82,7 +82,7 @@ export const Hero = () => {
                 variant="outline"
                 size="lg"
                 className="border-white/30 text-white hover:bg-white/10 backdrop-blur-sm px-8 py-3 text-lg"
-                onClick={() => setIsVideoPlaying(true)}
+                onClick={() => window.open('https://www.migso-pcubed.com/fr', '_blank')}
               >
                 Découvrir MIGSO
               </Button>

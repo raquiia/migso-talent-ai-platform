@@ -9,6 +9,7 @@ interface SessionData {
   missionProjection?: any;
   gdprConsent?: boolean;
   cvAnalysis?: any;
+  anonymousMode?: boolean;
 }
 
 interface SessionContextType {

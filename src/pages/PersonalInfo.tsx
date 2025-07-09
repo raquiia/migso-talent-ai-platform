@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -113,11 +115,14 @@ const PersonalInfo = () => {
         (Array.isArray(value) ? value.length > 0 : true)
       ).length;
       
-      // Pre-fill form with extracted data
+      // Pre-fill form with extracted data (respect anonymous mode)
+      const isAnonymous = sessionData.anonymousMode;
       setFormData(prev => ({
         ...prev,
-        firstName: cvData.firstName || prev.firstName,
-        lastName: cvData.lastName || prev.lastName,
+        // Only pre-fill identity fields if not in anonymous mode
+        firstName: isAnonymous ? prev.firstName : (cvData.firstName || prev.firstName),
+        lastName: isAnonymous ? prev.lastName : (cvData.lastName || prev.lastName),
+        // Always pre-fill email and phone
         email: cvData.email || prev.email,
         phone: cvData.phone || prev.phone,
         currentCompany: cvData.currentCompany || prev.currentCompany,
@@ -258,10 +263,17 @@ const PersonalInfo = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.firstName || !formData.lastName || !formData.email) {
+    // Validation based on anonymous mode
+    const isAnonymous = sessionData.anonymousMode;
+    const requiredFieldsMissing = !formData.email || 
+      (!isAnonymous && (!formData.firstName || !formData.lastName));
+    
+    if (requiredFieldsMissing) {
       toast({
         title: "Champs obligatoires",
-        description: "Veuillez remplir tous les champs obligatoires.",
+        description: isAnonymous ? 
+          "Veuillez remplir l'email." : 
+          "Veuillez remplir tous les champs obligatoires (nom, prénom, email).",
         variant: "destructive"
       });
       return;
@@ -322,6 +334,41 @@ const PersonalInfo = () => {
             </div>
           </div>
 
+          {/* Mode candidature simplifiée */}
+          <Card className="card-elevated mb-6">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="anonymous-mode" className="text-base font-medium">
+                      Mode candidature simplifiée
+                    </Label>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-5 w-5">
+                            <span className="text-muted-foreground">?</span>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">
+                          <p>Ce mode vous permet de postuler anonymement, sans fournir vos données personnelles comme le nom, prénom et l'adresse, conformément à la loi</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {sessionData.anonymousMode ? 'Activé - Les champs identité sont masqués' : 'Désactivé - Tous les champs sont visibles'}
+                  </p>
+                </div>
+                <Switch
+                  id="anonymous-mode"
+                  checked={sessionData.anonymousMode || false}
+                  onCheckedChange={(checked) => updateSessionData('anonymousMode', checked)}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
           <Card className="card-elevated">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -333,27 +380,31 @@ const PersonalInfo = () => {
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="firstName">Prénom *</Label>
-                    <Input
-                      id="firstName"
-                      value={formData.firstName}
-                      onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
-                      placeholder="Votre prénom"
-                      required
-                    />
-                  </div>
+                  {!sessionData.anonymousMode && (
+                    <>
+                      <div className="space-y-2">
+                        <Label htmlFor="firstName">Prénom *</Label>
+                        <Input
+                          id="firstName"
+                          value={formData.firstName}
+                          onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
+                          placeholder="Votre prénom"
+                          required
+                        />
+                      </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="lastName">Nom *</Label>
-                    <Input
-                      id="lastName"
-                      value={formData.lastName}
-                      onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
-                      placeholder="Votre nom"
-                      required
-                    />
-                  </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="lastName">Nom *</Label>
+                        <Input
+                          id="lastName"
+                          value={formData.lastName}
+                          onChange={(e) => setFormData(prev => ({ ...prev, lastName: e.target.value }))}
+                          placeholder="Votre nom"
+                          required
+                        />
+                      </div>
+                    </>
+                  )}
 
                   <div className="space-y-2">
                     <Label htmlFor="email">Email *</Label>

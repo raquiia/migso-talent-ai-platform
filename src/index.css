@@ -193,16 +193,20 @@ All colors MUST be HSL format for theme consistency
   
   /* Progress Indicators */
   .progress-step {
-    @apply w-12 h-12 rounded-full border-2 border-muted flex items-center justify-center;
-    @apply transition-all duration-300;
+    @apply w-14 h-14 rounded-full border-2 border-white/30 flex items-center justify-center;
+    @apply transition-all duration-300 backdrop-blur-sm;
+    @apply bg-white/10 text-white font-bold text-lg;
+    @apply hover:bg-white/20 hover:border-white/50 hover:scale-110;
+    @apply shadow-lg;
   }
   
   .progress-step.active {
-    @apply border-primary bg-primary text-primary-foreground shadow-primary;
+    @apply border-accent bg-accent text-accent-foreground shadow-accent;
+    @apply scale-110;
   }
   
   .progress-step.completed {
-    @apply border-success bg-success text-success-foreground;
+    @apply border-success bg-success text-success-foreground shadow-lg;
   }
   
   /* Animations */

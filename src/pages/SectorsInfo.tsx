@@ -27,7 +27,11 @@ import {
   X,
   ChevronUp,
   ChevronDown,
-  GripVertical
+  GripVertical,
+  Plane,
+  Monitor,
+  Cpu,
+  Wheat
 } from 'lucide-react';
 import {
   DndContext,
@@ -50,14 +54,18 @@ import {
 } from '@dnd-kit/utilities';
 
 const baseSectors = [
-  { id: 'banking', name: 'Banque & Assurance', icon: Building2, color: 'bg-blue-500' },
-  { id: 'industry', name: 'Industrie', icon: Factory, color: 'bg-gray-500' },
-  { id: 'energy', name: 'Énergie', icon: Zap, color: 'bg-yellow-500' },
-  { id: 'transport', name: 'Transport & Logistique', icon: Truck, color: 'bg-orange-500' },
-  { id: 'telecom', name: 'Télécommunications', icon: Phone, color: 'bg-purple-500' },
-  { id: 'public', name: 'Secteur Public', icon: GraduationCap, color: 'bg-indigo-500' },
-  { id: 'luxury', name: 'Luxe & Retail', icon: Store, color: 'bg-pink-500' },
-  { id: 'health', name: 'Santé & Pharmaceutique', icon: Stethoscope, color: 'bg-green-500' },
+  { id: 'finance', name: 'Finance', description: 'Banque, assurance, services financiers', icon: Building2, color: 'bg-blue-500' },
+  { id: 'telecom', name: 'Télécommunications', description: 'Opérateurs, équipementiers, infrastructures', icon: Phone, color: 'bg-purple-500' },
+  { id: 'energy', name: 'Énergie', description: 'Production, distribution, énergies renouvelables', icon: Zap, color: 'bg-yellow-500' },
+  { id: 'health', name: 'Santé', description: 'Pharmaceutique, biotechnologie, santé publique', icon: Stethoscope, color: 'bg-green-500' },
+  { id: 'industry', name: 'Industrie', description: 'Automobile, aéronautique, énergie', icon: Factory, color: 'bg-gray-500' },
+  { id: 'aerospace', name: 'Aéronautique & Défense', description: 'Aéronautique civile et militaire', icon: Plane, color: 'bg-slate-600' },
+  { id: 'luxury', name: 'Luxe & Retail', description: 'Mode, cosmétiques, grande distribution', icon: Store, color: 'bg-pink-500' },
+  { id: 'media', name: 'Médias & Entertainment', description: 'Médias, jeux vidéo, streaming', icon: Monitor, color: 'bg-red-500' },
+  { id: 'public', name: 'Secteur Public', description: 'Administration, collectivités, services publics', icon: GraduationCap, color: 'bg-indigo-500' },
+  { id: 'transport', name: 'Transport & Logistique', description: 'Transport, logistique, mobilité', icon: Truck, color: 'bg-orange-500' },
+  { id: 'technology', name: 'Technologie', description: 'High-tech, logiciels, IA', icon: Cpu, color: 'bg-violet-500' },
+  { id: 'agri', name: 'Agroalimentaire', description: 'Production, transformation, distribution', icon: Wheat, color: 'bg-amber-600' },
 ];
 
 interface SectorPreference {
@@ -119,6 +127,7 @@ const SortablePreferenceItem = ({
         
         <div className="flex-1">
           <h4 className="font-medium">{sector.name}</h4>
+          <p className="text-xs text-muted-foreground mb-1">{sector.description}</p>
           <p className="text-sm text-muted-foreground">
             {order === 1 ? 'Premier choix' : 
              order === 2 ? 'Deuxième choix' : 
@@ -209,14 +218,18 @@ const SectorsInfo = () => {
         const sectorLower = sector.toLowerCase();
         let mappedId = null;
         
-        if (sectorLower.includes('banque') || sectorLower.includes('finance') || sectorLower.includes('assurance')) mappedId = 'banking';
-        else if (sectorLower.includes('industrie') || sectorLower.includes('manufacturing')) mappedId = 'industry';
+        if (sectorLower.includes('banque') || sectorLower.includes('finance') || sectorLower.includes('assurance')) mappedId = 'finance';
+        else if (sectorLower.includes('industrie') || sectorLower.includes('manufacturing') || sectorLower.includes('automobile')) mappedId = 'industry';
         else if (sectorLower.includes('énergie') || sectorLower.includes('energie')) mappedId = 'energy';
         else if (sectorLower.includes('transport') || sectorLower.includes('logistique')) mappedId = 'transport';
         else if (sectorLower.includes('telecom') || sectorLower.includes('télécoms')) mappedId = 'telecom';
         else if (sectorLower.includes('public') || sectorLower.includes('gouvernement')) mappedId = 'public';
         else if (sectorLower.includes('luxe') || sectorLower.includes('retail')) mappedId = 'luxury';
         else if (sectorLower.includes('santé') || sectorLower.includes('pharmaceutique')) mappedId = 'health';
+        else if (sectorLower.includes('aéronautique') || sectorLower.includes('défense')) mappedId = 'aerospace';
+        else if (sectorLower.includes('média') || sectorLower.includes('entertainment')) mappedId = 'media';
+        else if (sectorLower.includes('technologie') || sectorLower.includes('tech')) mappedId = 'technology';
+        else if (sectorLower.includes('agroalimentaire') || sectorLower.includes('agri')) mappedId = 'agri';
         
         if (mappedId && !mappedPreferences.find(p => p.id === mappedId)) {
           mappedPreferences.push({ id: mappedId, order: index + 1 });
@@ -236,6 +249,7 @@ const SectorsInfo = () => {
   const getAllSectors = () => [...baseSectors, ...customSectors.map(name => ({
     id: `custom_${name}`,
     name,
+    description: 'Secteur personnalisé',
     icon: Briefcase,
     color: 'bg-slate-500'
   }))];
@@ -441,7 +455,10 @@ const SectorsInfo = () => {
                         <div className={`w-8 h-8 rounded-full ${sector.color} flex items-center justify-center`}>
                           <Icon className="w-4 h-4 text-white" />
                         </div>
-                        <span className="flex-1 text-sm font-medium">{sector.name}</span>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">{sector.name}</p>
+                          <p className="text-xs text-muted-foreground">{sector.description}</p>
+                        </div>
                         <div className="flex gap-2">
                           <Button
                             size="sm"

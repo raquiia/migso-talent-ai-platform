@@ -154,9 +154,16 @@ const QualificationsInfo = () => {
 
   // Load existing data and pre-fill from CV analysis
   useEffect(() => {
+    console.log('🔄 QualificationsInfo useEffect - sessionData:', { 
+      hasQualifications: !!sessionData.qualifications, 
+      hasCvAnalysis: !!sessionData.cvAnalysis 
+    });
+    
     if (sessionData.qualifications) {
+      console.log('✅ Using existing qualifications data');
       setFormData(sessionData.qualifications);
     } else if (sessionData.cvAnalysis) {
+      console.log('🤖 Pre-filling from CV analysis');
       // Pre-fill from CV analysis
       const cvData = sessionData.cvAnalysis;
       
@@ -194,36 +201,25 @@ const QualificationsInfo = () => {
       };
       
       // Debug logs to understand data structure
-      console.log('🔍 CV Analysis data structure:', {
-        cvData: cvData,
-        qualifications: cvData.qualifications,
-        education: cvData.education,
-        formation: cvData.formation,
+      console.log('🔍 CV Analysis data available:', {
         directFields: {
           diplomaTitle: cvData.diplomaTitle,
           diplomaSchool: cvData.diplomaSchool,
           diplomaYear: cvData.diplomaYear,
           educationField: cvData.educationField
-        }
+        },
+        qualifications: cvData.qualifications
       });
 
       const preFillData = {
-        // Formation data - essayer plusieurs sources possibles avec priorité améliorée
+        // Formation data - priorité aux données dans qualifications puis direct
         diplomaTitle: extractValue(cvData.qualifications?.diplomaTitle) || 
-                     extractValue(cvData.education?.diplomaTitle) ||
-                     extractValue(cvData.formation?.diplomaTitle) ||
                      extractValue(cvData.diplomaTitle) || '',
         diplomaSchool: extractValue(cvData.qualifications?.diplomaSchool) || 
-                      extractValue(cvData.education?.diplomaSchool) ||
-                      extractValue(cvData.formation?.diplomaSchool) ||
                       extractValue(cvData.diplomaSchool) || '',
         diplomaYear: extractValue(cvData.qualifications?.diplomaYear) || 
-                    extractValue(cvData.education?.diplomaYear) ||
-                    extractValue(cvData.formation?.diplomaYear) ||
                     extractValue(cvData.diplomaYear) || '',
         educationField: extractValue(cvData.qualifications?.educationField) || 
-                       extractValue(cvData.education?.educationField) ||
-                       extractValue(cvData.formation?.educationField) ||
                        extractValue(cvData.educationField) || '',
         
         // Experience data

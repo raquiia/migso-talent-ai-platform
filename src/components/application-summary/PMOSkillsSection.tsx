@@ -42,16 +42,24 @@ const PMOSkillsSection = ({ candidate }: PMOSkillsSectionProps) => {
     return labels[frequency as keyof typeof labels] || frequency || "Non renseigné";
   };
 
-  // Mock case studies data - this would come from case_studies_answers in real implementation
-  const caseStudies = [
-    { title: "Gestion de crise projet", score: 85 },
-    { title: "Coordination équipes multiples", score: 78 },
-    { title: "Budget sous contrainte", score: 92 },
-    { title: "Changement de scope", score: 73 },
-    { title: "Gestion des risques", score: 88 }
-  ];
+  // Real case studies data from database
+  const caseStudiesData = pmo_assessments?.case_studies_answers;
+  const hasCaseStudies = caseStudiesData && typeof caseStudiesData === 'object' && Object.keys(caseStudiesData).length > 0;
+  
+  // Parse case studies data if available
+  const caseStudies = hasCaseStudies ? 
+    Object.entries(caseStudiesData).map(([key, value]) => {
+      const studyData = value as any;
+      return {
+        title: key,
+        score: studyData?.score || 0,
+        answer: studyData?.answer || '',
+        data: studyData
+      };
+    }) : [];
 
-  const averageCaseScore = caseStudies.reduce((acc, study) => acc + study.score, 0) / caseStudies.length;
+  const averageCaseScore = caseStudies.length > 0 ? 
+    caseStudies.reduce((acc, study) => acc + study.score, 0) / caseStudies.length : 0;
 
   const getScoreBadge = (score: number) => {
     if (score >= 80) return <Badge className="bg-green-500">Excellent</Badge>;
@@ -185,30 +193,48 @@ const PMOSkillsSection = ({ candidate }: PMOSkillsSectionProps) => {
         <div>
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-sm font-medium">Études de cas PMO</h4>
-            <Badge className="bg-primary text-primary-foreground">
-              Score moyen: {Math.round(averageCaseScore)}/100
-            </Badge>
+            {hasCaseStudies && (
+              <Badge className="bg-primary text-primary-foreground">
+                Score moyen: {Math.round(averageCaseScore)}/100
+              </Badge>
+            )}
           </div>
           
-          <Accordion type="single" collapsible>
-            {caseStudies.map((study, index) => (
-              <AccordionItem key={index} value={`case-${index}`}>
-                <AccordionTrigger className="text-sm">
-                  <div className="flex items-center justify-between w-full mr-4">
-                    <span>{study.title}</span>
-                    {getScoreBadge(study.score)}
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <div className="bg-muted/50 p-3 rounded-lg">
-                    <p className="text-sm text-muted-foreground">
-                      Score: {study.score}/100 - Détails de la réponse à implémenter selon les données de case_studies_answers
-                    </p>
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+          {hasCaseStudies ? (
+            <Accordion type="single" collapsible>
+              {caseStudies.map((study, index) => (
+                <AccordionItem key={index} value={`case-${index}`}>
+                  <AccordionTrigger className="text-sm">
+                    <div className="flex items-center justify-between w-full mr-4">
+                      <span>{study.title}</span>
+                      {getScoreBadge(study.score)}
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="bg-muted/50 p-3 rounded-lg space-y-2">
+                      <p className="text-sm">
+                        <strong>Score:</strong> {study.score}/100
+                      </p>
+                      {study.answer && (
+                        <div>
+                          <p className="text-sm font-medium mb-1">Réponse du candidat:</p>
+                          <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                            {study.answer}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          ) : (
+            <div className="bg-muted/30 p-4 rounded-lg text-center">
+              <p className="text-sm text-muted-foreground">
+                Les études de cas PMO n'ont pas encore été complétées par ce candidat.
+              </p>
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

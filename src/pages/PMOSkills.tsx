@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
+import { VoiceDictationButton } from '@/components/VoiceDictationButton';
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, ArrowRight, Users, Target, DollarSign, Shield, Calendar } from 'lucide-react';
@@ -243,17 +244,22 @@ const PMOSkills = () => {
                   </p>
                 </div>
                 
-                <Textarea
-                  value={essay}
-                  onChange={(e) => setEssay(e.target.value)}
-                  placeholder="Décrivez votre expérience la plus significative en gestion de projet..."
-                  className="min-h-32"
-                />
-                
-                <div className="text-right">
-                  <span className="text-xs text-muted-foreground">
-                    {essay.length} caractères (minimum 50)
-                  </span>
+                <div className="space-y-3">
+                  <Textarea
+                    value={essay}
+                    onChange={(e) => setEssay(e.target.value)}
+                    placeholder="Décrivez votre expérience la plus significante en gestion de projet..."
+                    className="min-h-32"
+                  />
+                  
+                  <div className="flex justify-between items-center">
+                    <VoiceDictationButton
+                      onTextTranscribed={(text) => setEssay(prev => prev + (prev ? ' ' : '') + text)}
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      {essay.length} caractères (minimum 50)
+                    </span>
+                  </div>
                 </div>
               </div>
 

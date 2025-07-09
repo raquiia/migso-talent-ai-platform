@@ -206,6 +206,26 @@ const PositiveConclusion = () => {
                       Contrôlez l'utilisation de vos données personnelles selon le RGPD.
                     </p>
 
+                    {gdprConsent ? (
+                      <div className="bg-green-50 dark:bg-green-950/20 rounded-lg p-4 mb-4">
+                        <h4 className="font-medium text-green-900 dark:text-green-100 mb-1">
+                          ✅ Consentement RGPD accordé
+                        </h4>
+                        <p className="text-sm text-green-800 dark:text-green-200">
+                          Accordé le {new Date().toLocaleDateString()} - Vos données sont traitées conformément au RGPD
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="bg-red-50 dark:bg-red-950/20 rounded-lg p-4 mb-4">
+                        <h4 className="font-medium text-red-900 dark:text-red-100 mb-1">
+                          ❌ Consentement RGPD requis
+                        </h4>
+                        <p className="text-sm text-red-800 dark:text-red-200">
+                          Votre consentement est nécessaire pour continuer le processus
+                        </p>
+                      </div>
+                    )}
+
                     <div className="bg-blue-50 dark:bg-blue-950/20 rounded-lg p-4 mb-4">
                       <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Vos droits RGPD</h4>
                       <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">

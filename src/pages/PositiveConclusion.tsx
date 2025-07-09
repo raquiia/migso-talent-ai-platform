@@ -9,11 +9,22 @@ import { supabase } from '@/integrations/supabase/client';
 import { 
   Trophy, Sparkles, CheckCircle, Award, CalendarClock, 
   ShieldCheck, MessageSquare, ExternalLink, Bot, Loader2,
-  Target, Users, Briefcase, Globe
+  Target, Users, Briefcase, Globe, Mic, MessageCircle
 } from 'lucide-react';
 import { RGPDConsentManagement } from '@/components/RGPDConsentManagement';
 import { SemblyConsentDialog } from '@/components/SemblyConsentDialog';
 import { AIAssistantChat } from '@/components/AIAssistantChat';
+
+// Déclaration pour le composant ElevenLabs
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      'elevenlabs-convai': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+        'agent-id': string;
+      };
+    }
+  }
+}
 
 const PositiveConclusion = () => {
   const { sessionData } = useSession();
@@ -30,6 +41,7 @@ const PositiveConclusion = () => {
   
   // Chat IA
   const [showChat, setShowChat] = useState(false);
+  const [chatMode, setChatMode] = useState<'text' | 'voice'>('text');
 
   // Chargement initial
   useEffect(() => {
@@ -67,6 +79,22 @@ const PositiveConclusion = () => {
 
     loadUserData();
   }, [sessionData, toast]);
+
+  // Charger le script ElevenLabs
+  useEffect(() => {
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/@elevenlabs/convai-widget-embed';
+    script.async = true;
+    script.type = 'text/javascript';
+    document.head.appendChild(script);
+
+    return () => {
+      // Nettoyer le script au démontage du composant
+      if (document.head.contains(script)) {
+        document.head.removeChild(script);
+      }
+    };
+  }, []);
 
   const getLocationText = () => {
     if (userLocations.length === 0) return "en région parisienne";
@@ -434,10 +462,148 @@ const PositiveConclusion = () => {
 
                   {/* Interface Chat */}
                   <div>
-                    <AIAssistantChat 
-                      isOpen={showChat}
-                      onToggle={() => setShowChat(!showChat)}
-                    />
+                    {!showChat ? (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="text-center space-y-4"
+                      >
+                        <motion.div
+                          animate={{ rotate: [0, 10, -10, 0] }}
+                          transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
+                          className="mx-auto w-16 h-16 bg-gradient-to-br from-primary to-purple-600 rounded-full flex items-center justify-center"
+                        >
+                          <Bot className="w-8 h-8 text-white" />
+                        </motion.div>
+                        
+                        <div>
+                          <h3 className="text-xl font-semibold bg-gradient-to-r from-primary to-purple-700 bg-clip-text text-transparent">
+                            Discutez avec notre expert IA
+                          </h3>
+                          <p className="text-muted-foreground mt-2">
+                            Choisissez votre mode de communication préféré
+                          </p>
+                        </div>
+                        
+                        {/* Sélecteur de mode */}
+                        <div className="flex gap-3 justify-center">
+                          <Button
+                            onClick={() => setChatMode('text')}
+                            variant={chatMode === 'text' ? 'default' : 'outline'}
+                            size="sm"
+                            className="flex-1"
+                          >
+                            <MessageCircle className="w-4 h-4 mr-2" />
+                            Chat Texte
+                          </Button>
+                          <Button
+                            onClick={() => setChatMode('voice')}
+                            variant={chatMode === 'voice' ? 'default' : 'outline'}
+                            size="sm"
+                            className="flex-1"
+                          >
+                            <Mic className="w-4 h-4 mr-2" />
+                            Chat Vocal
+                          </Button>
+                        </div>
+                        
+                        <Button onClick={() => setShowChat(true)} className="btn-hero">
+                          {chatMode === 'voice' ? (
+                            <>
+                              <Mic className="w-4 h-4 mr-2" />
+                              Commencer la conversation vocale
+                            </>
+                          ) : (
+                            <>
+                              <MessageCircle className="w-4 h-4 mr-2" />
+                              Commencer la discussion
+                            </>
+                          )}
+                        </Button>
+                        
+                        <p className="text-xs text-muted-foreground">
+                          {chatMode === 'voice' 
+                            ? '🎤 Assistant vocal alimenté par ElevenLabs AI' 
+                            : '💬 Assistant textuel spécialisé MI-GSO | PCUBED'
+                          }
+                        </p>
+                      </motion.div>
+                    ) : (
+                      <div className="space-y-4">
+                        {/* En-tête du chat actif */}
+                        <div className="flex items-center justify-between bg-gradient-to-r from-primary to-purple-600 text-white p-3 rounded-lg">
+                          <div className="flex items-center gap-2">
+                            {chatMode === 'voice' ? (
+                              <Mic className="w-5 h-5" />
+                            ) : (
+                              <MessageCircle className="w-5 h-5" />
+                            )}
+                            <span className="font-medium">
+                              {chatMode === 'voice' ? 'Chat Vocal' : 'Chat Texte'} - Assistant MI-GSO | PCUBED
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              onClick={() => setChatMode(chatMode === 'voice' ? 'text' : 'voice')}
+                              variant="ghost"
+                              size="sm"
+                              className="text-white hover:bg-white/20"
+                            >
+                              {chatMode === 'voice' ? <MessageCircle className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setShowChat(false)}
+                              className="text-white hover:bg-white/20"
+                            >
+                              ✕
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Interface selon le mode */}
+                        {chatMode === 'voice' ? (
+                          <div className="bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-lg p-6 text-center">
+                            <div className="space-y-4">
+                              <div className="mx-auto w-20 h-20 bg-gradient-to-br from-primary to-purple-600 rounded-full flex items-center justify-center mb-4">
+                                <Mic className="w-10 h-10 text-white" />
+                              </div>
+                              
+                              <h3 className="text-xl font-semibold">
+                                Assistant Vocal MI-GSO | PCUBED
+                              </h3>
+                              
+                              <p className="text-muted-foreground">
+                                Parlez directement avec notre expert IA spécialisé en gestion de projet
+                              </p>
+                              
+                              {/* Widget ElevenLabs */}
+                              <div className="my-6">
+                                <elevenlabs-convai agent-id="agent_01jzq4carne4vby4b4qrphqtb5"></elevenlabs-convai>
+                              </div>
+                              
+                              <div className="bg-blue-50 dark:bg-blue-950/20 rounded-lg p-4">
+                                <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">
+                                  🎤 Instructions vocales
+                                </h4>
+                                <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">
+                                  <li>• Cliquez sur le microphone pour commencer</li>
+                                  <li>• Parlez clairement et naturellement</li>
+                                  <li>• L'IA vous répondra vocalement en temps réel</li>
+                                  <li>• Spécialisé uniquement sur MI-GSO | PCUBED</li>
+                                </ul>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <AIAssistantChat 
+                            isOpen={true}
+                            onToggle={() => setShowChat(false)}
+                          />
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </CardContent>

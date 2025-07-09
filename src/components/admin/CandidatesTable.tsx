@@ -487,31 +487,39 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                          </Link>
                        </Button>
                       
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="outline" size="sm" title="Supprimer le candidat">
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Supprimer le candidat</AlertDialogTitle>
-                             <AlertDialogDescription>
-                               Êtes-vous sûr de vouloir supprimer le candidat <strong>{getDisplayName(candidate)}</strong> ? 
-                               Cette action peut être annulée depuis l'onglet "Candidats supprimés".
-                             </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Annuler</AlertDialogCancel>
-                             <AlertDialogAction
-                               onClick={() => handleDeleteCandidate(candidate.id, getDisplayName(candidate))}
-                               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                             >
-                              Supprimer
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                       <AlertDialog>
+                         <AlertDialogTrigger asChild>
+                           <Button 
+                             variant="outline" 
+                             size="sm" 
+                             title="Supprimer le candidat"
+                             onClick={() => console.log('Delete button clicked for:', candidate.id)}
+                           >
+                             <Trash2 className="h-3 w-3" />
+                           </Button>
+                         </AlertDialogTrigger>
+                         <AlertDialogContent>
+                           <AlertDialogHeader>
+                             <AlertDialogTitle>Supprimer le candidat</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Êtes-vous sûr de vouloir supprimer le candidat <strong>{getDisplayName(candidate)}</strong> ? 
+                                Cette action peut être annulée depuis l'onglet "Candidats supprimés".
+                              </AlertDialogDescription>
+                           </AlertDialogHeader>
+                           <AlertDialogFooter>
+                             <AlertDialogCancel>Annuler</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => {
+                                  console.log('AlertDialogAction clicked - about to call handleDeleteCandidate');
+                                  handleDeleteCandidate(candidate.id, getDisplayName(candidate));
+                                }}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                               Supprimer
+                             </AlertDialogAction>
+                           </AlertDialogFooter>
+                         </AlertDialogContent>
+                       </AlertDialog>
                     </div>
                   </TableCell>
                 </TableRow>

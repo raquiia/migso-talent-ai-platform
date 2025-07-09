@@ -113,7 +113,7 @@ export const useCandidateData = (candidateId?: string) => {
         .select('*')
         .eq('id', targetId)
         .eq('deleted', false)
-        .single();
+        .maybeSingle();
 
       if (profileError) {
         throw profileError;

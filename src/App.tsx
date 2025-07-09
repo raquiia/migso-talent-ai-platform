@@ -9,6 +9,7 @@ import PersonalInfo from "./pages/PersonalInfo";
 import QualificationsInfo from "./pages/QualificationsInfo";
 import SectorsInfo from "./pages/SectorsInfo";
 import PMOSkills from "./pages/PMOSkills";
+import PMOCasePractique from "./pages/PMOCasePractique";
 import MissionProjection from "./pages/MissionProjection";
 import PositiveConclusion from "./pages/PositiveConclusion";
 import NegativeConclusion from "./pages/NegativeConclusion";
@@ -29,6 +30,7 @@ const App = () => (
             <Route path="/qualifications-info" element={<QualificationsInfo />} />
             <Route path="/sectors-info" element={<SectorsInfo />} />
             <Route path="/pmo-skills" element={<PMOSkills />} />
+            <Route path="/pmo-case-study" element={<PMOCasePractique />} />
             <Route path="/mission-projection" element={<MissionProjection />} />
             <Route path="/positive-conclusion" element={<PositiveConclusion />} />
             <Route path="/negative-conclusion" element={<NegativeConclusion />} />

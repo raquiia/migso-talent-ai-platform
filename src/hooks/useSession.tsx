@@ -10,6 +10,7 @@ interface SessionData {
   gdprConsent?: boolean;
   cvAnalysis?: any;
   anonymousMode?: boolean;
+  caseStudyResults?: any;
 }
 
 interface SessionContextType {

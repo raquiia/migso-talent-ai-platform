@@ -147,7 +147,7 @@ const PMOSkills = () => {
     }
 
     updateSessionData('pmoSkills', { skills, essay });
-    navigate('/mission-projection');
+    navigate('/pmo-case-study');
   };
 
   const handleBack = () => {

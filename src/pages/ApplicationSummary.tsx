@@ -7,7 +7,6 @@ import CandidateHeader from "@/components/application-summary/CandidateHeader";
 import AIAnalysisSection from "@/components/application-summary/AIAnalysisSection";
 import ScoreComparisonCard from "@/components/application-summary/ScoreComparisonCard";
 import ContactInfoCard from "@/components/application-summary/ContactInfoCard";
-import PersonalSection from "@/components/application-summary/PersonalSection";
 import MotivationSection from "@/components/application-summary/MotivationSection";
 import CVSection from "@/components/application-summary/CVSection";
 import EducationSection from "@/components/application-summary/EducationSection";
@@ -98,25 +97,24 @@ const ApplicationSummary = () => {
             {/* Score Comparison */}
             <ScoreComparisonCard candidate={data} />
 
-            {/* Grid Layout for remaining sections */}
+            {/* Grid Layout - Reorganized by data collection process */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Left Column */}
+              {/* Left Column - Core Info & Experience */}
               <div className="space-y-6">
                 <ContactInfoCard candidate={data} />
-                <PersonalSection candidate={data} />
-                <MotivationSection candidate={data} />
                 <CVSection candidate={data} onRefresh={refreshData} />
                 <EducationSection candidate={data} />
-                <SectorsSection candidate={data} />
                 <ExperienceSection candidate={data} />
+                <SectorsSection candidate={data} />
+                <EnglishSection candidate={data} />
               </div>
 
-              {/* Right Column */}
+              {/* Right Column - Assessment & Preferences */}
               <div className="space-y-6">
+                <PMOSkillsSection candidate={data} />
                 <StrengthsCard candidate={data} />
                 <ChallengesCard candidate={data} />
-                <EnglishSection candidate={data} />
-                <PMOSkillsSection candidate={data} />
+                <MotivationSection candidate={data} />
                 <MobilitySection candidate={data} />
               </div>
             </div>

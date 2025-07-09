@@ -39,11 +39,19 @@ const ContactInfoCard = ({ candidate }: ContactInfoCardProps) => {
           </span>
         </div>
 
-        {/* Location */}
+        {/* Location - Only current location, not full address */}
         <div className="flex items-center gap-3">
           <MapPin className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm">
             {profile?.current_location || "Non renseignée"}
+          </span>
+        </div>
+
+        {/* Years of Experience */}
+        <div className="flex items-center gap-3">
+          <Calendar className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm">
+            <strong>Expérience :</strong> {formatYearsOfExperience(profile?.years_of_experience)}
           </span>
         </div>
 
@@ -61,14 +69,6 @@ const ContactInfoCard = ({ candidate }: ContactInfoCardProps) => {
             </a>
           </div>
         )}
-
-        {/* Years of Experience */}
-        <div className="flex items-center gap-3">
-          <Calendar className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm">
-            <strong>Expérience :</strong> {formatYearsOfExperience(profile?.years_of_experience)}
-          </span>
-        </div>
       </CardContent>
     </Card>
   );

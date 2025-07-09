@@ -1,227 +1,431 @@
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle, Star, Award, Mail, FileText } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { 
+  Trophy, Sparkles, CheckCircle, Award, CalendarClock, 
+  ShieldCheck, MessageSquare, ExternalLink, Bot, Loader2,
+  Target, Users, Briefcase, Globe
+} from 'lucide-react';
+import { RGPDConsentManagement } from '@/components/RGPDConsentManagement';
+import { SemblyConsentDialog } from '@/components/SemblyConsentDialog';
+import { AIAssistantChat } from '@/components/AIAssistantChat';
 
 const PositiveConclusion = () => {
-  const { sessionData, updateSessionData, clearSession } = useSession();
+  const { sessionData } = useSession();
   const { toast } = useToast();
-  const [email, setEmail] = useState('');
+  
+  // État de chargement et données
+  const [isLoading, setIsLoading] = useState(true);
+  const [userProfile, setUserProfile] = useState<any>(null);
+  const [userLocations, setUserLocations] = useState<string[]>([]);
+  
+  // Consentements
   const [gdprConsent, setGdprConsent] = useState(false);
-  const [dataProcessingConsent, setDataProcessingConsent] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [semblyConsent, setSemblyConsent] = useState(false);
+  
+  // Chat IA
+  const [showChat, setShowChat] = useState(false);
 
+  // Chargement initial
   useEffect(() => {
-    // Pre-fill email if available from personal info
-    if (sessionData.personalInfo?.email) {
-      setEmail(sessionData.personalInfo.email);
-    }
-  }, [sessionData.personalInfo]);
+    const loadUserData = async () => {
+      try {
+        setIsLoading(true);
+        
+        // Simuler le chargement (en attendant l'intégration Supabase complète)
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Récupérer les données depuis la session
+        setUserProfile({
+          email: sessionData.personalInfo?.email || '',
+          gdprAccepted: true,
+          semblyConsent: false
+        });
+        
+        // Récupérer les localisations depuis mission_preferences (simulé)
+        setUserLocations(['Paris', 'Lyon', 'Remote']);
+        
+        setGdprConsent(true);
+        setSemblyConsent(false);
+        
+      } catch (error) {
+        console.error('Erreur lors du chargement:', error);
+        toast({
+          title: "Erreur de chargement",
+          description: "Impossible de charger vos données. Veuillez réessayer.",
+          variant: "destructive"
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-  const mockScore = 78; // This will be calculated by AI later
+    loadUserData();
+  }, [sessionData, toast]);
 
-  const handleSubmit = async () => {
-    if (!email || !gdprConsent) {
-      toast({
-        title: "Informations manquantes",
-        description: "Veuillez renseigner votre email et accepter les conditions RGPD.",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      // Update session with final consent data
-      updateSessionData('gdprConsent', {
-        email,
-        gdprAccepted: gdprConsent,
-        dataProcessingConsent,
-        completedAt: new Date().toISOString()
-      });
-
-      // TODO: Submit to Supabase here
-      // const finalData = { ...sessionData, email, gdprConsent, dataProcessingConsent };
-      // await supabase.from('profiles').insert(finalData);
-
-      toast({
-        title: "Évaluation soumise avec succès !",
-        description: "Vous recevrez vos résultats par email sous 24h."
-      });
-
-      // Clear session after successful submission
-      setTimeout(() => {
-        clearSession();
-        window.location.href = '/';
-      }, 3000);
-
-    } catch (error) {
-      toast({
-        title: "Erreur",
-        description: "Une erreur s'est produite lors de la soumission.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+  const getLocationText = () => {
+    if (userLocations.length === 0) return "en région parisienne";
+    if (userLocations.includes('Remote')) return "en télétravail ou sur site";
+    return `à ${userLocations.join(', ')}`;
   };
 
+  // État de chargement
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="text-center space-y-4"
+        >
+          <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" />
+          <p className="text-lg font-medium">Préparation de votre parcours...</p>
+          <p className="text-muted-foreground">Analyse de vos données en cours</p>
+        </motion.div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-2xl"
-      >
-        <Card className="card-elevated">
-          <CardHeader className="text-center">
+    <TooltipProvider>
+      <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-purple-100 dark:to-purple-950/20 relative overflow-hidden">
+        {/* Effets de flou d'arrière-plan */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <motion.div
+            animate={{ x: [0, 100, 0], y: [0, -50, 0] }}
+            transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+            className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-r from-primary/20 to-purple-400/20 rounded-full filter blur-3xl"
+          />
+          <motion.div
+            animate={{ x: [0, -100, 0], y: [0, 100, 0] }}
+            transition={{ duration: 25, repeat: Infinity, ease: "linear", delay: 5 }}
+            className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-gradient-to-r from-blue-400/20 to-primary/20 rounded-full filter blur-3xl"
+          />
+        </div>
+
+        <div className="relative z-10 container mx-auto px-4 py-8 max-w-6xl">
+          {/* Section 1: En-tête de félicitations */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center mb-12"
+          >
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
-              transition={{ delay: 0.2, type: "spring" }}
-              className="mx-auto w-16 h-16 bg-success/20 rounded-full flex items-center justify-center mb-4"
+              transition={{ delay: 0.2, type: "spring", bounce: 0.6 }}
+              className="mx-auto w-24 h-24 bg-white rounded-full flex items-center justify-center mb-6 shadow-lg relative"
             >
-              <CheckCircle className="w-8 h-8 text-success" />
+              <motion.div
+                animate={{ scale: [1, 1.1, 1] }}
+                transition={{ duration: 2, repeat: Infinity }}
+                className="absolute inset-0 bg-gradient-to-r from-primary/20 to-purple-600/20 rounded-full"
+              />
+              <Trophy className="w-12 h-12 text-primary relative z-10" />
             </motion.div>
-            
-            <CardTitle className="text-3xl text-gradient-primary">
-              Félicitations ! 🎉
-            </CardTitle>
-            <CardDescription className="text-lg">
-              Votre profil PMO présente un excellent potentiel
-            </CardDescription>
-          </CardHeader>
 
-          <CardContent className="space-y-6">
-            {/* Score Display */}
-            <div className="text-center space-y-4">
-              <div className="bg-gradient-to-r from-primary/10 to-secondary/10 rounded-lg p-6">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <Star className="w-5 h-5 text-warning" />
-                  <span className="text-sm font-medium text-muted-foreground">Score PMO</span>
-                </div>
-                <div className="text-4xl font-bold text-gradient-primary">{mockScore}/100</div>
-                <p className="text-sm text-muted-foreground mt-2">
-                  Profil très attractif pour nos missions premium
-                </p>
-              </div>
-            </div>
+            <motion.h1
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.4 }}
+              className="text-4xl font-bold mb-4 flex items-center justify-center gap-3"
+            >
+              Félicitations !
+              <motion.div
+                animate={{ rotate: [0, 15, -15, 0] }}
+                transition={{ duration: 2, repeat: Infinity, repeatDelay: 1 }}
+              >
+                <Sparkles className="w-8 h-8 text-amber-500" />
+              </motion.div>
+            </motion.h1>
 
-            {/* Benefits */}
-            <div className="space-y-4">
-              <h3 className="font-semibold flex items-center gap-2">
-                <Award className="w-5 h-5 text-primary" />
-                Ce que cela signifie pour vous :
-              </h3>
-              
-              <div className="grid gap-3">
-                {[
-                  "Accès prioritaire aux missions MIGSO premium",
-                  "Mise en relation directe avec nos clients partenaires",
-                  "Support personnalisé de nos consultants RH",
-                  "Participation aux événements réseau MIGSO"
-                ].map((benefit, index) => (
+            <p className="text-xl text-muted-foreground mb-2">
+              Votre candidature a été analysée par notre intelligence artificielle
+            </p>
+            <p className="text-lg font-medium text-primary">
+              MI-GSO | PCUBED - Excellence en gestion de projet
+            </p>
+
+            {/* Cartes de statut */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+              {[
+                { icon: CheckCircle, title: "Profil Compatible", desc: "Compétences validées par notre algorithme", color: "text-green-600" },
+                { icon: Award, title: "Potentiel Élevé", desc: "Parcours professionnel prometteur", color: "text-amber-600" },
+                { icon: CalendarClock, title: "Entretien Express", desc: "Planifiez directement votre rendez-vous", color: "text-blue-600" }
+              ].map((status, index) => {
+                const Icon = status.icon;
+                return (
                   <motion.div
                     key={index}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.3 + index * 0.1 }}
-                    className="flex items-center gap-3 p-3 bg-success/5 rounded-lg"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.6 + index * 0.1 }}
+                    className="bg-white/80 backdrop-blur-sm rounded-lg p-4 shadow-lg border"
                   >
-                    <CheckCircle className="w-5 h-5 text-success flex-shrink-0" />
-                    <span className="text-sm">{benefit}</span>
+                    <Icon className={`w-8 h-8 ${status.color} mx-auto mb-2`} />
+                    <h3 className="font-semibold text-sm">{status.title}</h3>
+                    <p className="text-xs text-muted-foreground">{status.desc}</p>
                   </motion.div>
-                ))}
-              </div>
+                );
+              })}
             </div>
+          </motion.div>
 
-            {/* Email and Consent */}
-            <div className="space-y-4 p-4 bg-muted/50 rounded-lg">
-              <h3 className="font-semibold">Finaliser votre candidature</h3>
-              
-              <div className="space-y-2">
-                <Label htmlFor="email">Email de contact</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="votre@email.com"
-                  required
-                />
-              </div>
+          {/* Section 2: Gestion des consentements */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.8 }}
+            className="mb-12"
+          >
+            <Card className="card-elevated">
+              <CardHeader className="bg-gradient-to-r from-primary to-purple-600 text-white rounded-t-lg">
+                <CardTitle className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5" />
+                  Gestion de vos consentements
+                </CardTitle>
+                <CardDescription className="text-white/90">
+                  Gérez vos préférences de confidentialité et d'accompagnement
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {/* Colonne RGPD */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <ShieldCheck className="w-5 h-5 text-primary" />
+                      <h3 className="font-semibold">Consentement RGPD</h3>
+                    </div>
+                    
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Contrôlez l'utilisation de vos données personnelles selon le RGPD.
+                    </p>
 
-              <div className="space-y-3">
-                <div className="flex items-start space-x-3">
-                  <Checkbox
-                    id="gdpr"
-                    checked={gdprConsent}
-                    onCheckedChange={(checked) => setGdprConsent(!!checked)}
-                    required
-                  />
-                  <div className="grid gap-1.5 leading-none">
-                    <Label htmlFor="gdpr" className="text-sm font-medium">
-                      Consentement RGPD *
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      J'accepte le traitement de mes données pour recevoir mes résultats et être contacté par MIGSO.
+                    <div className="bg-blue-50 dark:bg-blue-950/20 rounded-lg p-4 mb-4">
+                      <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Vos droits RGPD</h4>
+                      <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1">
+                        <li>• Droit d'accès à vos données</li>
+                        <li>• Droit de rectification</li>
+                        <li>• Droit à l'effacement</li>
+                        <li>• Droit à la portabilité</li>
+                      </ul>
+                    </div>
+
+                    <RGPDConsentManagement 
+                      currentConsent={gdprConsent}
+                      onConsentUpdate={setGdprConsent}
+                    />
+                  </div>
+
+                  {/* Colonne Sembly */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <MessageSquare className="w-5 h-5 text-primary" />
+                      <h3 className="font-semibold">Consentement Sembly AI</h3>
+                    </div>
+                    
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Autorisez la transcription automatique de vos entretiens Teams.
+                    </p>
+
+                    {semblyConsent ? (
+                      <div className="bg-green-50 dark:bg-green-950/20 rounded-lg p-4 mb-4">
+                        <h4 className="font-medium text-green-900 dark:text-green-100 mb-1">
+                          Consentement accordé
+                        </h4>
+                        <p className="text-sm text-green-800 dark:text-green-200">
+                          Accordé le {new Date().toLocaleDateString()}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="bg-amber-50 dark:bg-amber-950/20 rounded-lg p-4 mb-4">
+                        <h4 className="font-medium text-amber-900 dark:text-amber-100 mb-1">
+                          Consentement non accordé
+                        </h4>
+                        <p className="text-sm text-amber-800 dark:text-amber-200">
+                          La planification d'entretien sera plus longue sans Sembly
+                        </p>
+                      </div>
+                    )}
+
+                    <SemblyConsentDialog 
+                      currentConsent={semblyConsent}
+                      onConsentUpdate={setSemblyConsent}
+                    />
+                  </div>
+                </div>
+
+                {!semblyConsent && (
+                  <div className="mt-6 p-4 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                    <p className="text-sm text-amber-800 dark:text-amber-200">
+                      💡 <strong>Conseil :</strong> Accepter Sembly AI accélère votre processus de planification d'entretien
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* Section 3: Planification d'entretien */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.0 }}
+            className="mb-12"
+          >
+            <Card className="card-elevated">
+              <CardHeader className="bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-t-lg">
+                <CardTitle className="flex items-center gap-2">
+                  <CalendarClock className="w-5 h-5" />
+                  Planification d'entretien
+                </CardTitle>
+                <CardDescription className="text-white/90">
+                  Réservez directement votre créneau avec nos Business Managers
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {/* Informations */}
+                  <div>
+                    <h3 className="text-xl font-semibold mb-4">
+                      Réservez directement avec un Business Manager
+                    </h3>
+                    
+                    <p className="text-muted-foreground mb-6">
+                      Planifiez votre entretien {getLocationText()} avec un de nos experts 
+                      en gestion de projet spécialisé dans votre secteur d'activité.
+                    </p>
+
+                    <div className="bg-blue-50 dark:bg-blue-950/20 rounded-lg p-4 mb-6">
+                      <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-3">
+                        Processus de réservation
+                      </h4>
+                      <div className="space-y-3">
+                        {[
+                          "1. Sélectionnez votre date et créneau préféré",
+                          "2. Renseignez vos informations de contact",
+                          "3. Recevez votre confirmation + invitation calendrier"
+                        ].map((step, index) => (
+                          <div key={index} className="flex items-center gap-3">
+                            <div className="w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-medium">
+                              {index + 1}
+                            </div>
+                            <span className="text-sm text-blue-800 dark:text-blue-200">{step}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Action */}
+                  <div className="flex flex-col justify-center items-center">
+                    <Button
+                      asChild
+                      className="w-full bg-gradient-to-r from-primary to-purple-600 hover:scale-105 transition-transform mb-4 py-6 text-lg"
+                    >
+                      <a 
+                        href="https://outlook.office365.com/owa/calendar/MIGSOPCUBED1@migso-pcubed.com/bookings/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2"
+                      >
+                        <CalendarClock className="w-5 h-5" />
+                        Réserver mon entretien
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    </Button>
+                    
+                    <p className="text-sm text-muted-foreground text-center">
+                      📅 Calendrier mis à jour en temps réel
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-start space-x-3">
-                  <Checkbox
-                    id="marketing"
-                    checked={dataProcessingConsent}
-                    onCheckedChange={(checked) => setDataProcessingConsent(!!checked)}
-                  />
-                  <div className="grid gap-1.5 leading-none">
-                    <Label htmlFor="marketing" className="text-sm font-medium">
-                      Communications marketing
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      J'accepte de recevoir des informations sur les opportunités et actualités MIGSO.
-                    </p>
+                {/* iFrame intégré */}
+                <div className="mt-8">
+                  <h4 className="font-semibold mb-4">Réservation directe</h4>
+                  <div className="border rounded-lg overflow-hidden bg-white">
+                    <iframe
+                      src="https://outlook.office365.com/owa/calendar/MIGSOPCUBED1@migso-pcubed.com/bookings/"
+                      width="100%"
+                      height="650"
+                      frameBorder="0"
+                      title="Calendrier de réservation MI-GSO | PCUBED"
+                      className="w-full"
+                    />
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+          </motion.div>
 
-                <div className="flex items-center space-x-2 text-xs text-muted-foreground">
-                  <FileText className="h-4 w-4" />
-                  <span>Vos données sont sécurisées et conformes au RGPD</span>
+          {/* Section 4: Assistant IA */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.2 }}
+          >
+            <Card className="card-elevated">
+              <CardHeader className="bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-t-lg">
+                <CardTitle className="flex items-center gap-2">
+                  <Bot className="w-5 h-5" />
+                  Assistant IA conversationnel
+                </CardTitle>
+                <CardDescription className="text-white/90">
+                  Découvrez notre expertise et posez toutes vos questions
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {/* Présentation */}
+                  <div>
+                    <h3 className="text-xl font-semibold mb-4">
+                      Découvrez notre expertise
+                    </h3>
+                    
+                    <p className="text-muted-foreground mb-6">
+                      Notre assistant IA spécialisé répond à toutes vos questions sur 
+                      MI-GSO | PCUBED, nos métiers et notre culture d'entreprise.
+                    </p>
+
+                    <div className="space-y-3">
+                      <h4 className="font-medium">Questions populaires :</h4>
+                      {[
+                        "Quels sont les métiers phares chez MI-GSO | PCUBED ?",
+                        "Comment se déroule le processus d'intégration ?",
+                        "Quelles formations sont proposées aux consultants ?",
+                        "Quelle est la culture d'entreprise chez MI-GSO | PCUBED ?"
+                      ].map((question, index) => (
+                        <button
+                          key={index}
+                          onClick={() => setShowChat(true)}
+                          className="block w-full text-left text-sm p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors border"
+                        >
+                          "{question}"
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Interface Chat */}
+                  <div>
+                    <AIAssistantChat 
+                      isOpen={showChat}
+                      onToggle={() => setShowChat(!showChat)}
+                    />
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Submit Button */}
-            <Button
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-              className="w-full btn-hero py-4 text-lg"
-            >
-              {isSubmitting ? (
-                "Soumission en cours..."
-              ) : (
-                <span className="flex items-center gap-2">
-                  <Mail className="w-5 h-5" />
-                  Recevoir mes résultats détaillés
-                </span>
-              )}
-            </Button>
-            
-            <p className="text-center text-xs text-muted-foreground">
-              Vous recevrez un rapport détaillé sous 24h avec vos recommandations personnalisées
-            </p>
-          </CardContent>
-        </Card>
-      </motion.div>
-    </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
+      </div>
+    </TooltipProvider>
   );
 };
 

@@ -11,6 +11,25 @@ import {
   TableHeader, 
   TableRow 
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { 
   Eye, 
   Trash2, 
@@ -28,6 +47,7 @@ import {
 } from "lucide-react";
 import { CandidateData } from "@/hooks/useAdminData";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 interface CandidatesTableProps {
   candidates: CandidateData[];
@@ -104,6 +124,105 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
       description: `${selectedCandidates.length} candidat(s) sélectionné(s) pour suppression`
     });
   };
+
+  const handleDeleteCandidate = async (candidateId: string, candidateName: string) => {
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ 
+          deleted: true, 
+          deleted_at: new Date().toISOString() 
+        })
+        .eq('id', candidateId);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Candidat supprimé",
+        description: `${candidateName} a été supprimé avec succès`,
+      });
+      
+      onDataChange(); // Rafraîchir les données
+    } catch (err) {
+      console.error('Error deleting candidate:', err);
+      toast({
+        title: "Erreur",
+        description: "Impossible de supprimer le candidat",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const CandidateDetailsDialog = ({ candidate }: { candidate: CandidateData }) => (
+    <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>Détails du candidat - {candidate.full_name}</DialogTitle>
+        <DialogDescription>
+          Informations complètes du candidat
+        </DialogDescription>
+      </DialogHeader>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-4">
+          <div>
+            <h3 className="font-semibold mb-2">Informations personnelles</h3>
+            <div className="space-y-2 text-sm">
+              <p><strong>Email:</strong> {candidate.email || "N/A"}</p>
+              <p><strong>Téléphone:</strong> {candidate.phone || "N/A"}</p>
+              <p><strong>Localisation:</strong> {candidate.current_location || "N/A"}</p>
+              <p><strong>Date d'inscription:</strong> {formatDate(candidate.created_at)}</p>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-2">Évaluations PMO</h3>
+            <div className="space-y-2 text-sm">
+              <p><strong>Score IA PMO:</strong> {candidate.pmo_assessments?.ai_pmo_score || "N/A"}/100</p>
+              <p><strong>Score CV:</strong> {candidate.pmo_assessments?.cv_pmo_score || "N/A"}/100</p>
+              <p><strong>Niveau de séniorité:</strong> {candidate.pmo_assessments?.seniority_level || "N/A"}</p>
+              <p><strong>Taille d'équipe gérée:</strong> {candidate.pmo_assessments?.team_size_managed || "N/A"}</p>
+              <p><strong>Méthodologie:</strong> {candidate.pmo_assessments?.project_methodology || "N/A"}</p>
+              <p><strong>Recommandation IA:</strong> {candidate.pmo_assessments?.ai_recommendation || "Non évalué"}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <h3 className="font-semibold mb-2">Préférences de mission</h3>
+            <div className="space-y-2 text-sm">
+              <p><strong>Disponibilité:</strong> {candidate.mission_preferences?.availability ? formatDate(candidate.mission_preferences.availability) : "N/A"}</p>
+              <p><strong>Salaire souhaité:</strong> {formatSalary(candidate.mission_preferences?.salary)}</p>
+              <p><strong>Mode de travail:</strong> {candidate.mission_preferences?.work_mode || "N/A"}</p>
+              <p><strong>Rayon de mobilité:</strong> {candidate.mission_preferences?.mobility_radius || "N/A"} km</p>
+              <p><strong>Localisations:</strong> {candidate.mission_preferences?.locations?.join(", ") || "N/A"}</p>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-2">Consentements</h3>
+            <div className="space-y-2 text-sm">
+              <p><strong>RGPD:</strong> {candidate.gdpr_accepted ? "✅ Accepté" : "❌ Non accepté"}</p>
+              <p><strong>Date RGPD:</strong> {formatDate(candidate.gdpr_accepted_date)}</p>
+              <p><strong>Sembly AI:</strong> {candidate.sembly_consent ? "✅ Accepté" : "❌ Non accepté"}</p>
+              <p><strong>Traitement des données:</strong> {candidate.data_processing_consent ? "✅ Accepté" : "❌ Non accepté"}</p>
+              <p><strong>Conservation données:</strong> {candidate.data_retention_consent ? "✅ Accepté" : "❌ Non accepté"}</p>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-2">Statut</h3>
+            <div className="space-y-2 text-sm">
+              <p><strong>Statut candidature:</strong> {getStatusBadge(candidate.application_status)}</p>
+              <p><strong>CV téléchargé:</strong> {candidate.cv_filename || "Aucun"}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </DialogContent>
+  );
 
   if (candidates.length === 0) {
     return (
@@ -300,12 +419,40 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                   
                   <TableCell>
                     <div className="flex gap-1">
-                      <Button variant="outline" size="sm">
-                        <Eye className="h-3 w-3" />
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button variant="outline" size="sm" title="Voir les détails">
+                            <Eye className="h-3 w-3" />
+                          </Button>
+                        </DialogTrigger>
+                        <CandidateDetailsDialog candidate={candidate} />
+                      </Dialog>
+                      
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="outline" size="sm" title="Supprimer le candidat">
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Supprimer le candidat</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Êtes-vous sûr de vouloir supprimer le candidat <strong>{candidate.full_name}</strong> ? 
+                              Cette action peut être annulée depuis l'onglet "Candidats supprimés".
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDeleteCandidate(candidate.id, candidate.full_name || "N/A")}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            >
+                              Supprimer
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </TableCell>
                 </TableRow>

@@ -174,6 +174,8 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
 
   const handleDeleteCandidate = async (candidateId: string, candidateName: string) => {
     try {
+      console.log('Deleting candidate:', candidateId, candidateName);
+      
       const { error } = await supabase
         .from('profiles')
         .update({ 
@@ -183,15 +185,21 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
         .eq('id', candidateId);
 
       if (error) {
+        console.error('Supabase error during deletion:', error);
         throw error;
       }
+
+      console.log('Candidate successfully marked as deleted in database');
 
       toast({
         title: "Candidat supprimé",
         description: `${candidateName} a été supprimé avec succès`,
       });
       
-      onDataChange(); // Rafraîchir les données
+      // Forcer le rafraîchissement des données
+      console.log('Calling onDataChange to refresh the list');
+      onDataChange();
+      
     } catch (err) {
       console.error('Error deleting candidate:', err);
       toast({

@@ -48,6 +48,8 @@ export const useAdminData = () => {
       setLoading(true);
       setError(null);
 
+      console.log('fetchCandidates: Starting to fetch candidates...');
+
       // 1. Récupérer les profils de base
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
@@ -77,9 +79,10 @@ export const useAdminData = () => {
         throw profilesError;
       }
 
-      console.log('Profils récupérés:', profiles?.length || 0);
+      console.log('fetchCandidates: Profils récupérés (non supprimés):', profiles?.length || 0);
 
       if (!profiles || profiles.length === 0) {
+        console.log('fetchCandidates: No profiles found, setting empty candidates array');
         setCandidates([]);
         return;
       }
@@ -264,6 +267,7 @@ export const useAdminData = () => {
   }, []);
 
   const refreshData = () => {
+    console.log('refreshData: Refreshing candidates data...');
     fetchCandidates();
   };
 

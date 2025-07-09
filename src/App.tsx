@@ -13,6 +13,7 @@ import PMOCasePractique from "./pages/PMOCasePractique";
 import MissionProjection from "./pages/MissionProjection";
 import PositiveConclusion from "./pages/PositiveConclusion";
 import NegativeConclusion from "./pages/NegativeConclusion";
+import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/mission-projection" element={<MissionProjection />} />
             <Route path="/positive-conclusion" element={<PositiveConclusion />} />
             <Route path="/negative-conclusion" element={<NegativeConclusion />} />
+            <Route path="/admin" element={<AdminDashboard />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

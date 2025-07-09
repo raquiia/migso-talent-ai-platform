@@ -401,11 +401,11 @@ const PositiveConclusion = () => {
                     <iframe
                       src="https://outlook.office.com/book/MIGSORecrutementSuisse@altengroup.eu/"
                       width="100%"
-                      height="100%"
+                      height="600"
                       scrolling="yes"
                       style={{ border: 0 }}
                       title="Calendrier de réservation MI-GSO | PCUBED"
-                      className="w-full"
+                      className="w-full min-h-[600px]"
                     />
                   </div>
                 </div>

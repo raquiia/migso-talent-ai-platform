@@ -51,24 +51,6 @@ const PersonalSection = ({ candidate }: PersonalSectionProps) => {
           <p className="text-sm mt-1">{getFullAddress()}</p>
         </div>
 
-        {/* Current Company & Position */}
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Building className="h-4 w-4" />
-            <span className="text-sm font-medium">Poste actuel</span>
-          </div>
-          
-          <div className="grid grid-cols-1 gap-2">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">Entreprise</label>
-              <p className="text-sm">{profile?.current_company || "Non renseignée"}</p>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">Poste</label>
-              <p className="text-sm">{profile?.last_position || "Non renseigné"}</p>
-            </div>
-          </div>
-        </div>
       </CardContent>
     </Card>
   );

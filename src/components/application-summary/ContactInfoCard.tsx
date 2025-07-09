@@ -69,23 +69,6 @@ const ContactInfoCard = ({ candidate }: ContactInfoCardProps) => {
             <strong>Expérience :</strong> {formatYearsOfExperience(profile?.years_of_experience)}
           </span>
         </div>
-
-        {/* Education Level */}
-        <div className="flex items-center gap-3">
-          <GraduationCap className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm">
-            <strong>Formation :</strong> {profile?.education_level || "Non renseigné"}
-          </span>
-        </div>
-
-        {/* Current Company */}
-        {profile?.current_company && (
-          <div className="pt-2 border-t">
-            <p className="text-sm">
-              <strong>Entreprise actuelle :</strong> {profile.current_company}
-            </p>
-          </div>
-        )}
       </CardContent>
     </Card>
   );

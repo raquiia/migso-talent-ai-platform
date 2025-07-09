@@ -44,6 +44,19 @@ const CandidateHeader = ({ candidate }: CandidateHeaderProps) => {
     return new Date(dateString).toLocaleDateString('fr-FR');
   };
 
+  const getFullName = () => {
+    if (profile?.full_name) return profile.full_name;
+    
+    const firstName = profile?.first_name || "";
+    const lastName = profile?.last_name || "";
+    
+    if (firstName && lastName) {
+      return `${firstName} ${lastName}`;
+    }
+    
+    return firstName || lastName || "Nom non renseigné";
+  };
+
   const getInitials = (name: string | null) => {
     if (!name) return "?";
     return name.split(' ')
@@ -59,7 +72,7 @@ const CandidateHeader = ({ candidate }: CandidateHeaderProps) => {
         {/* Avatar */}
         <Avatar className="h-20 w-20">
           <AvatarFallback className="text-lg bg-primary text-primary-foreground">
-            {getInitials(profile?.full_name)}
+            {getInitials(getFullName())}
           </AvatarFallback>
         </Avatar>
 
@@ -67,7 +80,7 @@ const CandidateHeader = ({ candidate }: CandidateHeaderProps) => {
         <div className="flex-1 space-y-3">
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-foreground">
-              {profile?.full_name || "Nom non renseigné"}
+              {getFullName()}
             </h1>
             {getStatusBadge(profile?.application_status)}
           </div>

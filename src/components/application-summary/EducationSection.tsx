@@ -82,7 +82,7 @@ const EducationSection = ({ candidate }: EducationSectionProps) => {
         )}
 
         {/* No Education Info */}
-        {!profile?.education_level && !profile?.diploma_title && (
+        {!profile?.education_level && !profile?.diploma_title && !profile?.education_field && (
           <div className="text-center py-4 text-muted-foreground">
             <GraduationCap className="h-8 w-8 mx-auto mb-2 opacity-50" />
             <p className="text-sm">Aucune information éducative renseignée</p>

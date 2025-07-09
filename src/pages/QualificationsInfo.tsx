@@ -160,21 +160,71 @@ const QualificationsInfo = () => {
       // Pre-fill from CV analysis
       const cvData = sessionData.cvAnalysis;
       
-      // Helper function to extract value from complex objects
-      const extractValue = (obj: any) => {
+      // Enhanced helper function to extract value from complex objects
+      const extractValue = (obj: any): string => {
         if (obj === null || obj === undefined) return '';
-        if (typeof obj === 'string') return obj;
+        if (typeof obj === 'string') return obj.trim();
         if (typeof obj === 'number') return obj.toString();
-        if (obj._type === 'MaxDepthReached') return obj.value || '';
-        return obj;
+        if (typeof obj === 'boolean') return obj.toString();
+        
+        // Handle MaxDepthReached objects from AI
+        if (obj && typeof obj === 'object' && obj._type === 'MaxDepthReached') {
+          return extractValue(obj.value);
+        }
+        
+        // Handle arrays - take first element or join
+        if (Array.isArray(obj)) {
+          return obj.length > 0 ? extractValue(obj[0]) : '';
+        }
+        
+        // Handle objects - try to extract meaningful value
+        if (typeof obj === 'object') {
+          // Check for common property names that might contain the actual value
+          const possibleKeys = ['value', 'name', 'title', 'text', 'content'];
+          for (const key of possibleKeys) {
+            if (obj[key] !== undefined) {
+              return extractValue(obj[key]);
+            }
+          }
+          // If no common key found, stringify the object
+          return JSON.stringify(obj);
+        }
+        
+        return String(obj);
       };
       
+      // Debug logs to understand data structure
+      console.log('🔍 CV Analysis data structure:', {
+        cvData: cvData,
+        qualifications: cvData.qualifications,
+        education: cvData.education,
+        formation: cvData.formation,
+        directFields: {
+          diplomaTitle: cvData.diplomaTitle,
+          diplomaSchool: cvData.diplomaSchool,
+          diplomaYear: cvData.diplomaYear,
+          educationField: cvData.educationField
+        }
+      });
+
       const preFillData = {
-        // Formation data - essayer plusieurs sources possibles
-        diplomaTitle: extractValue(cvData.diplomaTitle) || extractValue(cvData.qualifications?.diplomaTitle) || '',
-        diplomaSchool: extractValue(cvData.diplomaSchool) || extractValue(cvData.qualifications?.diplomaSchool) || '',
-        diplomaYear: extractValue(cvData.diplomaYear) || extractValue(cvData.qualifications?.diplomaYear) || '',
-        educationField: extractValue(cvData.educationField) || extractValue(cvData.qualifications?.educationField) || '',
+        // Formation data - essayer plusieurs sources possibles avec priorité améliorée
+        diplomaTitle: extractValue(cvData.qualifications?.diplomaTitle) || 
+                     extractValue(cvData.education?.diplomaTitle) ||
+                     extractValue(cvData.formation?.diplomaTitle) ||
+                     extractValue(cvData.diplomaTitle) || '',
+        diplomaSchool: extractValue(cvData.qualifications?.diplomaSchool) || 
+                      extractValue(cvData.education?.diplomaSchool) ||
+                      extractValue(cvData.formation?.diplomaSchool) ||
+                      extractValue(cvData.diplomaSchool) || '',
+        diplomaYear: extractValue(cvData.qualifications?.diplomaYear) || 
+                    extractValue(cvData.education?.diplomaYear) ||
+                    extractValue(cvData.formation?.diplomaYear) ||
+                    extractValue(cvData.diplomaYear) || '',
+        educationField: extractValue(cvData.qualifications?.educationField) || 
+                       extractValue(cvData.education?.educationField) ||
+                       extractValue(cvData.formation?.educationField) ||
+                       extractValue(cvData.educationField) || '',
         
         // Experience data
         recentMissions: cvData.professionalExperience?.recentMissions || '',
@@ -200,6 +250,14 @@ const QualificationsInfo = () => {
             `Autres langues: ${cvData.qualifications.languages.other.map(extractValue).join(', ')}` : '')
       };
       
+      // Debug logs for formation data
+      console.log('📚 Formation data extracted:', {
+        diplomaTitle: preFillData.diplomaTitle,
+        diplomaSchool: preFillData.diplomaSchool,
+        diplomaYear: preFillData.diplomaYear,
+        educationField: preFillData.educationField
+      });
+
       setFormData(preFillData);
       
       // Show toast about pre-filled data

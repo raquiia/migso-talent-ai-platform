@@ -81,7 +81,7 @@ export const Hero = () => {
               <Button 
                 variant="outline"
                 size="lg"
-                className="border-white/30 text-white hover:bg-white/10 backdrop-blur-sm px-8 py-3 text-lg"
+                className="border-white/40 text-white bg-white/10 hover:bg-white/20 hover:text-secondary backdrop-blur-sm px-8 py-3 text-lg font-medium"
                 onClick={() => window.open('https://www.migso-pcubed.com/fr', '_blank')}
               >
                 Découvrir MIGSO

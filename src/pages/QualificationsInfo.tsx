@@ -58,8 +58,95 @@ const QualificationsInfo = () => {
     // Langues
     englishLevel: '',
     englishCertification: '',
+    englishCertificationScore: '',
     englishDetails: ''
   });
+
+  // English certification options with scoring systems
+  const englishCertifications = [
+    {
+      id: 'none',
+      name: 'Aucune certification',
+      description: '',
+      scoreRequired: false
+    },
+    {
+      id: 'toeic',
+      name: 'TOEIC',
+      description: 'Test of English for International Communication',
+      scoreRequired: true,
+      minScore: 10,
+      maxScore: 990,
+      levels: [
+        { min: 805, max: 990, level: 'C1-C2 (Professionnel supérieur)', color: 'text-green-600' },
+        { min: 605, max: 804, level: 'B2 (Professionnel)', color: 'text-blue-600' },
+        { min: 405, max: 604, level: 'B1 (Intermédiaire avancé)', color: 'text-orange-600' },
+        { min: 255, max: 404, level: 'A2 (Intermédiaire)', color: 'text-yellow-600' },
+        { min: 10, max: 254, level: 'A1 (Débutant)', color: 'text-red-600' }
+      ]
+    },
+    {
+      id: 'toefl',
+      name: 'TOEFL iBT',
+      description: 'Test of English as a Foreign Language',
+      scoreRequired: true,
+      minScore: 0,
+      maxScore: 120,
+      levels: [
+        { min: 95, max: 120, level: 'C1-C2 (Avancé)', color: 'text-green-600' },
+        { min: 72, max: 94, level: 'B2 (Intermédiaire supérieur)', color: 'text-blue-600' },
+        { min: 42, max: 71, level: 'B1 (Intermédiaire)', color: 'text-orange-600' },
+        { min: 0, max: 41, level: 'A1-A2 (Débutant)', color: 'text-red-600' }
+      ]
+    },
+    {
+      id: 'ielts',
+      name: 'IELTS',
+      description: 'International English Language Testing System',
+      scoreRequired: true,
+      minScore: 1,
+      maxScore: 9,
+      levels: [
+        { min: 7.5, max: 9, level: 'C1-C2 (Avancé)', color: 'text-green-600' },
+        { min: 5.5, max: 7.4, level: 'B2 (Intermédiaire supérieur)', color: 'text-blue-600' },
+        { min: 4, max: 5.4, level: 'B1 (Intermédiaire)', color: 'text-orange-600' },
+        { min: 1, max: 3.9, level: 'A1-A2 (Débutant)', color: 'text-red-600' }
+      ]
+    },
+    {
+      id: 'cambridge',
+      name: 'Cambridge',
+      description: 'First Certificate, Advanced, Proficiency',
+      scoreRequired: false,
+      options: [
+        { value: 'fce', label: 'FCE (First Certificate) - B2' },
+        { value: 'cae', label: 'CAE (Advanced) - C1' },
+        { value: 'cpe', label: 'CPE (Proficiency) - C2' }
+      ]
+    },
+    {
+      id: 'other',
+      name: 'Autre certification',
+      description: 'Spécifiez dans les détails',
+      scoreRequired: false
+    }
+  ];
+
+  // Get current certification details
+  const getCurrentCertification = () => {
+    return englishCertifications.find(cert => cert.id === formData.englishCertification) || englishCertifications[0];
+  };
+
+  // Get score level for current certification and score
+  const getScoreLevel = () => {
+    const cert = getCurrentCertification();
+    if (!cert.scoreRequired || !formData.englishCertificationScore) return null;
+    
+    const score = parseFloat(formData.englishCertificationScore);
+    if (isNaN(score)) return null;
+    
+    return cert.levels?.find(level => score >= level.min && score <= level.max);
+  };
 
   const { sessionData, updateSessionData } = useSession();
   const { toast } = useToast();
@@ -107,6 +194,7 @@ const QualificationsInfo = () => {
             const certStr = extractValue(cert).toLowerCase();
             return certStr.includes('toeic') || certStr.includes('toefl') || certStr.includes('cambridge');
           }) || ''),
+        englishCertificationScore: '',
         englishDetails: extractValue(cvData.englishDetails) || 
           (cvData.qualifications?.languages?.other?.length ? 
             `Autres langues: ${cvData.qualifications.languages.other.map(extractValue).join(', ')}` : '')
@@ -465,15 +553,15 @@ const QualificationsInfo = () => {
                   Langues
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="englishLevel">Niveau d'anglais</Label>
                     <Select value={formData.englishLevel} onValueChange={(value) => setFormData(prev => ({ ...prev, englishLevel: value }))}>
-                      <SelectTrigger>
+                      <SelectTrigger className="bg-background">
                         <SelectValue placeholder="Sélectionner votre niveau" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-background border shadow-lg z-50">
                         <SelectItem value="debutant">Débutant (A1-A2)</SelectItem>
                         <SelectItem value="intermediaire">Intermédiaire (B1-B2)</SelectItem>
                         <SelectItem value="avance">Avancé (C1-C2)</SelectItem>
@@ -483,24 +571,134 @@ const QualificationsInfo = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="englishCertification">Certification anglais</Label>
-                    <Input
-                      id="englishCertification"
-                      value={formData.englishCertification}
-                      onChange={(e) => setFormData(prev => ({ ...prev, englishCertification: e.target.value }))}
-                      placeholder="TOEIC, TOEFL, Cambridge..."
-                    />
+                    <Label htmlFor="englishCertification">Type de certification</Label>
+                    <Select 
+                      value={formData.englishCertification} 
+                      onValueChange={(value) => setFormData(prev => ({ 
+                        ...prev, 
+                        englishCertification: value,
+                        englishCertificationScore: '' // Reset score when changing certification type
+                      }))}
+                    >
+                      <SelectTrigger className="bg-background">
+                        <SelectValue placeholder="Choisir une certification" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-background border shadow-lg z-50">
+                        {englishCertifications.map((cert) => (
+                          <SelectItem key={cert.id} value={cert.id}>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{cert.name}</span>
+                              {cert.description && (
+                                <span className="text-xs text-muted-foreground">{cert.description}</span>
+                              )}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
+                {/* Certification Score Section */}
+                {(() => {
+                  const currentCert = getCurrentCertification();
+                  
+                  if (currentCert.scoreRequired) {
+                    const scoreLevel = getScoreLevel();
+                    
+                    return (
+                      <div className="space-y-3 p-4 bg-muted/30 rounded-lg border">
+                        <div className="flex items-center justify-between">
+                          <Label htmlFor="certificationScore" className="font-medium">
+                            Score {currentCert.name}
+                          </Label>
+                          <span className="text-xs text-muted-foreground">
+                            {currentCert.minScore} - {currentCert.maxScore} points
+                          </span>
+                        </div>
+                        
+                        <Input
+                          id="certificationScore"
+                          type="number"
+                          min={currentCert.minScore}
+                          max={currentCert.maxScore}
+                          value={formData.englishCertificationScore}
+                          onChange={(e) => setFormData(prev => ({ 
+                            ...prev, 
+                            englishCertificationScore: e.target.value 
+                          }))}
+                          placeholder={`Votre score ${currentCert.name}`}
+                        />
+                        
+                        {/* Score interpretation */}
+                        {scoreLevel && (
+                          <div className={`p-3 rounded-md border ${scoreLevel.color} bg-opacity-10`}>
+                            <div className="flex items-center justify-between">
+                              <span className="font-medium">Niveau correspondant:</span>
+                              <span className={`font-semibold ${scoreLevel.color}`}>
+                                {scoreLevel.level}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Score reference table */}
+                        <div className="mt-4">
+                          <Label className="text-sm font-medium mb-2 block">Barème de référence:</Label>
+                          <div className="space-y-1 text-xs">
+                            {currentCert.levels?.map((level, index) => (
+                              <div key={index} className="flex justify-between items-center py-1 px-2 rounded border-l-2" 
+                                   style={{ borderLeftColor: level.color.includes('green') ? '#10b981' : 
+                                                               level.color.includes('blue') ? '#3b82f6' :
+                                                               level.color.includes('orange') ? '#f59e0b' :
+                                                               level.color.includes('yellow') ? '#eab308' : '#ef4444' }}>
+                                <span>{level.min} - {level.max}</span>
+                                <span className={level.color}>{level.level}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
+                  
+                  if (currentCert.id === 'cambridge' && currentCert.options) {
+                    return (
+                      <div className="space-y-3 p-4 bg-muted/30 rounded-lg border">
+                        <Label className="font-medium">Type de certification Cambridge</Label>
+                        <Select 
+                          value={formData.englishCertificationScore} 
+                          onValueChange={(value) => setFormData(prev => ({ 
+                            ...prev, 
+                            englishCertificationScore: value 
+                          }))}
+                        >
+                          <SelectTrigger className="bg-background">
+                            <SelectValue placeholder="Choisir votre certification" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-background border shadow-lg z-50">
+                            {currentCert.options.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    );
+                  }
+                  
+                  return null;
+                })()}
+
                 <div className="space-y-2">
-                  <Label htmlFor="englishDetails">Précisions sur votre niveau</Label>
+                  <Label htmlFor="englishDetails">Contexte d'utilisation et précisions</Label>
                   <Textarea
                     id="englishDetails"
                     value={formData.englishDetails}
                     onChange={(e) => setFormData(prev => ({ ...prev, englishDetails: e.target.value }))}
-                    placeholder="Contexte d'utilisation de l'anglais..."
-                    rows={2}
+                    placeholder="Contexte professionnel, expérience internationale, autres langues parlées..."
+                    rows={3}
                   />
                 </div>
               </CardContent>

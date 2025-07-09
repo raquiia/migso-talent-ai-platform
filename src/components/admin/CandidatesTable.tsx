@@ -122,6 +122,27 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     return <Badge variant="outline">{modeLabels[workMode as keyof typeof modeLabels] || workMode}</Badge>;
   };
 
+  const calculateAutoEvalScore = (assessments: any) => {
+    if (!assessments) return null;
+    
+    const skills = [
+      assessments.skills_planning,
+      assessments.skills_risk_management,
+      assessments.skills_stakeholder_management,
+      assessments.skills_budget_management,
+      assessments.skills_governance
+    ];
+    
+    // Filtrer les compétences qui ont été notées (> 0)
+    const validSkills = skills.filter(skill => skill && skill > 0);
+    
+    if (validSkills.length === 0) return null;
+    
+    // Calculer la moyenne et convertir sur 100 (les compétences sont notées sur 10)
+    const average = validSkills.reduce((sum, skill) => sum + skill, 0) / validSkills.length;
+    return Math.round(average * 10); // Convertir de /10 à /100
+  };
+
   const handleExportCSV = () => {
     toast({
       title: "Export en cours",
@@ -187,17 +208,21 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
             </div>
           </div>
 
-          <div>
-            <h3 className="font-semibold mb-2">Évaluations PMO</h3>
-            <div className="space-y-2 text-sm">
-              <p><strong>Score IA PMO:</strong> {candidate.pmo_assessments?.ai_pmo_score || "N/A"}/100</p>
-              <p><strong>Score CV:</strong> {candidate.pmo_assessments?.cv_pmo_score || "N/A"}/100</p>
-              <p><strong>Niveau de séniorité:</strong> {candidate.pmo_assessments?.seniority_level || "N/A"}</p>
-              <p><strong>Taille d'équipe gérée:</strong> {candidate.pmo_assessments?.team_size_managed || "N/A"}</p>
-              <p><strong>Méthodologie:</strong> {candidate.pmo_assessments?.project_methodology || "N/A"}</p>
-              <p><strong>Recommandation IA:</strong> {candidate.pmo_assessments?.ai_recommendation || "Non évalué"}</p>
+            <div>
+              <h3 className="font-semibold mb-2">Évaluations PMO</h3>
+              <div className="space-y-2 text-sm">
+                <p><strong>Score auto-éval PMO:</strong> {(() => {
+                  const autoEvalScore = calculateAutoEvalScore(candidate.pmo_assessments);
+                  return autoEvalScore ? `${autoEvalScore}/100` : "N/A";
+                })()}</p>
+                <p><strong>Score IA PMO:</strong> {candidate.pmo_assessments?.ai_pmo_score || "N/A"}/100</p>
+                <p><strong>Score CV:</strong> {candidate.pmo_assessments?.cv_pmo_score || "N/A"}/100</p>
+                <p><strong>Niveau de séniorité:</strong> {candidate.pmo_assessments?.seniority_level || "N/A"}</p>
+                <p><strong>Taille d'équipe gérée:</strong> {candidate.pmo_assessments?.team_size_managed || "N/A"}</p>
+                <p><strong>Méthodologie:</strong> {candidate.pmo_assessments?.project_methodology || "N/A"}</p>
+                <p><strong>Recommandation IA:</strong> {candidate.pmo_assessments?.ai_recommendation || "Non évalué"}</p>
+              </div>
             </div>
-          </div>
         </div>
 
         <div className="space-y-4">
@@ -364,12 +389,15 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                     )}
                   </TableCell>
                   
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Brain className="h-3 w-3" />
-                      {candidate.pmo_assessments?.ai_pmo_score || "N/A"}/100
-                    </div>
-                  </TableCell>
+                   <TableCell>
+                     <div className="flex items-center gap-1">
+                       <Brain className="h-3 w-3" />
+                       {(() => {
+                         const autoEvalScore = calculateAutoEvalScore(candidate.pmo_assessments);
+                         return autoEvalScore ? `${autoEvalScore}/100` : "N/A";
+                       })()}
+                     </div>
+                   </TableCell>
                   
                   <TableCell>
                     <div className="flex items-center gap-1">

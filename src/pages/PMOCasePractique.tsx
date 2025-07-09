@@ -451,20 +451,29 @@ const PMOCasePractique = () => {
           className="space-y-8"
         >
           {/* Progress Header */}
-          <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
-            <div className="flex justify-between items-center mb-2">
+          <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4 space-y-3">
+            <div className="flex justify-between items-center">
               <span className="text-white text-sm">
                 Question {currentQuestion + 1} sur {caseStudyQuestions.length}
               </span>
-              <div className="flex items-center gap-2 text-white text-sm">
-                <Timer className={`w-4 h-4 ${timeLeft <= 10 ? 'text-red-400' : ''}`} />
-                <span className={timeLeft <= 10 ? 'text-red-400 font-bold' : ''}>
-                  {timeLeft}s
-                </span>
-                <span>• {Math.round(progress)}%</span>
-              </div>
+              <span className="text-white text-sm">{Math.round(progress)}%</span>
             </div>
             <Progress value={progress} className="h-2" />
+            
+            {/* Timer prominently displayed */}
+            <div className="flex items-center justify-center">
+              <div className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-lg border-2 transition-all duration-200 ${
+                timeLeft <= 10 
+                  ? 'bg-red-500/20 text-red-300 border-red-400 animate-pulse' 
+                  : timeLeft <= 20
+                  ? 'bg-orange-500/20 text-orange-300 border-orange-400'
+                  : 'bg-white/10 text-white border-white/30'
+              }`}>
+                <Timer className={`w-5 h-5 ${timeLeft <= 10 ? 'animate-pulse' : ''}`} />
+                <span className="min-w-[3ch] text-center">{timeLeft}</span>
+                <span>secondes</span>
+              </div>
+            </div>
           </div>
 
           {/* Question Card */}

@@ -192,10 +192,11 @@ const PMOCasePractique = () => {
   const [showResults, setShowResults] = useState(false);
   const [timeLeft, setTimeLeft] = useState(50);
   const [questionStartTime, setQuestionStartTime] = useState(Date.now());
+  const [timeExpired, setTimeExpired] = useState(false);
 
   // Timer effect
   useEffect(() => {
-    if (showResults) return;
+    if (showResults || timeExpired) return;
 
     const timer = setInterval(() => {
       setTimeLeft(prev => {
@@ -205,19 +206,21 @@ const PMOCasePractique = () => {
           if (!answers[currentQ.id]) {
             handleAnswerSelect(currentQ.options[0]);
           }
-          return 50;
+          setTimeExpired(true);
+          return 0;
         }
         return prev - 1;
       });
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [currentQuestion, showResults, answers]);
+  }, [currentQuestion, showResults, timeExpired, answers]);
 
-  // Reset timer when question changes
+  // Reset timer and expired state when question changes
   useEffect(() => {
     setTimeLeft(50);
     setQuestionStartTime(Date.now());
+    setTimeExpired(false);
   }, [currentQuestion]);
 
   // Disable navigation back
@@ -504,47 +507,108 @@ const PMOCasePractique = () => {
               {/* Question */}
               <div>
                 <h3 className="font-semibold mb-4">❓ {currentQ.question}</h3>
-                <div className="space-y-3">
-                  {currentQ.options.map((option, index) => (
-                    <motion.div
-                      key={index}
-                      whileHover={{ scale: 1.01 }}
-                      whileTap={{ scale: 0.99 }}
-                    >
-                      <Card 
-                        className={`cursor-pointer transition-all duration-200 ${
-                          currentAnswer === option
-                            ? 'ring-2 ring-primary bg-primary/5'
-                            : 'hover:shadow-md hover:bg-muted/50'
-                        }`}
-                        onClick={() => handleAnswerSelect(option)}
+                
+                {timeExpired ? (
+                  // Show correct answer when time expired
+                  <div className="space-y-4">
+                    <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+                      <h4 className="font-semibold text-red-800 mb-2">⏰ Temps écoulé!</h4>
+                      <p className="text-sm text-red-700">
+                        Votre réponse a été automatiquement sélectionnée. Voici la meilleure réponse :
+                      </p>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      {currentQ.options.map((option, index) => {
+                        const isSelected = currentAnswer === option;
+                        const isCorrect = option.points === 5;
+                        
+                        return (
+                          <Card 
+                            key={index}
+                            className={`${
+                              isCorrect 
+                                ? 'ring-2 ring-green-500 bg-green-50' 
+                                : isSelected 
+                                ? 'ring-2 ring-red-500 bg-red-50'
+                                : 'bg-gray-50'
+                            }`}
+                          >
+                            <CardContent className="p-4">
+                              <div className="flex items-start gap-3">
+                                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold ${
+                                  isCorrect
+                                    ? 'border-green-500 bg-green-500 text-white'
+                                    : isSelected
+                                    ? 'border-red-500 bg-red-500 text-white'
+                                    : 'border-gray-400 bg-gray-200'
+                                }`}>
+                                  {isCorrect ? '✓' : isSelected ? '✗' : String.fromCharCode(65 + index)}
+                                </div>
+                                <div className="flex-1">
+                                  <p className="text-sm leading-relaxed mb-2">{option.label}</p>
+                                  {(isCorrect || isSelected) && (
+                                    <p className="text-xs italic text-muted-foreground">
+                                      <strong>{isCorrect ? 'Meilleure réponse' : 'Votre réponse'} :</strong> {option.explanation}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  // Normal question display
+                  <div className="space-y-3">
+                    {currentQ.options.map((option, index) => (
+                      <motion.div
+                        key={index}
+                        whileHover={{ scale: 1.01 }}
+                        whileTap={{ scale: 0.99 }}
                       >
-                        <CardContent className="p-4">
-                          <div className="flex items-start gap-3">
-                            <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold ${
-                              currentAnswer === option
-                                ? 'border-primary bg-primary text-white'
-                                : 'border-muted-foreground'
-                            }`}>
-                              {String.fromCharCode(65 + index)}
+                        <Card 
+                          className={`cursor-pointer transition-all duration-200 ${
+                            currentAnswer === option
+                              ? 'ring-2 ring-primary bg-primary/5'
+                              : 'hover:shadow-md hover:bg-muted/50'
+                          }`}
+                          onClick={() => !timeExpired && handleAnswerSelect(option)}
+                        >
+                          <CardContent className="p-4">
+                            <div className="flex items-start gap-3">
+                              <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold ${
+                                currentAnswer === option
+                                  ? 'border-primary bg-primary text-white'
+                                  : 'border-muted-foreground'
+                              }`}>
+                                {String.fromCharCode(65 + index)}
+                              </div>
+                              <p className="text-sm leading-relaxed">{option.label}</p>
                             </div>
-                            <p className="text-sm leading-relaxed">{option.label}</p>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </motion.div>
-                  ))}
-                </div>
+                          </CardContent>
+                        </Card>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Navigation */}
               <div className="flex justify-end pt-6">
                 <Button
                   onClick={handleNext}
-                  disabled={!currentAnswer}
+                  disabled={!currentAnswer && !timeExpired}
                   className="btn-hero flex items-center gap-2"
                 >
-                  {currentQuestion === caseStudyQuestions.length - 1 ? 'Terminer le test' : 'Suivant'}
+                  {timeExpired 
+                    ? 'Continuer' 
+                    : currentQuestion === caseStudyQuestions.length - 1 
+                    ? 'Terminer le test' 
+                    : 'Suivant'
+                  }
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </div>

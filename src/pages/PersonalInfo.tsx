@@ -109,6 +109,13 @@ const PersonalInfo = () => {
       setAnalysisDetails(cvData);
       setShowDebugInfo(true);
       
+      console.log('✅ CV data stored in session for pre-filling:', {
+        cvAnalysisKeys: Object.keys(cvData),
+        qualificationsData: cvData.qualifications,
+        pmoSkillsData: cvData.pmoSkills,
+        sectorsData: cvData.sectors
+      });
+      
       // Count fields that were extracted
       const fieldsExtracted = Object.values(cvData).filter(value => 
         value !== null && value !== '' && 
@@ -136,7 +143,7 @@ const PersonalInfo = () => {
 
       toast({
         title: "CV analysé avec succès",
-        description: `${fieldsExtracted} informations détectées et pré-remplies automatiquement.`
+        description: `${fieldsExtracted} informations détectées. Les pages suivantes seront pré-remplies automatiquement (qualifications, secteurs, compétences PMO).`
       });
       
       // Log for debugging
@@ -474,11 +481,29 @@ const PersonalInfo = () => {
                 {/* Debug/Analysis Details */}
                 {showDebugInfo && (
                   <div className="bg-muted/30 rounded-lg p-4 space-y-3">
-                    <h4 className="font-medium">Détails de l'analyse</h4>
-                    {analysisDetails && (
-                      <div className="space-y-2 text-sm">
-                        <p><strong>Champs détectés:</strong></p>
-                        <ul className="grid grid-cols-2 gap-1 text-xs ml-4">
+                     <h4 className="font-medium">Détails de l'analyse</h4>
+                     {analysisDetails?.pmoCompatibilityScore && (
+                       <div className="bg-primary/10 rounded-lg p-3 space-y-2">
+                         <div className="flex items-center justify-between">
+                           <span className="font-medium">Score de compatibilité PMO:</span>
+                           <span className="text-lg font-bold text-primary">
+                             {analysisDetails.pmoCompatibilityScore.overallScore}/100
+                           </span>
+                         </div>
+                         <p className="text-xs text-muted-foreground">
+                           {analysisDetails.pmoCompatibilityScore.recommendation}
+                         </p>
+                         {!analysisDetails.pmoCompatibilityScore.isEducationEligible && (
+                           <div className="bg-destructive/10 text-destructive rounded p-2 text-xs">
+                             ⚠️ Niveau d'éducation insuffisant (Bac+5 minimum requis)
+                           </div>
+                         )}
+                       </div>
+                     )}
+                     {analysisDetails && (
+                       <div className="space-y-2 text-sm">
+                         <p><strong>Champs détectés:</strong></p>
+                         <ul className="grid grid-cols-2 gap-1 text-xs ml-4">
                           {Object.entries(analysisDetails).map(([key, value]) => {
                             if (value && value !== '' && (!Array.isArray(value) || value.length > 0)) {
                               return (

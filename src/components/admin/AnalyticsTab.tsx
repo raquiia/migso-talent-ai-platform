@@ -73,7 +73,7 @@ const AnalyticsTab = () => {
         acc[month] = { total: 0, accepted: 0 };
       }
       acc[month].total += 1;
-      if (candidate.application_status === 'Accepté' || candidate.application_status === 'Validé') {
+      if (candidate.application_status === 'accepted') {
         acc[month].accepted += 1;
       }
       return acc;
@@ -99,7 +99,7 @@ const AnalyticsTab = () => {
 
     // Analyse des raisons de rejet
     const rejectedCandidates = candidates.filter(c => 
-      c.application_status === 'Rejeté' || c.application_status === 'Non retenu'
+      c.application_status === 'rejected'
     );
     
     const rejectionReasons = [
@@ -129,7 +129,7 @@ const AnalyticsTab = () => {
 
     // Taux d'acceptation global
     const acceptedCandidates = candidates.filter(c => 
-      c.application_status === 'Accepté' || c.application_status === 'Validé'
+      c.application_status === 'accepted'
     ).length;
     const acceptanceRate = Math.round((acceptedCandidates / totalCandidates) * 100);
 
@@ -221,7 +221,7 @@ const AnalyticsTab = () => {
         acc[location] = { total: 0, accepted: 0 };
       }
       acc[location].total += 1;
-      if (candidate.application_status === 'Accepté' || candidate.application_status === 'Validé') {
+      if (candidate.application_status === 'accepted') {
         acc[location].accepted += 1;
       }
       return acc;

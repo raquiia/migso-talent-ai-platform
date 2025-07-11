@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, CheckCircle, Users, Target, Zap } from "lucide-react";
+import { ArrowRight, CheckCircle, Users, Target, Zap, RefreshCw } from "lucide-react";
+import { useSession } from "@/hooks/useSession";
 import heroImage from "@/assets/hero-image.jpg";
 
 export const Hero = () => {
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const navigate = useNavigate();
+  const { startNewEvaluation, sessionId } = useSession();
 
   const handleStartApplication = () => {
+    // Force start a completely new evaluation session
+    startNewEvaluation();
     navigate("/personal-info");
   };
 

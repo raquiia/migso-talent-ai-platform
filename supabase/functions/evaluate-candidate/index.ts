@@ -106,41 +106,49 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Check 4: Calculate technical score if business criteria pass
+    // Check 4: Education validation from CV (éliminatoire)
+    const cvAnalysis = sessionData.cvAnalysis;
+    const cvScore = cvAnalysis?.pmoCompatibilityScore;
+    
+    if (cvScore && !cvScore.isEducationEligible) {
+      return new Response(JSON.stringify({
+        isEligible: false,
+        rejectionReason: 'education_insufficient',
+        rejectionMessage: `Votre niveau d'éducation ne correspond pas aux critères requis (Bac+5 minimum). ${cvScore.recommendation || 'Nous recherchons des profils avec un niveau Master ou diplôme d\'ingénieur.'}`
+      } as EvaluationResult), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Check 5: Calculate comprehensive technical score
     let technicalScore = 0;
     let maxScore = 0;
 
-    // Experience scoring
-    const experienceYears = sessionData.personalInfo?.years_of_experience || 0;
-    if (experienceYears >= 10) {
-      technicalScore += 25;
-    } else if (experienceYears >= 5) {
-      technicalScore += 20;
-    } else if (experienceYears >= 2) {
-      technicalScore += 15;
-    } else {
-      technicalScore += 5;
+    // 1. CV Score (30% weight) - Max 30 points
+    if (cvScore?.overallScore) {
+      technicalScore += Math.round(cvScore.overallScore * 0.3);
     }
-    maxScore += 25;
+    maxScore += 30;
 
-    // PMO Skills scoring
+    // 2. PMO Skills Assessment (30% weight) - Max 30 points
     if (sessionData.pmoSkills) {
       const skills = sessionData.pmoSkills;
-      technicalScore += Math.round((
+      const pmoSkillsScore = Math.round((
         (skills.skills_planning || 0) +
         (skills.skills_risk_management || 0) +
         (skills.skills_stakeholder_management || 0) +
         (skills.skills_budget_management || 0) +
         (skills.skills_governance || 0)
-      ) / 5 * 3); // Max 30 points from skills
-      maxScore += 30;
+      ) / 5 * 3);
+      technicalScore += pmoSkillsScore;
     }
+    maxScore += 30;
 
-    // Case study performance
+    // 3. Case Study Performance (40% weight) - Max 40 points
     if (sessionData.caseStudyResults?.scorePercentage) {
-      technicalScore += Math.round(sessionData.caseStudyResults.scorePercentage * 0.45); // Max 45 points
-      maxScore += 45;
+      technicalScore += Math.round(sessionData.caseStudyResults.scorePercentage * 0.4);
     }
+    maxScore += 40;
 
     const scorePercentage = maxScore > 0 ? Math.round((technicalScore / maxScore) * 100) : 0;
 
@@ -148,11 +156,22 @@ Deno.serve(async (req) => {
     if (scorePercentage < 60) {
       let weaknessMessage = 'Votre profil technique nécessite un renforcement';
       
-      if (experienceYears < 3) {
-        weaknessMessage += ' en expérience professionnelle';
+      // Identify specific weaknesses
+      if (cvScore?.overallScore && cvScore.overallScore < 60) {
+        weaknessMessage += ' au niveau de votre CV et expérience';
       }
       if (sessionData.caseStudyResults?.scorePercentage < 60) {
         weaknessMessage += ' en compétences PMO pratiques';
+      }
+      if (sessionData.pmoSkills) {
+        const avgSkills = ((sessionData.pmoSkills.skills_planning || 0) +
+          (sessionData.pmoSkills.skills_risk_management || 0) +
+          (sessionData.pmoSkills.skills_stakeholder_management || 0) +
+          (sessionData.pmoSkills.skills_budget_management || 0) +
+          (sessionData.pmoSkills.skills_governance || 0)) / 5;
+        if (avgSkills < 6) {
+          weaknessMessage += ' en auto-évaluation des compétences';
+        }
       }
       
       return new Response(JSON.stringify({

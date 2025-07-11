@@ -26,7 +26,7 @@ serve(async (req) => {
     console.log('CV text length:', text.length);
     console.log('CV text preview:', text.substring(0, 200));
 
-    const prompt = `Analysez ce CV français et extrayez les informations au format JSON. Soyez très intelligent et tolérant dans votre analyse.
+    const prompt = `Analysez ce CV français et extrayez les informations au format JSON avec scoring PMO. Soyez très intelligent et tolérant dans votre analyse.
 
 INSTRUCTIONS CRITIQUES:
 - Répondez UNIQUEMENT avec du JSON valide, sans texte supplémentaire
@@ -43,11 +43,21 @@ INSTRUCTIONS CRITIQUES:
 - Soyez créatif pour extraire le maximum d'informations utiles
 - Pour les entreprises, utilisez des propriétés SIMPLES sans imbrication complexe
 
+SCORING PMO INDUSTRIEL:
+- Évaluez la compatibilité pour un poste de consultant PMO industriel
+- Niveau Bac+5/Master OBLIGATOIRE (éliminatoire si < Bac+5)
+- Privilégiez les diplômes d'ingénieurs (+bonus points)
+- Analysez l'expérience PMO/projet management
+- Évaluez les compétences techniques et méthodologiques
+- Considérez les secteurs industriels (automobile, énergie, manufacturing, etc.)
+
 EXEMPLES DE CV TYPIQUES:
 - "Jean DUPONT" ou "jean dupont" ou "JEAN Dupont" → firstName: "Jean", lastName: "DUPONT"
 - "Chef de projet PMO" ou "chef projet" → lastPosition: "Chef de projet PMO"
 - "5 ans exp" ou "5années" → yearsOfExperience: 5
 - "Microsoft Project, Excel" → tools: ["Microsoft Project", "Excel"]
+- "Ingénieur ENSAM" ou "Master 2" → educationLevel: "Bac+5 - Master 2/Ingénieur"
+- "Diplôme d'ingénieur" → isEngineerDegree: true
 
 Format de réponse attendu:
 {
@@ -65,6 +75,7 @@ Format de réponse attendu:
   "diplomaTitle": "titre du diplôme principal ou null",
   "diplomaSchool": "école/université du diplôme ou null",
   "diplomaYear": "année d'obtention du diplôme ou null",
+  "isEngineerDegree": true/false selon si diplôme d'ingénieur détecté,
   "methodologies": ["liste des méthodologies projet mentionnées comme Agile, Scrum, Waterfall, PRINCE2, etc."],
   "tools": ["liste des outils/logiciels mentionnés comme MS Project, Jira, Confluence, Excel, etc."],
   "sectors": ["liste des secteurs d'activité identifiés comme Finance, IT, Santé, etc."],
@@ -104,6 +115,17 @@ Format de réponse attendu:
       "risk": "niveau de gestion des risques détecté (0-10) ou null",
       "governance": "niveau de gouvernance détecté (0-10) ou null"
     }
+  },
+  "pmoCompatibilityScore": {
+    "overallScore": nombre de 0 à 100 - score de compatibilité PMO industriel,
+    "educationScore": nombre de 0 à 100 - score éducation (0 si < Bac+5, bonus si ingénieur),
+    "experienceScore": nombre de 0 à 100 - score expérience PMO/projet,
+    "industrialScore": nombre de 0 à 100 - score secteurs industriels,
+    "technicalScore": nombre de 0 à 100 - score compétences techniques,
+    "isEducationEligible": true/false - true si Bac+5 minimum,
+    "strengthsDetected": ["liste des forces détectées"],
+    "weaknessesDetected": ["liste des faiblesses détectées"],
+    "recommendation": "recommandation textuelle détaillée en français"
   }
 }
 

@@ -266,6 +266,16 @@ const PersonalInfo = () => {
     // Validation based on anonymous mode
     const isAnonymous = sessionData.anonymousMode;
     
+    // CV is now mandatory
+    if (!formData.cvFileName) {
+      toast({
+        title: "CV obligatoire",
+        description: "Veuillez télécharger votre CV pour continuer. Il permet de pré-remplir automatiquement les étapes suivantes.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     if (isAnonymous) {
       // In anonymous mode: only email is required
       if (!formData.email) {
@@ -374,6 +384,125 @@ const PersonalInfo = () => {
                   checked={sessionData.anonymousMode || false}
                   onCheckedChange={(checked) => updateSessionData('anonymousMode', checked)}
                 />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* CV Upload Section - Now at the top */}
+          <Card className="card-elevated mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Upload className="h-5 w-5" />
+                CV (Obligatoire)
+              </CardTitle>
+              <p className="text-sm text-muted-foreground mt-2">
+                Téléchargez votre CV pour pré-remplir automatiquement plusieurs champs des étapes suivantes. 
+                L'analyse IA permet d'extraire vos informations et d'évaluer votre compatibilité avec nos postes PMO.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {!formData.cvFileName ? (
+                  <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center hover:border-primary/50 transition-colors">
+                    <div className="space-y-3">
+                      <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
+                      <div>
+                        <p className="text-sm font-medium">Glissez votre CV ici ou cliquez pour parcourir</p>
+                        <p className="text-xs text-muted-foreground">PDF, DOC ou DOCX - Maximum 5MB</p>
+                      </div>
+                      <div className="relative">
+                        <Input
+                          type="file"
+                          onChange={handleFileUpload}
+                          accept=".pdf,.doc,.docx"
+                          disabled={uploading}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                          required
+                        />
+                        <Button type="button" disabled={uploading} variant="outline">
+                          {uploading ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Analyse en cours...
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="h-4 w-4 mr-2" />
+                              Sélectionner un fichier
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-muted/50 rounded-lg p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                          <Upload className="h-4 w-4 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-medium">{formData.cvFileName}</p>
+                          <p className="text-xs text-muted-foreground">CV analysé avec succès</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {showDebugInfo && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setShowDebugInfo(!showDebugInfo)}
+                          >
+                            Voir les détails
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={clearCV}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Debug/Analysis Details */}
+                {showDebugInfo && (
+                  <div className="bg-muted/30 rounded-lg p-4 space-y-3">
+                    <h4 className="font-medium">Détails de l'analyse</h4>
+                    {analysisDetails && (
+                      <div className="space-y-2 text-sm">
+                        <p><strong>Champs détectés:</strong></p>
+                        <ul className="grid grid-cols-2 gap-1 text-xs ml-4">
+                          {Object.entries(analysisDetails).map(([key, value]) => {
+                            if (value && value !== '' && (!Array.isArray(value) || value.length > 0)) {
+                              return (
+                                <li key={key} className="text-muted-foreground">
+                                  • {key}: {Array.isArray(value) ? `${value.length} éléments` : 'Détecté'}
+                                </li>
+                              );
+                            }
+                            return null;
+                          })}
+                        </ul>
+                      </div>
+                    )}
+                    {extractedText && (
+                      <details className="space-y-2">
+                        <summary className="cursor-pointer text-sm font-medium">Texte extrait ({extractedText.length} caractères)</summary>
+                        <div className="max-h-40 overflow-y-auto bg-background rounded p-3 text-xs font-mono">
+                          {extractedText.substring(0, 1000)}
+                          {extractedText.length > 1000 && '...'}
+                        </div>
+                      </details>
+                    )}
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -516,70 +645,6 @@ const PersonalInfo = () => {
                   />
                 </div>
 
-                <div className="space-y-4">
-                  <Label>CV (optionnel)</Label>
-                  <div className="relative border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center">
-                    {uploading ? (
-                      <div className="flex items-center justify-center space-y-2">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                        <p className="text-sm text-muted-foreground mt-2">
-                          Analyse de votre CV en cours...
-                        </p>
-                      </div>
-                     ) : formData.cvFileName ? (
-                      <div className="text-sm space-y-3">
-                        <div>
-                          <p className="font-medium text-green-600 mb-1">✓ {formData.cvFileName}</p>
-                          <p className="text-muted-foreground">CV analysé et informations pré-remplies</p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Vérifiez les champs ci-dessus et corrigez si nécessaire
-                          </p>
-                        </div>
-                        <div className="flex gap-2 justify-center">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-                              if (input) input.click();
-                            }}
-                          >
-                            <RefreshCw className="h-4 w-4 mr-1" />
-                            Remplacer
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={clearCV}
-                          >
-                            <X className="h-4 w-4 mr-1" />
-                            Supprimer
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <Upload className="h-8 w-8 text-muted-foreground mx-auto" />
-                        <p className="text-sm text-muted-foreground">
-                          Glissez votre CV ici ou cliquez pour sélectionner
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          PDF, DOC, DOCX (max 5MB)
-                        </p>
-                      </div>
-                    )}
-                    <input
-                      type="file"
-                      onChange={handleFileUpload}
-                      accept=".pdf,.doc,.docx"
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      disabled={uploading || !!formData.cvFileName}
-                      style={{ display: formData.cvFileName ? 'none' : 'block' }}
-                    />
-                  </div>
-                </div>
 
                 <div className="flex justify-between">
                   <Button 

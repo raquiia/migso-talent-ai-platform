@@ -8,19 +8,46 @@ All colors MUST be HSL format for theme consistency
 
 @layer base {
   :root {
-    /* MIGSO Brand Colors */
-    --primary: 216 100% 50%;        /* MIGSO Blue */
-    --primary-light: 216 100% 60%;  /* Light Blue */
-    --primary-dark: 216 100% 40%;   /* Dark Blue */
+    /* MIGSO Brand Colors - Extended Palette */
+    --primary-50: 216 100% 97%;     /* Ultra Light Blue */
+    --primary-100: 216 100% 92%;    /* Very Light Blue */
+    --primary-200: 216 100% 85%;    /* Light Blue */
+    --primary-300: 216 100% 70%;    /* Medium Light Blue */
+    --primary-400: 216 100% 60%;    /* Light Blue */
+    --primary: 216 100% 50%;         /* MIGSO Blue */
+    --primary-600: 216 100% 45%;     /* Medium Blue */
+    --primary-700: 216 100% 40%;     /* Dark Blue */
+    --primary-800: 216 100% 35%;     /* Very Dark Blue */
+    --primary-900: 216 100% 25%;     /* Ultra Dark Blue */
+    --primary-light: 216 100% 60%;   /* Light Blue */
+    --primary-dark: 216 100% 40%;    /* Dark Blue */
     --primary-foreground: 0 0% 100%;
 
-    /* Corporate Grays */
-    --secondary: 225 15% 15%;       /* Corporate Dark Gray */
+    /* Corporate Grays - Extended Palette */
+    --secondary-50: 225 15% 97%;    /* Ultra Light Gray */
+    --secondary-100: 225 15% 92%;   /* Very Light Gray */
+    --secondary-200: 225 15% 85%;   /* Light Gray */
+    --secondary-300: 225 15% 70%;   /* Medium Light Gray */
+    --secondary-400: 225 15% 55%;   /* Medium Gray */
+    --secondary: 225 15% 15%;        /* Corporate Dark Gray */
+    --secondary-600: 225 15% 25%;   /* Lighter Gray */
+    --secondary-700: 225 15% 20%;   /* Dark Gray */
+    --secondary-800: 225 15% 12%;   /* Very Dark Gray */
+    --secondary-900: 225 15% 8%;    /* Ultra Dark Gray */
     --secondary-light: 225 15% 25%; /* Lighter Gray */
     --secondary-foreground: 0 0% 100%;
 
-    /* Accent Colors */
-    --accent: 45 100% 50%;          /* Orange Innovation */
+    /* Accent Colors - Extended Palette */
+    --accent-50: 45 100% 97%;       /* Ultra Light Orange */
+    --accent-100: 45 100% 92%;      /* Very Light Orange */
+    --accent-200: 45 100% 85%;      /* Light Orange */
+    --accent-300: 45 100% 70%;      /* Medium Light Orange */
+    --accent-400: 45 100% 60%;      /* Light Orange */
+    --accent: 45 100% 50%;           /* Orange Innovation */
+    --accent-600: 45 100% 45%;      /* Medium Orange */
+    --accent-700: 45 100% 40%;      /* Dark Orange */
+    --accent-800: 45 100% 35%;      /* Very Dark Orange */
+    --accent-900: 45 100% 25%;      /* Ultra Dark Orange */
     --accent-light: 45 100% 60%;    /* Light Orange */
     --accent-foreground: 0 0% 100%;
 
@@ -42,21 +69,32 @@ All colors MUST be HSL format for theme consistency
     --input: 220 13% 91%;
     --ring: 216 100% 50%;           /* Focus Ring - Primary Blue */
     
-    /* Status Colors */
+    /* Status Colors - Extended */
     --success: 142 76% 36%;         /* Green */
+    --success-light: 142 76% 50%;   /* Light Green */
     --success-foreground: 0 0% 100%;
     
+    --info: 201 96% 32%;            /* Info Blue */
+    --info-light: 201 96% 45%;      /* Light Info Blue */
+    --info-foreground: 0 0% 100%;
+    
     --warning: 45 100% 50%;         /* Orange */
+    --warning-light: 45 100% 60%;   /* Light Orange */
     --warning-foreground: 0 0% 100%;
     
     --destructive: 0 84% 60%;       /* Red */
+    --destructive-light: 0 84% 70%; /* Light Red */
     --destructive-foreground: 0 0% 100%;
     
     /* Advanced Design Tokens */
     --gradient-primary: linear-gradient(135deg, hsl(216 100% 50%), hsl(216 100% 60%));
+    --gradient-primary-subtle: linear-gradient(135deg, hsl(216 100% 97%), hsl(216 100% 92%));
     --gradient-secondary: linear-gradient(135deg, hsl(225 15% 15%), hsl(225 15% 25%));
     --gradient-accent: linear-gradient(135deg, hsl(45 100% 50%), hsl(45 100% 60%));
+    --gradient-accent-subtle: linear-gradient(135deg, hsl(45 100% 97%), hsl(45 100% 92%));
     --gradient-hero: linear-gradient(135deg, hsl(216 100% 50%) 0%, hsl(225 15% 15%) 100%);
+    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.05));
+    --gradient-shimmer: linear-gradient(90deg, transparent, hsl(0 0% 100% / 0.4), transparent);
     
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 hsl(225 15% 15% / 0.05);
@@ -131,25 +169,61 @@ All colors MUST be HSL format for theme consistency
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    font-variation-settings: 'opsz' 32;
   }
 }
 
 @layer components {
-  /* Hero Button Variants */
+  /* Typography Variants */
+  .font-display {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-feature-settings: 'kern', 'liga', 'calt', 'pnum';
+  }
+  
+  .font-mono {
+    font-family: 'Fira Code', 'Monaco', 'Menlo', monospace;
+    font-feature-settings: 'liga', 'calt', 'ss01', 'ss02';
+  }
+  
+  /* Enhanced Button Variants */
   .btn-hero {
-    @apply bg-primary text-primary-foreground hover:bg-primary-dark transition-all duration-300;
-    @apply shadow-primary hover:shadow-lg hover:scale-105;
+    @apply relative overflow-hidden bg-primary text-primary-foreground transition-all duration-500;
+    @apply shadow-primary hover:shadow-xl hover:scale-105;
+    @apply before:absolute before:inset-0 before:bg-gradient-shimmer before:translate-x-[-100%] before:transition-transform before:duration-700;
+    @apply hover:before:translate-x-[100%];
   }
   
   .btn-accent {
-    @apply bg-accent text-accent-foreground hover:bg-accent-light transition-all duration-300;
-    @apply shadow-accent hover:shadow-lg hover:scale-105;
+    @apply relative overflow-hidden bg-accent text-accent-foreground transition-all duration-500;
+    @apply shadow-accent hover:shadow-xl hover:scale-105;
+    @apply before:absolute before:inset-0 before:bg-gradient-shimmer before:translate-x-[-100%] before:transition-transform before:duration-700;
+    @apply hover:before:translate-x-[100%];
   }
   
   .btn-secondary {
-    @apply bg-secondary text-secondary-foreground hover:bg-secondary-light transition-all duration-300;
-    @apply shadow-md hover:shadow-lg;
+    @apply relative overflow-hidden bg-secondary text-secondary-foreground transition-all duration-500;
+    @apply shadow-md hover:shadow-lg hover:scale-105;
+    @apply before:absolute before:inset-0 before:bg-gradient-shimmer before:translate-x-[-100%] before:transition-transform before:duration-700;
+    @apply hover:before:translate-x-[100%];
+  }
+  
+  .btn-glass {
+    @apply relative overflow-hidden backdrop-blur-md border border-white/20 text-white transition-all duration-500;
+    background: var(--gradient-glass);
+    @apply hover:border-white/40 hover:scale-105;
+    @apply before:absolute before:inset-0 before:bg-gradient-shimmer before:translate-x-[-100%] before:transition-transform before:duration-700;
+    @apply hover:before:translate-x-[100%];
+  }
+  
+  .btn-glow {
+    @apply relative overflow-hidden bg-primary text-primary-foreground transition-all duration-500;
+    @apply shadow-primary hover:shadow-2xl hover:scale-105;
+    @apply hover:shadow-[0_0_40px_hsl(var(--primary)/0.5)];
+    @apply before:absolute before:inset-0 before:bg-gradient-shimmer before:translate-x-[-100%] before:transition-transform before:duration-700;
+    @apply hover:before:translate-x-[100%];
   }
   
   /* Gradient Backgrounds */
@@ -165,15 +239,31 @@ All colors MUST be HSL format for theme consistency
     background: var(--gradient-accent);
   }
   
-  /* Card Components */
+  /* Enhanced Card Components */
   .card-elevated {
     @apply bg-card border border-border rounded-[var(--radius)] shadow-lg;
-    @apply transition-all duration-300 hover:shadow-xl hover:scale-[1.02];
+    @apply transition-all duration-500 hover:shadow-xl hover:scale-[1.02];
+    @apply hover:shadow-[0_20px_40px_hsl(var(--primary)/0.1)];
   }
   
   .card-feature {
     @apply bg-card border border-border rounded-[var(--radius)] p-6;
-    @apply transition-all duration-300 hover:border-primary hover:shadow-primary;
+    @apply transition-all duration-500 hover:border-primary hover:shadow-primary;
+    @apply hover:bg-gradient-primary-subtle;
+  }
+  
+  .card-glass {
+    @apply relative border border-white/20 rounded-[var(--radius)] p-6;
+    @apply transition-all duration-500 hover:border-white/40;
+    background: var(--gradient-glass);
+    backdrop-filter: blur(20px);
+  }
+  
+  .card-interactive {
+    @apply relative overflow-hidden bg-card border border-border rounded-[var(--radius)] p-6;
+    @apply transition-all duration-500 hover:border-primary hover:shadow-primary hover:scale-[1.02];
+    @apply before:absolute before:inset-0 before:bg-gradient-primary-subtle before:opacity-0 before:transition-opacity before:duration-500;
+    @apply hover:before:opacity-100;
   }
   
   /* Text Variants */
@@ -272,16 +362,77 @@ All colors MUST be HSL format for theme consistency
     }
   }
   
-  /* Animations */
+  /* Enhanced Animations */
   .animate-fade-in {
-    @apply animate-in fade-in duration-500;
+    @apply animate-in fade-in duration-700;
   }
   
   .animate-slide-up {
-    @apply animate-in slide-in-from-bottom-4 duration-500;
+    @apply animate-in slide-in-from-bottom-4 duration-700;
   }
   
   .animate-scale-in {
-    @apply animate-in zoom-in-95 duration-300;
+    @apply animate-in zoom-in-95 duration-500;
+  }
+  
+  .animate-float {
+    @apply animate-float;
+  }
+  
+  .animate-pulse-soft {
+    animation: pulse-soft 2s ease-in-out infinite;
+  }
+  
+  .animate-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .animate-shimmer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: var(--gradient-shimmer);
+    animation: shimmer 2s infinite;
+  }
+  
+  @keyframes pulse-soft {
+    0%, 100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.8;
+      transform: scale(1.02);
+    }
+  }
+  
+  @keyframes shimmer {
+    0% {
+      left: -100%;
+    }
+    100% {
+      left: 100%;
+    }
+  }
+  
+  /* Micro-interactions */
+  .hover-lift {
+    @apply transition-all duration-300 hover:translate-y-[-2px] hover:shadow-lg;
+  }
+  
+  .hover-glow {
+    @apply transition-all duration-300;
+  }
+  
+  .hover-glow:hover {
+    box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
+  }
+  
+  .focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 focus:ring-offset-background;
   }
 }

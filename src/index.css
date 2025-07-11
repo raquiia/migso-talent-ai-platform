@@ -455,7 +455,7 @@ All colors MUST be HSL format for theme consistency
   }
   
   .animate-float {
-    @apply animate-float;
+    animation: float 3s ease-in-out infinite;
   }
   
   .animate-pulse-soft {

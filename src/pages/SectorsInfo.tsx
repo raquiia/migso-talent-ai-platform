@@ -371,20 +371,25 @@ const SectorsInfo = () => {
   const excludedSectorObjects = excludedSectors.map(id => getSectorById(id)).filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-gradient-hero p-4">
-      <div className="container mx-auto max-w-6xl">
+    <div className="min-h-screen bg-background p-4">
+      <div className="max-w-4xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="space-y-8"
+          transition={{ duration: 0.5 }}
         >
-          {/* Progress Bar */}
-          <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-white text-sm">Étape 3 sur 6</span>
-              <span className="text-white text-sm">50%</span>
+          <div className="mb-8">
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h1 className="text-3xl font-bold text-gradient-primary mb-2">
+                  Secteurs d'activité
+                </h1>
+                <p className="text-muted-foreground">
+                  Étape 3/6 - Sélectionnez vos secteurs de prédilection
+                </p>
+              </div>
             </div>
-            <Progress value={50} className="h-2" />
+            <Progress value={50} className="h-2 mb-4" />
           </div>
 
           {/* Main Content */}

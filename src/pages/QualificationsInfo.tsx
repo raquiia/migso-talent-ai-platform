@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -401,15 +402,17 @@ const QualificationsInfo = () => {
           transition={{ duration: 0.5 }}
         >
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gradient-primary mb-2">
-              Qualifications et Expérience
-            </h1>
-            <p className="text-muted-foreground">
-              Étape 2/6 - Renseignez votre formation et votre expérience professionnelle
-            </p>
-            <div className="mt-4 w-full bg-muted rounded-full h-2">
-              <div className="bg-primary h-2 rounded-full w-2/6 transition-all duration-300"></div>
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h1 className="text-3xl font-bold text-gradient-primary mb-2">
+                  Qualifications & Expérience
+                </h1>
+                <p className="text-muted-foreground">
+                  Étape 2/6 - Partagez votre parcours académique et professionnel
+                </p>
+              </div>
             </div>
+            <Progress value={33} className="h-2 mb-4" />
           </div>
 
           <div className="space-y-8">

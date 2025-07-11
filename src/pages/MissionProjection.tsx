@@ -346,6 +346,7 @@ const MissionProjection = () => {
                     type="date"
                     value={formData.availability}
                     onChange={(e) => setFormData(prev => ({ ...prev, availability: e.target.value }))}
+                    min={new Date().toISOString().split('T')[0]}
                     required
                   />
                 </div>

@@ -293,10 +293,6 @@ export const useAdminData = () => {
     fetchCandidates();
   };
 
-  const getPmoAssessments = () => {
-    return candidates.map(c => c.pmo_assessments).filter(Boolean);
-  };
-
   return {
     candidates,
     loading,
@@ -305,7 +301,6 @@ export const useAdminData = () => {
     fetchDeletedCandidates,
     fetchAuditLogs,
     fetchUserPermissions,
-    restoreCandidate,
-    pmoAssessments: getPmoAssessments()
+    restoreCandidate
   };
 };

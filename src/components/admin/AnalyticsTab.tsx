@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))', 'hsl(var(--destructive))', 'hsl(var(--warning))'];
 
 const AnalyticsTab = () => {
-  const { candidates, pmoAssessments } = useAdminData();
+  const { candidates } = useAdminData();
   const [analytics, setAnalytics] = useState({
     totalCandidates: 0,
     monthlySignups: [],
@@ -33,7 +33,31 @@ const AnalyticsTab = () => {
   });
 
   useEffect(() => {
-    if (candidates.length === 0) return;
+    if (!candidates || candidates.length === 0) {
+      setAnalytics({
+        totalCandidates: 0,
+        monthlySignups: [],
+        statusDistribution: [],
+        locationDistribution: [],
+        gdprAcceptanceRate: 0,
+        rejectionReasons: [],
+        acceptanceRate: 0,
+        qualityMetrics: {
+          avgTechnicalScore: 0,
+          avgPmoScore: 0,
+          scoreDistribution: [],
+          educationPerformance: []
+        },
+        candidateFunnel: [],
+        avgCompletionTime: 0,
+        dropoffPoints: [],
+        geographicalInsights: {
+          acceptanceByLocation: [],
+          salaryGaps: []
+        }
+      });
+      return;
+    }
 
     // Calcul des statistiques de base
     const totalCandidates = candidates.length;
@@ -238,7 +262,7 @@ const AnalyticsTab = () => {
         salaryGaps: [] // À implémenter avec les données salariales
       }
     });
-  }, [candidates, pmoAssessments]);
+  }, [candidates]);
 
   return (
     <div className="space-y-6">

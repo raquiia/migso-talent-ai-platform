@@ -500,6 +500,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      insert_audit_log: {
+        Args: {
+          p_action: string
+          p_target_type: string
+          p_target_id?: string
+          p_details?: string
+          p_ip_address?: string
+        }
+        Returns: string
+      }
       is_admin: {
         Args: { user_id: string }
         Returns: boolean

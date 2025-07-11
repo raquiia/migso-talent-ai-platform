@@ -49,6 +49,7 @@ import {
 import { CandidateData } from "@/hooks/useAdminData";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { auditActions } from "@/lib/audit";
 
 interface CandidatesTableProps {
   candidates: CandidateData[];
@@ -224,6 +225,9 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
       }
 
       console.log('Candidate successfully marked as deleted in database');
+
+      // Log audit
+      auditActions.candidateDeleted(candidateId, candidateName);
 
       toast({
         title: "Candidat supprimé",

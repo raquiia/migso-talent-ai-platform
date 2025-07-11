@@ -14,6 +14,7 @@ import { RotateCcw, Trash2 } from "lucide-react";
 import { useAdminData } from "@/hooks/useAdminData";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { auditActions } from "@/lib/audit";
 
 interface DeletedCandidatesTabProps {
   onCountChange: (count: number) => void;
@@ -33,8 +34,11 @@ const DeletedCandidatesTab = ({ onCountChange }: DeletedCandidatesTabProps) => {
   };
 
   const handleRestore = async (candidateId: string) => {
+    const candidate = deletedCandidates.find(c => c.id === candidateId);
     const success = await restoreCandidate(candidateId);
     if (success) {
+      // Log audit
+      auditActions.candidateRestored(candidateId, candidate?.full_name || candidate?.email);
       await loadDeletedCandidates(); // Refresh the list
     }
   };

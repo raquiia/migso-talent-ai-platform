@@ -1,8 +1,10 @@
 import { useParams, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 import { useCandidateData } from "@/hooks/useCandidateData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import { auditActions } from "@/lib/audit";
 import CandidateHeader from "@/components/application-summary/CandidateHeader";
 import AIAnalysisSection from "@/components/application-summary/AIAnalysisSection";
 import ScoreComparisonCard from "@/components/application-summary/ScoreComparisonCard";
@@ -22,6 +24,14 @@ const ApplicationSummary = () => {
   const { candidateId } = useParams<{ candidateId: string }>();
   const navigate = useNavigate();
   const { data, loading, error, refreshData } = useCandidateData(candidateId);
+
+  // Log candidate view for audit
+  useEffect(() => {
+    if (data && candidateId) {
+      const candidateName = data.profile?.full_name || data.profile?.first_name || data.profile?.email;
+      auditActions.candidateViewed(candidateId, candidateName);
+    }
+  }, [data, candidateId]);
 
   if (loading) {
     return (

@@ -1,8 +1,14 @@
+import { useEffect } from "react";
 import AdminTabs from "@/components/admin/AdminTabs";
+import { auditActions } from "@/lib/audit";
 
 // TEMPORAIRE: Accès admin sans authentification
 // À restaurer lors de l'implémentation du SSO Azure
 const AdminDashboard = () => {
+  // Log admin access
+  useEffect(() => {
+    auditActions.adminLogin();
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/5 to-secondary/5">

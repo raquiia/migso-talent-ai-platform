@@ -86,8 +86,8 @@ const GeographicalSelection = ({
   useEffect(() => {
     const country = countries.find(c => c.code === secondaryCountry);
     setAvailableSecondaryCities(country ? country.cities : []);
-    if (secondaryCountry && !country?.cities.includes(secondaryCity)) {
-      onSecondaryChange(secondaryCountry, '');
+    if (secondaryCountry && !country?.cities.includes(secondaryCity) && secondaryCity !== 'none-secondary-city') {
+      onSecondaryChange(secondaryCountry, 'none-secondary-city');
     }
   }, [secondaryCountry]);
 
@@ -154,7 +154,7 @@ const GeographicalSelection = ({
                 <SelectValue placeholder="Sélectionnez un pays" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="" className="text-muted-foreground italic">
+                <SelectItem value="none-secondary" className="text-muted-foreground italic">
                   Aucun
                 </SelectItem>
                 {countries.map((country) => (
@@ -179,7 +179,7 @@ const GeographicalSelection = ({
               <SelectContent>
                 {secondaryCountry && (
                   <>
-                    <SelectItem value="" className="text-muted-foreground italic">
+                    <SelectItem value="none-secondary-city" className="text-muted-foreground italic">
                       Aucune
                     </SelectItem>
                     {availableSecondaryCities.map((city) => (

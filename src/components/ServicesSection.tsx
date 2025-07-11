@@ -58,93 +58,73 @@ export const ServicesSection = () => {
   ];
 
   return (
-    <section className="py-20 bg-muted/30">
+    <section className="py-8 bg-muted/30">
       <div className="container mx-auto px-4">
         
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16 animate-fade-in">
-          <Badge variant="outline" className="mb-4 px-4 py-2">
-            <Zap className="w-4 h-4 mr-2 text-primary" />
-            Nos Services
+        {/* Section Header - Ultra Compact */}
+        <div className="text-center max-w-2xl mx-auto mb-8 animate-fade-in">
+          <Badge variant="outline" className="mb-3 px-3 py-1 text-xs">
+            <Zap className="w-3 h-3 mr-1 text-primary" />
+            Services
           </Badge>
           
-          <h2 className="text-4xl font-bold mb-6">
-            Une plateforme{" "}
-            <span className="text-gradient-primary">intelligente</span>{" "}
-            pour votre carrière PMO
+          <h2 className="text-2xl font-bold mb-3">
+            Plateforme <span className="text-gradient-primary">IA</span> pour PMO
           </h2>
           
-          <p className="text-xl text-muted-foreground leading-relaxed">
-            MIGSO révolutionne le recrutement avec des technologies IA de pointe,
-            offrant une expérience candidat exceptionnelle et des résultats mesurables.
+          <p className="text-sm text-muted-foreground">
+            Révolutionnez votre carrière avec l'IA de pointe
           </p>
         </div>
 
-        {/* Services Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Services Grid - 2 Columns Ultra Compact */}
+        <div className="grid md:grid-cols-2 gap-3 max-w-4xl mx-auto">
           {services.map((service, index) => {
             const IconComponent = service.icon;
             
             return (
-              <Card 
+              <div 
                 key={index} 
-                className="card-feature group cursor-pointer animate-slide-up hover:scale-105 transition-all duration-300"
-                style={{ animationDelay: `${index * 100}ms` }}
+                className="flex items-center p-3 bg-card rounded-lg border hover:border-primary/50 transition-all duration-200 group cursor-pointer"
+                style={{ animationDelay: `${index * 50}ms` }}
               >
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="p-2 bg-primary/10 rounded-lg group-hover:bg-primary/20 transition-colors">
-                      <IconComponent className="w-5 h-5 text-primary" />
-                    </div>
-                    <Badge variant="secondary" className="text-xs font-semibold">
+                <div className="flex-shrink-0 mr-3">
+                  <div className="p-1.5 bg-primary/10 rounded-md group-hover:bg-primary/20 transition-colors">
+                    <IconComponent className="w-4 h-4 text-primary" />
+                  </div>
+                </div>
+                
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <h3 className="text-sm font-semibold truncate group-hover:text-primary transition-colors">
+                      {service.title}
+                    </h3>
+                    <Badge variant="secondary" className="text-xs px-1.5 py-0.5 flex-shrink-0 ml-2">
                       {service.highlight}
                     </Badge>
                   </div>
                   
-                  <CardTitle className="text-lg group-hover:text-primary transition-colors leading-tight">
-                    {service.title}
-                  </CardTitle>
-                </CardHeader>
-                
-                <CardContent className="pt-0">
-                  <p className="text-muted-foreground text-sm mb-3 leading-relaxed">
+                  <p className="text-xs text-muted-foreground line-clamp-1">
                     {service.description}
                   </p>
-                  
-                  <div className="flex flex-wrap gap-1 mb-3">
-                    {service.features.map((feature, featureIndex) => (
-                      <Badge key={featureIndex} variant="outline" className="text-xs py-0.5 px-2">
-                        {feature}
-                      </Badge>
-                    ))}
-                  </div>
-                  
-                  <div className="flex items-center text-primary text-xs font-medium group-hover:gap-1 transition-all">
-                    Découvrir
-                    <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             );
           })}
         </div>
 
-        {/* Bottom CTA */}
-        <div className="text-center mt-16 animate-fade-in">
-          <div className="bg-gradient-primary p-8 rounded-2xl text-white max-w-2xl mx-auto">
-            <h3 className="text-2xl font-bold mb-4">
-              Prêt à transformer votre carrière PMO ?
+        {/* Bottom CTA - Compact */}
+        <div className="text-center mt-8 animate-fade-in">
+          <div className="bg-gradient-primary p-4 rounded-xl text-white max-w-xl mx-auto">
+            <h3 className="text-lg font-bold mb-2">
+              Transformez votre carrière PMO
             </h3>
-            <p className="text-white/80 mb-6">
-              Rejoignez des centaines de Project Managers qui ont fait confiance à MIGSO
-              pour accélérer leur évolution professionnelle.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Badge variant="outline" className="border-white/30 text-white bg-white/10">
-                Gratuit et sans engagement
+            <div className="flex flex-wrap gap-2 justify-center text-xs">
+              <Badge variant="outline" className="border-white/30 text-white bg-white/10 px-2 py-1">
+                Gratuit
               </Badge>
-              <Badge variant="outline" className="border-white/30 text-white bg-white/10">
-                Résultats en 15 minutes
+              <Badge variant="outline" className="border-white/30 text-white bg-white/10 px-2 py-1">
+                15 min
               </Badge>
             </div>
           </div>

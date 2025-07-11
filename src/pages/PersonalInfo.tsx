@@ -417,16 +417,21 @@ const PersonalInfo = () => {
                         <p className="text-sm font-medium">Glissez votre CV ici ou cliquez pour parcourir</p>
                         <p className="text-xs text-muted-foreground">PDF, DOC ou DOCX - Maximum 5MB</p>
                       </div>
-                      <div className="relative">
+                      <label className="cursor-pointer inline-block">
                         <Input
                           type="file"
                           onChange={handleFileUpload}
                           accept=".pdf,.doc,.docx"
                           disabled={uploading}
-                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                          className="sr-only"
                           required
                         />
-                        <Button type="button" disabled={uploading} variant="outline">
+                        <Button 
+                          type="button" 
+                          disabled={uploading} 
+                          variant="outline"
+                          className="pointer-events-none"
+                        >
                           {uploading ? (
                             <>
                               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -439,7 +444,7 @@ const PersonalInfo = () => {
                             </>
                           )}
                         </Button>
-                      </div>
+                      </label>
                     </div>
                   </div>
                 ) : (

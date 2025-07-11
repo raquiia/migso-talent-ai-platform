@@ -151,12 +151,20 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
   const calculateAutoEvalScore = (assessments: any) => {
     if (!assessments) return null;
     
+    const cvAnalysis = assessments.cv_analysis as any;
+    
+    // Prioritize CV analysis skills over manual assessment (same logic as PMOSkillsSection)
+    const getCombinedSkillValue = (manualValue: number | null, cvValue: number | null) => {
+      if (cvValue !== null && cvValue !== undefined) return cvValue;
+      return manualValue || 0;
+    };
+
     const skills = [
-      assessments.skills_planning,
-      assessments.skills_risk_management,
-      assessments.skills_stakeholder_management,
-      assessments.skills_budget_management,
-      assessments.skills_governance
+      getCombinedSkillValue(assessments.skills_planning, cvAnalysis?.pmoSkills?.skillsAssessment?.planning),
+      getCombinedSkillValue(assessments.skills_risk_management, cvAnalysis?.pmoSkills?.skillsAssessment?.risk),
+      getCombinedSkillValue(assessments.skills_stakeholder_management, cvAnalysis?.pmoSkills?.skillsAssessment?.stakeholders),
+      getCombinedSkillValue(assessments.skills_budget_management, cvAnalysis?.pmoSkills?.skillsAssessment?.budget),
+      getCombinedSkillValue(assessments.skills_governance, cvAnalysis?.pmoSkills?.skillsAssessment?.governance)
     ];
     
     // Filtrer les compétences qui ont été notées (> 0)

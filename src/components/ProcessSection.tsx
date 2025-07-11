@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   User, 
   GraduationCap, 
@@ -10,10 +12,14 @@ import {
   Trophy,
   ArrowRight,
   Clock,
-  CheckCircle
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 
 export const ProcessSection = () => {
+  const [activeStep, setActiveStep] = useState("step-1");
+  
   const steps = [
     {
       number: 1,
@@ -71,12 +77,21 @@ export const ProcessSection = () => {
     }
   ];
 
+  const currentStepIndex = parseInt(activeStep.split('-')[1]) - 1;
+  
+  const navigateStep = (direction: 'prev' | 'next') => {
+    const newIndex = direction === 'prev' ? currentStepIndex - 1 : currentStepIndex + 1;
+    if (newIndex >= 0 && newIndex < steps.length) {
+      setActiveStep(`step-${newIndex + 1}`);
+    }
+  };
+
   return (
     <section className="py-20 bg-background">
       <div className="container mx-auto px-4">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16 animate-fade-in">
+        <div className="text-center max-w-3xl mx-auto mb-12 animate-fade-in">
           <Badge variant="outline" className="mb-4 px-4 py-2">
             <Clock className="w-4 h-4 mr-2 text-primary" />
             Processus d'Évaluation
@@ -93,105 +108,176 @@ export const ProcessSection = () => {
           </p>
         </div>
 
-        {/* Process Timeline */}
-        <div className="relative">
-          {/* Timeline Line */}
-          <div className="hidden lg:block absolute left-1/2 transform -translate-x-1/2 h-full w-0.5 bg-border" />
+        {/* Progress Overview */}
+        <div className="flex justify-center mb-8">
+          <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
+            {steps.map((step, index) => (
+              <div
+                key={index}
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 cursor-pointer ${
+                  index === currentStepIndex
+                    ? step.color === 'primary' 
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-accent text-accent-foreground'
+                    : index < currentStepIndex
+                    ? 'bg-success text-success-foreground'
+                    : 'bg-muted text-muted-foreground'
+                }`}
+                onClick={() => setActiveStep(`step-${index + 1}`)}
+              >
+                {index < currentStepIndex ? <CheckCircle className="w-4 h-4" /> : step.number}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Interactive Steps */}
+        <Tabs value={activeStep} onValueChange={setActiveStep} className="w-full">
           
-          <div className="space-y-12 lg:space-y-24">
-            {steps.map((step, index) => {
-              const IconComponent = step.icon;
-              const isEven = index % 2 === 0;
-              
-              return (
-                <div 
-                  key={index} 
-                  className={`relative flex items-center ${
-                    isEven ? 'lg:flex-row' : 'lg:flex-row-reverse'
-                  } animate-slide-up`}
-                  style={{ animationDelay: `${index * 200}ms` }}
-                >
-                  
-                  {/* Step Content */}
-                  <div className={`w-full lg:w-5/12 ${isEven ? 'lg:pr-12' : 'lg:pl-12'}`}>
-                    <Card className="card-feature">
-                      <CardContent className="p-6">
-                        <div className="space-y-4">
-                          
-                          {/* Header */}
+          {/* Step Navigation */}
+          <div className="flex justify-center mb-8">
+            <TabsList className="grid grid-cols-6 w-full max-w-4xl h-auto bg-muted/50">
+              {steps.map((step, index) => {
+                const IconComponent = step.icon;
+                return (
+                  <TabsTrigger
+                    key={index}
+                    value={`step-${step.number}`}
+                    className="flex flex-col gap-2 p-4 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                  >
+                    <div className={`p-2 rounded-lg ${
+                      step.color === 'primary' ? 'bg-primary/10' : 'bg-accent/10'
+                    }`}>
+                      <IconComponent className={`w-4 h-4 ${
+                        step.color === 'primary' ? 'text-primary' : 'text-accent'
+                      }`} />
+                    </div>
+                    <div className="text-center">
+                      <div className="text-xs font-medium">{step.title}</div>
+                      <div className="text-xs text-muted-foreground flex items-center gap-1 justify-center mt-1">
+                        <Clock className="w-3 h-3" />
+                        {step.duration}
+                      </div>
+                    </div>
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </div>
+
+          {/* Step Content */}
+          {steps.map((step, index) => {
+            const IconComponent = step.icon;
+            return (
+              <TabsContent
+                key={index}
+                value={`step-${step.number}`}
+                className="mt-8 animate-fade-in"
+              >
+                <div className="max-w-4xl mx-auto">
+                  <Card className="card-feature">
+                    <CardContent className="p-8">
+                      <div className="grid md:grid-cols-2 gap-8 items-center">
+                        
+                        {/* Content */}
+                        <div className="space-y-6">
                           <div className="flex items-center gap-4">
-                            <div className={`p-3 rounded-lg ${
+                            <div className={`p-4 rounded-xl ${
                               step.color === 'primary' ? 'bg-primary/10' : 'bg-accent/10'
                             }`}>
-                              <IconComponent className={`w-6 h-6 ${
+                              <IconComponent className={`w-8 h-8 ${
                                 step.color === 'primary' ? 'text-primary' : 'text-accent'
                               }`} />
                             </div>
                             <div>
-                              <div className="flex items-center gap-2 mb-1">
-                                <Badge 
-                                  variant={step.color === 'primary' ? 'default' : 'secondary'}
-                                  className="text-xs"
-                                >
-                                  Étape {step.number}
-                                </Badge>
-                                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                  <Clock className="w-3 h-3" />
-                                  {step.duration}
-                                </span>
-                              </div>
-                              <h3 className="text-xl font-bold">{step.title}</h3>
+                              <Badge 
+                                variant={step.color === 'primary' ? 'default' : 'secondary'}
+                                className="mb-2"
+                              >
+                                Étape {step.number} / 6
+                              </Badge>
+                              <h3 className="text-2xl font-bold">{step.title}</h3>
                             </div>
                           </div>
                           
-                          {/* Description */}
-                          <p className="text-muted-foreground leading-relaxed">
+                          <p className="text-lg text-muted-foreground leading-relaxed">
                             {step.description}
                           </p>
                           
-                          {/* Features */}
-                          <div className="space-y-2">
-                            {step.features.map((feature, featureIndex) => (
-                              <div key={featureIndex} className="flex items-center gap-2 text-sm">
-                                <CheckCircle className="w-4 h-4 text-success flex-shrink-0" />
-                                <span className="text-muted-foreground">{feature}</span>
-                              </div>
-                            ))}
+                          <div className="space-y-3">
+                            <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
+                              Fonctionnalités incluses
+                            </h4>
+                            <div className="grid gap-3">
+                              {step.features.map((feature, featureIndex) => (
+                                <div key={featureIndex} className="flex items-center gap-3">
+                                  <CheckCircle className="w-5 h-5 text-success flex-shrink-0" />
+                                  <span className="text-muted-foreground">{feature}</span>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                          
                         </div>
-                      </CardContent>
-                    </Card>
-                  </div>
-                  
-                  {/* Timeline Dot */}
-                  <div className="hidden lg:flex absolute left-1/2 transform -translate-x-1/2 items-center justify-center">
-                    <div className={`progress-step ${
-                      step.color === 'primary' ? 'border-primary bg-primary text-primary-foreground' : 
-                      'border-accent bg-accent text-accent-foreground'
-                    }`}>
-                      <span className="text-sm font-bold">{step.number}</span>
-                    </div>
-                  </div>
-                  
-                  {/* Mobile Step Number */}
-                  <div className="lg:hidden absolute -left-2 top-6">
-                    <div className={`progress-step ${
-                      step.color === 'primary' ? 'border-primary bg-primary text-primary-foreground' : 
-                      'border-accent bg-accent text-accent-foreground'
-                    }`}>
-                      <span className="text-sm font-bold">{step.number}</span>
-                    </div>
-                  </div>
-                  
-                  {/* Empty space for desktop layout */}
-                  <div className="hidden lg:block w-5/12" />
-                  
+
+                        {/* Visual Element */}
+                        <div className="hidden md:flex items-center justify-center">
+                          <div className={`relative w-32 h-32 rounded-full ${
+                            step.color === 'primary' ? 'bg-primary/5' : 'bg-accent/5'
+                          } flex items-center justify-center`}>
+                            <div className={`w-24 h-24 rounded-full ${
+                              step.color === 'primary' ? 'bg-primary/10' : 'bg-accent/10'
+                            } flex items-center justify-center animate-pulse-soft`}>
+                              <IconComponent className={`w-12 h-12 ${
+                                step.color === 'primary' ? 'text-primary' : 'text-accent'
+                              }`} />
+                            </div>
+                            <div className={`absolute -top-2 -right-2 w-8 h-8 rounded-full ${
+                              step.color === 'primary' ? 'bg-primary' : 'bg-accent'
+                            } flex items-center justify-center text-white text-sm font-bold`}>
+                              {step.number}
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
-              );
-            })}
+              </TabsContent>
+            );
+          })}
+
+          {/* Navigation Buttons */}
+          <div className="flex justify-between items-center mt-8 max-w-4xl mx-auto">
+            <Button
+              variant="outline"
+              onClick={() => navigateStep('prev')}
+              disabled={currentStepIndex === 0}
+              className="flex items-center gap-2"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Étape précédente
+            </Button>
+            
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span>Durée estimée:</span>
+              <Badge variant="outline" className="px-3 py-1">
+                <Clock className="w-3 h-3 mr-1" />
+                15-20 minutes
+              </Badge>
+            </div>
+            
+            <Button
+              variant="outline"
+              onClick={() => navigateStep('next')}
+              disabled={currentStepIndex === steps.length - 1}
+              className="flex items-center gap-2"
+            >
+              Étape suivante
+              <ChevronRight className="w-4 h-4" />
+            </Button>
           </div>
-        </div>
+        </Tabs>
 
         {/* Bottom CTA */}
         <div className="text-center mt-16 animate-fade-in">

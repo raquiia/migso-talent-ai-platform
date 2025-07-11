@@ -22,6 +22,11 @@ const ChallengesCard = ({ candidate }: ChallengesCardProps) => {
     }
   }
 
+  // Don't render the component if there are no challenges
+  if (challenges.length === 0) {
+    return null;
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -31,35 +36,28 @@ const ChallengesCard = ({ candidate }: ChallengesCardProps) => {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {challenges.length > 0 ? (
-          <div className="space-y-4">
-            {challenges.map((challenge, index) => (
-              <div key={index} className="bg-muted/30 p-4 rounded-lg space-y-2">
-                <h4 className="text-sm font-medium">
-                  {challenge.title}
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  {challenge.description}
-                </p>
-                {challenge.result && (
-                  <div className="pt-2 border-t border-muted">
-                    <label className="text-xs font-medium text-muted-foreground">
-                      Résultat
-                    </label>
-                    <p className="text-sm text-primary">
-                      {challenge.result}
-                    </p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-6 text-muted-foreground">
-            <Target className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">Aucun défi renseigné</p>
-          </div>
-        )}
+        <div className="space-y-4">
+          {challenges.map((challenge, index) => (
+            <div key={index} className="bg-muted/30 p-4 rounded-lg space-y-2">
+              <h4 className="text-sm font-medium">
+                {challenge.title}
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {challenge.description}
+              </p>
+              {challenge.result && (
+                <div className="pt-2 border-t border-muted">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Résultat
+                  </label>
+                  <p className="text-sm text-primary">
+                    {challenge.result}
+                  </p>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       </CardContent>
     </Card>
   );

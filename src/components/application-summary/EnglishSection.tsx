@@ -33,7 +33,12 @@ const EnglishSection = ({ candidate }: EnglishSectionProps) => {
     );
   };
 
-  const hasEnglishInfo = profile?.english_level || profile?.english_certification || profile?.english_details;
+  const hasEnglishInfo = profile?.english_level || profile?.english_details;
+
+  // Don't render if no meaningful English information
+  if (!hasEnglishInfo) {
+    return null;
+  }
 
   return (
     <Card>
@@ -44,49 +49,27 @@ const EnglishSection = ({ candidate }: EnglishSectionProps) => {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {hasEnglishInfo ? (
-          <>
-            {/* English Level */}
-            {profile?.english_level && (
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">
-                  Niveau d'anglais
-                </label>
-                <div className="mt-1">
-                  {getLevelBadge(profile.english_level)}
-                </div>
-              </div>
-            )}
+        {/* English Level */}
+        {profile?.english_level && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground">
+              Niveau d'anglais
+            </label>
+            <div className="mt-1">
+              {getLevelBadge(profile.english_level)}
+            </div>
+          </div>
+        )}
 
-            {/* Certification */}
-            {profile?.english_certification && (
-              <div>
-                <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                  <Award className="h-4 w-4" />
-                  Certification
-                </label>
-                <p className="text-sm mt-1">
-                  {profile.english_certification}
-                </p>
-              </div>
-            )}
-
-            {/* Details */}
-            {profile?.english_details && (
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">
-                  Détails
-                </label>
-                <p className="text-sm mt-1 whitespace-pre-wrap">
-                  {profile.english_details}
-                </p>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="text-center py-6 text-muted-foreground">
-            <Languages className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">Aucune information sur l'anglais renseignée</p>
+        {/* Details */}
+        {profile?.english_details && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground">
+              Détails
+            </label>
+            <p className="text-sm mt-1 whitespace-pre-wrap">
+              {profile.english_details}
+            </p>
           </div>
         )}
       </CardContent>

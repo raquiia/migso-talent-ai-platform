@@ -9,6 +9,16 @@ interface MotivationSectionProps {
 const MotivationSection = ({ candidate }: MotivationSectionProps) => {
   const { profile, mission_preferences } = candidate;
 
+  // Check if we have any meaningful data to display
+  const hasMotivation = profile?.motivation_migso && profile.motivation_migso.trim() !== '';
+  const hasKeyCriteria = profile?.key_criteria && profile.key_criteria.trim() !== '';
+  const hasCareerEvolution = mission_preferences?.career_evolution && mission_preferences.career_evolution.length > 0;
+
+  // Only render if we have at least one meaningful piece of information
+  if (!hasMotivation && !hasKeyCriteria && !hasCareerEvolution) {
+    return null;
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -18,28 +28,32 @@ const MotivationSection = ({ candidate }: MotivationSectionProps) => {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Motivation MIGSO */}
-        <div>
-          <label className="text-sm font-medium text-muted-foreground">
-            Motivation pour MIGSO
-          </label>
-          <p className="text-sm mt-1 whitespace-pre-wrap">
-            {profile?.motivation_migso || "Non renseignée"}
-          </p>
-        </div>
+        {/* Motivation MIGSO - only show if not empty */}
+        {hasMotivation && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground">
+              Motivation pour MIGSO
+            </label>
+            <p className="text-sm mt-1 whitespace-pre-wrap">
+              {profile.motivation_migso}
+            </p>
+          </div>
+        )}
 
-        {/* Key Criteria */}
-        <div>
-          <label className="text-sm font-medium text-muted-foreground">
-            Critères déterminants
-          </label>
-          <p className="text-sm mt-1 whitespace-pre-wrap">
-            {profile?.key_criteria || "Non renseignés"}
-          </p>
-        </div>
+        {/* Key Criteria - only show if not empty */}
+        {hasKeyCriteria && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground">
+              Critères déterminants
+            </label>
+            <p className="text-sm mt-1 whitespace-pre-wrap">
+              {profile.key_criteria}
+            </p>
+          </div>
+        )}
 
         {/* Career Evolution */}
-        {mission_preferences?.career_evolution && mission_preferences.career_evolution.length > 0 && (
+        {hasCareerEvolution && (
           <div>
             <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <TrendingUp className="h-4 w-4" />
@@ -53,18 +67,6 @@ const MotivationSection = ({ candidate }: MotivationSectionProps) => {
                 </li>
               ))}
             </ul>
-          </div>
-        )}
-
-        {/* Career Objective */}
-        {profile?.career_objective && (
-          <div>
-            <label className="text-sm font-medium text-muted-foreground">
-              Objectif de carrière
-            </label>
-            <p className="text-sm mt-1 whitespace-pre-wrap">
-              {profile.career_objective}
-            </p>
           </div>
         )}
       </CardContent>

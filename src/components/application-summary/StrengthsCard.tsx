@@ -22,6 +22,11 @@ const StrengthsCard = ({ candidate }: StrengthsCardProps) => {
     }
   }
 
+  // Don't render the component if there are no strengths
+  if (strengths.length === 0) {
+    return null;
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -31,25 +36,18 @@ const StrengthsCard = ({ candidate }: StrengthsCardProps) => {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {strengths.length > 0 ? (
-          <div className="space-y-3">
-            {strengths.map((strength, index) => (
-              <div key={index} className="bg-muted/30 p-3 rounded-lg">
-                <h4 className="text-sm font-medium mb-1">
-                  {strength.title}
-                </h4>
-                <p className="text-sm text-muted-foreground">
-                  {strength.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-6 text-muted-foreground">
-            <TrendingUp className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">Aucun point fort renseigné</p>
-          </div>
-        )}
+        <div className="space-y-3">
+          {strengths.map((strength, index) => (
+            <div key={index} className="bg-muted/30 p-3 rounded-lg">
+              <h4 className="text-sm font-medium mb-1">
+                {strength.title}
+              </h4>
+              <p className="text-sm text-muted-foreground">
+                {strength.description}
+              </p>
+            </div>
+          ))}
+        </div>
       </CardContent>
     </Card>
   );

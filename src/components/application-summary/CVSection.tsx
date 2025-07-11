@@ -108,7 +108,7 @@ const CVSection = ({ candidate, onRefresh }: CVSectionProps) => {
             Fichier CV
           </label>
           <p className="text-sm mt-1">
-            {profile?.cv_filename || "Aucun CV téléchargé"}
+            {profile?.cv_filename || (pmo_assessments?.cv_analysis ? "CV analysé disponible" : "Aucun CV téléchargé")}
           </p>
         </div>
 
@@ -128,12 +128,12 @@ const CVSection = ({ candidate, onRefresh }: CVSectionProps) => {
         <div className="flex flex-wrap gap-2">
           <Button 
             onClick={analyzeCV}
-            disabled={isAnalyzing || !profile?.cv_file_path}
+            disabled={isAnalyzing || (!profile?.cv_file_path && !pmo_assessments?.cv_analysis)}
             size="sm"
             className="flex items-center gap-2"
           >
             <Brain className={`h-4 w-4 ${isAnalyzing ? 'animate-spin' : ''}`} />
-            Analyser le CV
+            {pmo_assessments?.cv_analysis ? "Re-analyser le CV" : "Analyser le CV"}
           </Button>
 
           <Dialog>
@@ -141,7 +141,7 @@ const CVSection = ({ candidate, onRefresh }: CVSectionProps) => {
               <Button 
                 variant="outline" 
                 size="sm"
-                disabled={!profile?.cv_file_path}
+                disabled={!profile?.cv_file_path && !pmo_assessments?.cv_analysis}
                 onClick={extractCVText}
                 className="flex items-center gap-2"
               >
@@ -172,16 +172,17 @@ const CVSection = ({ candidate, onRefresh }: CVSectionProps) => {
         {/* CV Analysis Summary */}
         {pmo_assessments?.cv_analysis && (
           <div className="space-y-4">
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">
-                Résumé d'analyse
-              </label>
-              <div className="mt-1 p-3 bg-muted/50 rounded-lg">
-                <p className="text-sm">
-                  Analyse disponible - Voir section "Analyse IA" pour plus de détails
-                </p>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">
+                  Résumé d'analyse
+                </label>
+                <div className="mt-1 p-3 bg-muted/50 rounded-lg">
+                  <p className="text-sm">
+                    {(pmo_assessments.cv_analysis as any)?.summary || 
+                     "Analyse disponible - Voir section \"Analyse IA\" pour plus de détails"}
+                  </p>
+                </div>
               </div>
-            </div>
 
             {/* CV Analysis Details */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

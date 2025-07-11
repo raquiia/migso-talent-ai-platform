@@ -18,19 +18,33 @@ const DashboardStats = ({ candidates }: DashboardStatsProps) => {
     pending: candidates.filter(c => !c.application_status || c.application_status === 'pending').length
   };
 
+  // Calculate PMO evaluation stats
+  const evaluatedCandidates = candidates.filter(c => 
+    c.pmo_assessments?.ai_pmo_score || 
+    c.pmo_assessments?.cv_pmo_score || 
+    c.pmo_assessments?.automated_score
+  ).length;
+  
+  const recommendedCandidates = candidates.filter(c => {
+    const finalScore = c.pmo_assessments?.automated_score || c.pmo_assessments?.ai_pmo_score;
+    return finalScore && finalScore >= 70;
+  }).length;
+
   // Calculate average salary
   const salariesWithData = candidates.filter(c => c.mission_preferences?.salary);
   const averageSalary = salariesWithData.length > 0 
     ? Math.round(salariesWithData.reduce((sum, c) => sum + (c.mission_preferences?.salary || 0), 0) / salariesWithData.length)
     : null;
 
-  // Calculate work mode counts
-  const workModeCounts = {
-    remote: candidates.filter(c => c.mission_preferences?.work_mode === 'remote').length,
-    hybrid: candidates.filter(c => c.mission_preferences?.work_mode === 'hybrid').length,
-    onsite: candidates.filter(c => c.mission_preferences?.work_mode === 'onsite').length
-  };
-  const totalWorkModes = workModeCounts.remote + workModeCounts.hybrid + workModeCounts.onsite;
+  // Calculate average final score
+  const candidatesWithScores = candidates.filter(c => 
+    c.pmo_assessments?.automated_score || c.pmo_assessments?.ai_pmo_score
+  );
+  const averageFinalScore = candidatesWithScores.length > 0 
+    ? Math.round(candidatesWithScores.reduce((sum, c) => 
+        sum + (c.pmo_assessments?.automated_score || c.pmo_assessments?.ai_pmo_score || 0), 0
+      ) / candidatesWithScores.length)
+    : null;
 
   const formatSalary = (amount: number) => {
     return new Intl.NumberFormat('fr-FR', {
@@ -58,25 +72,22 @@ const DashboardStats = ({ candidates }: DashboardStatsProps) => {
         </CardContent>
       </Card>
 
-      {/* Statut des candidats */}
+      {/* Évaluations PMO */}
       <Card className="hover:shadow-lg transition-shadow">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Statut des candidats</CardTitle>
+          <CardTitle className="text-sm font-medium">Évaluations PMO</CardTitle>
           <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">
-            {statusCounts.accepted} / {totalCandidates}
+            {recommendedCandidates} / {evaluatedCandidates}
           </div>
           <div className="flex gap-2 mt-2">
             <Badge variant="default" className="bg-green-500">
-              {statusCounts.accepted} Acceptés
-            </Badge>
-            <Badge variant="destructive">
-              {statusCounts.rejected} Refusés
+              {recommendedCandidates} Recommandés
             </Badge>
             <Badge variant="secondary">
-              {statusCounts.pending} En attente
+              {evaluatedCandidates} Évalués
             </Badge>
           </div>
         </CardContent>
@@ -98,27 +109,19 @@ const DashboardStats = ({ candidates }: DashboardStatsProps) => {
         </CardContent>
       </Card>
 
-      {/* Mode de Travail */}
+      {/* Score Final Moyen */}
       <Card className="hover:shadow-lg transition-shadow">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Mode de Travail</CardTitle>
+          <CardTitle className="text-sm font-medium">Score PMO Moyen</CardTitle>
           <Briefcase className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">
-            {totalWorkModes}
+            {averageFinalScore ? `${averageFinalScore}/100` : "N/A"}
           </div>
-          <div className="flex gap-2 mt-2">
-            <Badge variant="default" className="bg-blue-500">
-              {workModeCounts.remote} Remote
-            </Badge>
-            <Badge variant="default" className="bg-purple-500">
-              {workModeCounts.hybrid} Hybride
-            </Badge>
-            <Badge variant="default" className="bg-orange-500">
-              {workModeCounts.onsite} Sur site
-            </Badge>
-          </div>
+          <p className="text-xs text-muted-foreground">
+            Score moyen des candidats évalués
+          </p>
         </CardContent>
       </Card>
     </div>

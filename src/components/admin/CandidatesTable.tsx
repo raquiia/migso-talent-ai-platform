@@ -110,6 +110,32 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     }
   };
 
+  const getRecommendationBadge = (recommendation: string | null, score: number | null) => {
+    if (!recommendation && !score) {
+      return <Badge variant="outline">Non évalué</Badge>;
+    }
+    
+    if (score && score >= 70) {
+      return <Badge className="bg-green-500">Recommandé</Badge>;
+    } else if (score && score >= 50) {
+      return <Badge className="bg-yellow-500">À considérer</Badge>;
+    } else if (score && score < 50) {
+      return <Badge variant="destructive">Non recommandé</Badge>;
+    }
+    
+    if (recommendation) {
+      if (recommendation.toLowerCase().includes('recommandé') || recommendation.toLowerCase().includes('excellent')) {
+        return <Badge className="bg-green-500">Recommandé</Badge>;
+      }
+      if (recommendation.toLowerCase().includes('considérer') || recommendation.toLowerCase().includes('moyen')) {
+        return <Badge className="bg-yellow-500">À considérer</Badge>;
+      }
+      return <Badge variant="destructive">Non recommandé</Badge>;
+    }
+    
+    return <Badge variant="outline">En cours</Badge>;
+  };
+
   const getWorkModeBadge = (workMode: string | undefined) => {
     if (!workMode) return <Badge variant="outline">N/A</Badge>;
     
@@ -123,12 +149,7 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
   };
 
   const calculateAutoEvalScore = (assessments: any) => {
-    console.log('calculateAutoEvalScore called with:', assessments);
-    
-    if (!assessments) {
-      console.log('No assessments found');
-      return null;
-    }
+    if (!assessments) return null;
     
     const skills = [
       assessments.skills_planning,
@@ -138,24 +159,29 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
       assessments.skills_governance
     ];
     
-    console.log('Skills array:', skills);
-    
     // Filtrer les compétences qui ont été notées (> 0)
     const validSkills = skills.filter(skill => skill && skill > 0);
     
-    console.log('Valid skills (> 0):', validSkills);
-    
-    if (validSkills.length === 0) {
-      console.log('No valid skills found');
-      return null;
-    }
+    if (validSkills.length === 0) return null;
     
     // Calculer la moyenne et convertir sur 100 (les compétences sont notées sur 10)
     const average = validSkills.reduce((sum, skill) => sum + skill, 0) / validSkills.length;
-    const result = Math.round(average * 10); // Convertir de /10 à /100
+    return Math.round(average * 10); // Convertir de /10 à /100
+  };
+
+  const getFinalScore = (assessments: any) => {
+    return assessments?.automated_score || assessments?.ai_pmo_score || null;
+  };
+
+  const getEducationInfo = (candidate: CandidateData) => {
+    const cvAnalysis = candidate.pmo_assessments?.cv_analysis as any;
+    if (!cvAnalysis) return null;
     
-    console.log('Calculated auto-eval score:', result);
-    return result;
+    const educationLevel = cvAnalysis.education_level || candidate.education_level;
+    const isEligible = cvAnalysis.isEducationEligible;
+    const hasEngineerBonus = cvAnalysis.hasEngineerDegree;
+    
+    return { educationLevel, isEligible, hasEngineerBonus };
   };
 
   const handleExportCSV = () => {
@@ -234,16 +260,38 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
             <div>
               <h3 className="font-semibold mb-2">Évaluations PMO</h3>
               <div className="space-y-2 text-sm">
+                <p><strong>Score Final:</strong> {(() => {
+                  const finalScore = getFinalScore(candidate.pmo_assessments);
+                  return finalScore ? `${finalScore}/100` : "N/A";
+                })()}</p>
                 <p><strong>Score auto-éval PMO:</strong> {(() => {
                   const autoEvalScore = calculateAutoEvalScore(candidate.pmo_assessments);
                   return autoEvalScore ? `${autoEvalScore}/100` : "N/A";
                 })()}</p>
-                <p><strong>Score IA PMO:</strong> {candidate.pmo_assessments?.ai_pmo_score || "N/A"}/100</p>
-                <p><strong>Score CV:</strong> {candidate.pmo_assessments?.cv_pmo_score || "N/A"}/100</p>
+                <p><strong>Score IA PMO:</strong> {candidate.pmo_assessments?.ai_pmo_score ? `${candidate.pmo_assessments.ai_pmo_score}/100` : "N/A"}</p>
+                <p><strong>Score CV:</strong> {candidate.pmo_assessments?.cv_pmo_score ? `${candidate.pmo_assessments.cv_pmo_score}/100` : "N/A"}</p>
                 <p><strong>Niveau de séniorité:</strong> {candidate.pmo_assessments?.seniority_level || "N/A"}</p>
                 <p><strong>Taille d'équipe gérée:</strong> {candidate.pmo_assessments?.team_size_managed || "N/A"}</p>
                 <p><strong>Méthodologie:</strong> {candidate.pmo_assessments?.project_methodology || "N/A"}</p>
                 <p><strong>Recommandation IA:</strong> {candidate.pmo_assessments?.ai_recommendation || "Non évalué"}</p>
+                
+                {getEducationInfo(candidate) && (
+                  <>
+                    <p><strong>Niveau d'éducation:</strong> {getEducationInfo(candidate)?.educationLevel || "N/A"}</p>
+                    <p><strong>Éligibilité Bac+5:</strong> {getEducationInfo(candidate)?.isEligible ? "✅ Oui" : "❌ Non"}</p>
+                    <p><strong>Diplôme d'ingénieur:</strong> {getEducationInfo(candidate)?.hasEngineerBonus ? "✅ Oui" : "❌ Non"}</p>
+                  </>
+                )}
+                
+                {candidate.pmo_assessments?.ai_analysis_summary && (
+                  <div className="mt-3">
+                    <p><strong>Résumé IA:</strong></p>
+                    <div className="bg-muted/50 p-2 rounded text-xs mt-1">
+                      {candidate.pmo_assessments.ai_analysis_summary.slice(0, 200)}
+                      {candidate.pmo_assessments.ai_analysis_summary.length > 200 && "..."}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
         </div>
@@ -276,6 +324,8 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
             <div className="space-y-2 text-sm">
               <p><strong>Statut candidature:</strong> {getStatusBadge(candidate.application_status)}</p>
               <p><strong>CV téléchargé:</strong> {candidate.cv_filename || "Aucun"}</p>
+              <p><strong>Expérience:</strong> {candidate.years_of_experience ? `${candidate.years_of_experience} ans` : "N/A"}</p>
+              <p><strong>Niveau d'éducation:</strong> {candidate.education_level || "N/A"}</p>
             </div>
           </div>
         </div>
@@ -343,15 +393,16 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                 <TableHead>Candidat</TableHead>
                 <TableHead>Contact</TableHead>
                 <TableHead>Statut</TableHead>
+                <TableHead>Score Final</TableHead>
                 <TableHead>IA Recommandation</TableHead>
                 <TableHead>Auto-éval PMO</TableHead>
-                <TableHead>Analyse CV</TableHead>
+                <TableHead>Score CV</TableHead>
+                <TableHead>Éducation</TableHead>
+                <TableHead>Expérience</TableHead>
                 <TableHead>Disponibilité</TableHead>
                 <TableHead>Salaire</TableHead>
-                <TableHead>Localisation</TableHead>
                 <TableHead>Mode de travail</TableHead>
                 <TableHead>RGPD</TableHead>
-                <TableHead>Sembly AI</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -399,16 +450,19 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                   </TableCell>
                   
                   <TableCell>
-                    {candidate.pmo_assessments?.ai_recommendation ? (
-                      <Badge className="flex items-center gap-1">
-                        <ThumbsUp className="h-3 w-3" />
-                        Recommandé
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="flex items-center gap-1">
-                        <ThumbsDown className="h-3 w-3" />
-                        Non évalué
-                      </Badge>
+                    <div className="flex items-center gap-1">
+                      <Brain className="h-3 w-3" />
+                      {(() => {
+                        const finalScore = getFinalScore(candidate.pmo_assessments);
+                        return finalScore ? `${finalScore}/100` : "N/A";
+                      })()}
+                    </div>
+                  </TableCell>
+                  
+                  <TableCell>
+                    {getRecommendationBadge(
+                      candidate.pmo_assessments?.ai_recommendation, 
+                      getFinalScore(candidate.pmo_assessments)
                     )}
                   </TableCell>
                   
@@ -425,7 +479,36 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                   <TableCell>
                     <div className="flex items-center gap-1">
                       <FileText className="h-3 w-3" />
-                      {candidate.pmo_assessments?.cv_pmo_score || "N/A"}/100
+                      {candidate.pmo_assessments?.cv_pmo_score ? `${candidate.pmo_assessments.cv_pmo_score}/100` : "N/A"}
+                    </div>
+                  </TableCell>
+                  
+                  <TableCell>
+                    {(() => {
+                      const eduInfo = getEducationInfo(candidate);
+                      if (!eduInfo?.educationLevel && !candidate.education_level) return "N/A";
+                      
+                      const level = eduInfo?.educationLevel || candidate.education_level;
+                      const isEligible = eduInfo?.isEligible;
+                      const hasBonus = eduInfo?.hasEngineerBonus;
+                      
+                      return (
+                        <div className="space-y-1">
+                          <div className="text-xs">{level}</div>
+                          {isEligible === false && (
+                            <Badge variant="destructive" className="text-xs">Non éligible</Badge>
+                          )}
+                          {hasBonus && (
+                            <Badge className="bg-blue-500 text-xs">Ingénieur</Badge>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </TableCell>
+                  
+                  <TableCell>
+                    <div className="text-sm">
+                      {candidate.years_of_experience ? `${candidate.years_of_experience} ans` : "N/A"}
                     </div>
                   </TableCell>
                   
@@ -441,13 +524,6 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                     <div className="flex items-center gap-1">
                       <Euro className="h-3 w-3" />
                       {formatSalary(candidate.mission_preferences?.salary)}
-                    </div>
-                  </TableCell>
-                  
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
-                      <span className="text-sm">{candidate.current_location || "N/A"}</span>
                     </div>
                   </TableCell>
                   
@@ -470,15 +546,7 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                       )}
                     </div>
                   </TableCell>
-                  
-                  <TableCell>
-                    {candidate.sembly_consent ? (
-                      <Badge className="bg-blue-500">Accepté</Badge>
-                    ) : (
-                      <Badge variant="outline">Non accepté</Badge>
-                    )}
-                  </TableCell>
-                  
+                   
                    <TableCell>
                      <div className="flex gap-1">
                        <Button variant="outline" size="sm" title="Voir le profil complet" asChild>

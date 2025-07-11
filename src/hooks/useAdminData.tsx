@@ -20,6 +20,8 @@ export interface CandidateData {
   cv_filename: string | null;
   deleted: boolean | null;
   deleted_at: string | null;
+  education_level: string | null;
+  years_of_experience: number | null;
   mission_preferences: {
     availability: string;
     salary: number;
@@ -30,10 +32,18 @@ export interface CandidateData {
   pmo_assessments: {
     ai_pmo_score: number | null;
     cv_pmo_score: number | null;
+    automated_score: number | null;
     ai_recommendation: string | null;
+    ai_analysis_summary: string | null;
+    cv_analysis: any | null;
     seniority_level: string | null;
     team_size_managed: number | null;
     project_methodology: string | null;
+    skills_planning: number | null;
+    skills_risk_management: number | null;
+    skills_stakeholder_management: number | null;
+    skills_budget_management: number | null;
+    skills_governance: number | null;
   } | null;
 }
 
@@ -70,7 +80,9 @@ export const useAdminData = () => {
           current_location,
           cv_filename,
           deleted,
-          deleted_at
+          deleted_at,
+          education_level,
+          years_of_experience
         `)
         .eq('deleted', false)
         .order('created_at', { ascending: false });
@@ -112,10 +124,18 @@ export const useAdminData = () => {
           user_id,
           ai_pmo_score,
           cv_pmo_score,
+          automated_score,
           ai_recommendation,
+          ai_analysis_summary,
+          cv_analysis,
           seniority_level,
           team_size_managed,
-          project_methodology
+          project_methodology,
+          skills_planning,
+          skills_risk_management,
+          skills_stakeholder_management,
+          skills_budget_management,
+          skills_governance
         `)
         .in('user_id', profileIds);
 

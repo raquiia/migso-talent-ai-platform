@@ -16,43 +16,43 @@ export const ServicesSection = () => {
     {
       icon: Brain,
       title: "Analyse IA Avancée",
-      description: "Notre algorithme GPT-4 analyse votre CV et vos compétences pour un scoring précis de votre profil PMO.",
-      features: ["Extraction automatique de données", "Scoring sur 100 points", "Recommandations personnalisées"],
+      description: "Scoring précis de votre profil PMO par algorithme GPT-4.",
+      features: ["Auto-extraction", "Score/100"],
       highlight: "IA"
     },
     {
       icon: Target,
-      title: "Évaluation 360° PMO",
-      description: "Assessement complet de vos compétences méthodologiques, techniques et managériales.",
-      features: ["6 domaines d'expertise", "Cas pratiques réels", "Auto-évaluation guidée"],
+      title: "Évaluation 360°",
+      description: "Assessment complet méthodologique et managérial.",
+      features: ["6 domaines", "Cas pratiques"],
       highlight: "Expert"
     },
     {
       icon: Users,
       title: "Matching Intelligent",
-      description: "Algorithme de correspondance entre votre profil et les besoins spécifiques de nos clients.",
-      features: ["Critères multiples", "Préférences géographiques", "Disponibilité optimisée"],
+      description: "Correspondance optimale profil-besoin client.",
+      features: ["Multi-critères", "Géolocalisation"],
       highlight: "Smart"
     },
     {
       icon: Shield,
       title: "Conformité RGPD",
-      description: "Traitement sécurisé de vos données personnelles avec transparence totale et contrôle utilisateur.",
-      features: ["Chiffrement bout-en-bout", "Audit trail complet", "Droit à l'oubli"],
+      description: "Sécurité et transparence de vos données.",
+      features: ["Chiffrement", "Droit à l'oubli"],
       highlight: "Sécurisé"
     },
     {
       icon: TrendingUp,
-      title: "Analytics Personnalisées",
-      description: "Dashboards détaillés de votre progression et recommandations d'amélioration continue.",
-      features: ["Suivi de performance", "Benchmarking marché", "Plan de développement"],
+      title: "Analytics",
+      description: "Dashboards et recommandations personnalisées.",
+      features: ["Performance", "Benchmarking"],
       highlight: "Data"
     },
     {
       icon: Zap,
-      title: "Process Accéléré",
-      description: "De la candidature à la proposition de mission en moins de 48h grâce à l'automatisation IA.",
-      features: ["Préqualification rapide", "Feedback instantané", "Mise en relation directe"],
+      title: "Process Rapide",
+      description: "Candidature à mission en moins de 48h.",
+      features: ["Préqualification", "Feedback instantané"],
       highlight: "Rapide"
     }
   ];
@@ -81,50 +81,47 @@ export const ServicesSection = () => {
         </div>
 
         {/* Services Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {services.map((service, index) => {
             const IconComponent = service.icon;
             
             return (
               <Card 
                 key={index} 
-                className="card-feature group cursor-pointer animate-slide-up"
+                className="card-feature group cursor-pointer animate-slide-up hover:scale-105 transition-all duration-300"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
-                <CardHeader className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="p-3 bg-primary/10 rounded-lg group-hover:bg-primary/20 transition-colors">
-                      <IconComponent className="w-6 h-6 text-primary" />
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="p-2 bg-primary/10 rounded-lg group-hover:bg-primary/20 transition-colors">
+                      <IconComponent className="w-5 h-5 text-primary" />
                     </div>
                     <Badge variant="secondary" className="text-xs font-semibold">
                       {service.highlight}
                     </Badge>
                   </div>
                   
-                  <CardTitle className="text-xl group-hover:text-primary transition-colors">
+                  <CardTitle className="text-lg group-hover:text-primary transition-colors leading-tight">
                     {service.title}
                   </CardTitle>
                 </CardHeader>
                 
-                <CardContent className="space-y-4">
-                  <p className="text-muted-foreground leading-relaxed">
+                <CardContent className="pt-0">
+                  <p className="text-muted-foreground text-sm mb-3 leading-relaxed">
                     {service.description}
                   </p>
                   
-                  <div className="space-y-2">
+                  <div className="flex flex-wrap gap-1 mb-3">
                     {service.features.map((feature, featureIndex) => (
-                      <div key={featureIndex} className="flex items-center gap-2 text-sm">
-                        <CheckCircle className="w-4 h-4 text-success flex-shrink-0" />
-                        <span className="text-muted-foreground">{feature}</span>
-                      </div>
+                      <Badge key={featureIndex} variant="outline" className="text-xs py-0.5 px-2">
+                        {feature}
+                      </Badge>
                     ))}
                   </div>
                   
-                  <div className="pt-2 border-t border-border">
-                    <div className="flex items-center text-primary text-sm font-medium group-hover:gap-2 transition-all">
-                      En savoir plus
-                      <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-                    </div>
+                  <div className="flex items-center text-primary text-xs font-medium group-hover:gap-1 transition-all">
+                    Découvrir
+                    <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </CardContent>
               </Card>

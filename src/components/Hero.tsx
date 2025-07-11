@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, CheckCircle, Users, Target, Zap, RefreshCw } from "lucide-react";
@@ -7,8 +7,21 @@ import heroImage from "@/assets/hero-image.jpg";
 
 export const Hero = () => {
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const navigate = useNavigate();
   const { startNewEvaluation, sessionId } = useSession();
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePosition({
+        x: (e.clientX / window.innerWidth - 0.5) * 50,
+        y: (e.clientY / window.innerHeight - 0.5) * 50
+      });
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
 
   const handleStartApplication = () => {
     // Force start a completely new evaluation session
@@ -28,9 +41,70 @@ export const Hero = () => {
         <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-secondary/90" />
       </div>
       
-      {/* Floating Elements */}
-      <div className="absolute top-20 right-10 w-20 h-20 bg-accent/20 rounded-full animate-float" />
-      <div className="absolute bottom-20 left-10 w-16 h-16 bg-primary-light/20 rounded-full animate-float" style={{ animationDelay: '1s' }} />
+      {/* Advanced Floating Particles System */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {/* Layer 1 - Background particles (slowest) */}
+        <div 
+          className="absolute top-[10%] right-[15%] w-24 h-24 bg-accent/15 rounded-full animate-orbit-slow"
+          style={{ transform: `translate(${mousePosition.x * 0.1}px, ${mousePosition.y * 0.1}px)` }}
+        />
+        <div 
+          className="absolute bottom-[20%] left-[10%] w-16 h-16 bg-primary-light/15 animate-figure-eight-slow"
+          style={{ 
+            transform: `translate(${mousePosition.x * 0.1}px, ${mousePosition.y * 0.1}px)`,
+            animationDelay: '2s'
+          }}
+        />
+        <div 
+          className="absolute top-[60%] right-[8%] w-20 h-20 bg-secondary/15 rounded-lg animate-spiral-slow"
+          style={{ 
+            transform: `translate(${mousePosition.x * 0.1}px, ${mousePosition.y * 0.1}px) rotate(45deg)`,
+            animationDelay: '4s'
+          }}
+        />
+
+        {/* Layer 2 - Mid particles (medium speed) */}
+        <div 
+          className="absolute top-[30%] left-[20%] w-18 h-18 bg-accent/25 animate-breathe-medium"
+          style={{ 
+            transform: `translate(${mousePosition.x * 0.2}px, ${mousePosition.y * 0.2}px)`,
+            clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
+            animationDelay: '1s'
+          }}
+        />
+        <div 
+          className="absolute bottom-[40%] right-[25%] w-14 h-14 bg-primary/25 rounded-full animate-orbit-medium"
+          style={{ 
+            transform: `translate(${mousePosition.x * 0.2}px, ${mousePosition.y * 0.2}px)`,
+            animationDelay: '3s'
+          }}
+        />
+        <div 
+          className="absolute top-[80%] left-[30%] w-22 h-22 bg-secondary/25 animate-float-complex"
+          style={{ 
+            transform: `translate(${mousePosition.x * 0.2}px, ${mousePosition.y * 0.2}px)`,
+            clipPath: 'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)',
+            animationDelay: '5s'
+          }}
+        />
+
+        {/* Layer 3 - Foreground particles (fastest) */}
+        <div 
+          className="absolute top-[15%] left-[70%] w-12 h-12 bg-accent/35 rounded-full animate-pulse-custom"
+          style={{ 
+            transform: `translate(${mousePosition.x * 0.3}px, ${mousePosition.y * 0.3}px)`,
+            animationDelay: '0.5s'
+          }}
+        />
+        <div 
+          className="absolute bottom-[60%] right-[40%] w-10 h-10 bg-primary-light/35 animate-figure-eight-fast"
+          style={{ 
+            transform: `translate(${mousePosition.x * 0.3}px, ${mousePosition.y * 0.3}px) rotate(30deg)`,
+            clipPath: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
+            animationDelay: '1.5s'
+          }}
+        />
+      </div>
       
       <div className="relative z-10 container mx-auto px-4 pt-20 pb-16">
         <div className="grid lg:grid-cols-2 gap-12 items-center min-h-screen">

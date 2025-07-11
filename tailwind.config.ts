@@ -167,6 +167,56 @@ export default {
 						transform: 'translateY(0)'
 					}
 				},
+				// Advanced particle animations
+				'orbit-slow': {
+					'0%': { transform: 'rotate(0deg) translateX(40px) rotate(0deg) scale(1)' },
+					'50%': { transform: 'rotate(180deg) translateX(40px) rotate(-180deg) scale(1.1)' },
+					'100%': { transform: 'rotate(360deg) translateX(40px) rotate(-360deg) scale(1)' }
+				},
+				'orbit-medium': {
+					'0%': { transform: 'rotate(0deg) translateX(30px) rotate(0deg) scale(0.9)' },
+					'50%': { transform: 'rotate(180deg) translateX(30px) rotate(-180deg) scale(1.2)' },
+					'100%': { transform: 'rotate(360deg) translateX(30px) rotate(-360deg) scale(0.9)' }
+				},
+				'figure-eight-slow': {
+					'0%': { transform: 'translateX(0) translateY(0) scale(1)' },
+					'25%': { transform: 'translateX(20px) translateY(-15px) scale(0.8)' },
+					'50%': { transform: 'translateX(0) translateY(-30px) scale(1.1)' },
+					'75%': { transform: 'translateX(-20px) translateY(-15px) scale(0.9)' },
+					'100%': { transform: 'translateX(0) translateY(0) scale(1)' }
+				},
+				'figure-eight-fast': {
+					'0%': { transform: 'translateX(0) translateY(0) scale(1)' },
+					'25%': { transform: 'translateX(15px) translateY(-10px) scale(1.2)' },
+					'50%': { transform: 'translateX(0) translateY(-20px) scale(0.8)' },
+					'75%': { transform: 'translateX(-15px) translateY(-10px) scale(1.1)' },
+					'100%': { transform: 'translateX(0) translateY(0) scale(1)' }
+				},
+				'spiral-slow': {
+					'0%': { transform: 'rotate(0deg) scale(1) translateX(0) translateY(0)' },
+					'25%': { transform: 'rotate(90deg) scale(0.8) translateX(10px) translateY(-10px)' },
+					'50%': { transform: 'rotate(180deg) scale(1.3) translateX(0) translateY(-20px)' },
+					'75%': { transform: 'rotate(270deg) scale(0.9) translateX(-10px) translateY(-10px)' },
+					'100%': { transform: 'rotate(360deg) scale(1) translateX(0) translateY(0)' }
+				},
+				'breathe-medium': {
+					'0%': { transform: 'scale(1) rotate(0deg)', opacity: '0.6' },
+					'50%': { transform: 'scale(1.4) rotate(15deg)', opacity: '0.9' },
+					'100%': { transform: 'scale(1) rotate(0deg)', opacity: '0.6' }
+				},
+				'float-complex': {
+					'0%': { transform: 'translateY(0) translateX(0) rotate(0deg) scale(1)' },
+					'33%': { transform: 'translateY(-10px) translateX(8px) rotate(120deg) scale(0.9)' },
+					'66%': { transform: 'translateY(5px) translateX(-8px) rotate(240deg) scale(1.1)' },
+					'100%': { transform: 'translateY(0) translateX(0) rotate(360deg) scale(1)' }
+				},
+				'pulse-custom': {
+					'0%': { transform: 'scale(1)', opacity: '0.7' },
+					'25%': { transform: 'scale(1.3)', opacity: '0.5' },
+					'50%': { transform: 'scale(0.8)', opacity: '1' },
+					'75%': { transform: 'scale(1.1)', opacity: '0.6' },
+					'100%': { transform: 'scale(1)', opacity: '0.7' }
+				},
 				'slide-left': {
 					'0%': {
 						opacity: '0',
@@ -266,7 +316,16 @@ export default {
 				'bounce-soft': 'bounce-soft 2s infinite',
 				'shimmer': 'shimmer 2s linear infinite',
 				'glow': 'glow 2s ease-in-out infinite alternate',
-				'pulse-ring': 'pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite'
+				'pulse-ring': 'pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite',
+				// Advanced particle animations
+				'orbit-slow': 'orbit-slow 8s linear infinite',
+				'orbit-medium': 'orbit-medium 6s ease-in-out infinite',
+				'figure-eight-slow': 'figure-eight-slow 12s ease-in-out infinite',
+				'figure-eight-fast': 'figure-eight-fast 4s ease-in-out infinite',
+				'spiral-slow': 'spiral-slow 10s linear infinite',
+				'breathe-medium': 'breathe-medium 5s ease-in-out infinite',
+				'float-complex': 'float-complex 7s ease-in-out infinite',
+				'pulse-custom': 'pulse-custom 3s ease-in-out infinite'
 			},
 			boxShadow: {
 				'sm': 'var(--shadow-sm)',

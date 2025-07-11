@@ -18,6 +18,7 @@ export interface CandidateData {
   data_retention_consent: boolean | null;
   current_location: string | null;
   cv_filename: string | null;
+  cv_file_path: string | null;
   deleted: boolean | null;
   deleted_at: string | null;
   education_level: string | null;
@@ -79,6 +80,7 @@ export const useAdminData = () => {
           data_retention_consent,
           current_location,
           cv_filename,
+          cv_file_path,
           deleted,
           deleted_at,
           education_level,
@@ -291,6 +293,10 @@ export const useAdminData = () => {
     fetchCandidates();
   };
 
+  const getPmoAssessments = () => {
+    return candidates.map(c => c.pmo_assessments).filter(Boolean);
+  };
+
   return {
     candidates,
     loading,
@@ -299,6 +305,7 @@ export const useAdminData = () => {
     fetchDeletedCandidates,
     fetchAuditLogs,
     fetchUserPermissions,
-    restoreCandidate
+    restoreCandidate,
+    pmoAssessments: getPmoAssessments()
   };
 };

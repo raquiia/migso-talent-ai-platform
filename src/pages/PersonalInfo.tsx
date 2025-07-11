@@ -143,7 +143,7 @@ const PersonalInfo = () => {
 
       toast({
         title: "CV analysé avec succès",
-        description: `${fieldsExtracted} informations détectées. Les pages suivantes seront pré-remplies automatiquement (qualifications, secteurs, compétences PMO).`
+        description: "Les informations détectées pré-rempliront automatiquement les prochaines étapes."
       });
       
       // Log for debugging
@@ -455,16 +455,6 @@ const PersonalInfo = () => {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        {showDebugInfo && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setShowDebugInfo(!showDebugInfo)}
-                          >
-                            Voir les détails
-                          </Button>
-                        )}
                         <Button
                           type="button"
                           variant="ghost"
@@ -478,56 +468,6 @@ const PersonalInfo = () => {
                   </div>
                 )}
 
-                {/* Debug/Analysis Details */}
-                {showDebugInfo && (
-                  <div className="bg-muted/30 rounded-lg p-4 space-y-3">
-                     <h4 className="font-medium">Détails de l'analyse</h4>
-                     {analysisDetails?.pmoCompatibilityScore && (
-                       <div className="bg-primary/10 rounded-lg p-3 space-y-2">
-                         <div className="flex items-center justify-between">
-                           <span className="font-medium">Score de compatibilité PMO:</span>
-                           <span className="text-lg font-bold text-primary">
-                             {analysisDetails.pmoCompatibilityScore.overallScore}/100
-                           </span>
-                         </div>
-                         <p className="text-xs text-muted-foreground">
-                           {analysisDetails.pmoCompatibilityScore.recommendation}
-                         </p>
-                         {!analysisDetails.pmoCompatibilityScore.isEducationEligible && (
-                           <div className="bg-destructive/10 text-destructive rounded p-2 text-xs">
-                             ⚠️ Niveau d'éducation insuffisant (Bac+5 minimum requis)
-                           </div>
-                         )}
-                       </div>
-                     )}
-                     {analysisDetails && (
-                       <div className="space-y-2 text-sm">
-                         <p><strong>Champs détectés:</strong></p>
-                         <ul className="grid grid-cols-2 gap-1 text-xs ml-4">
-                          {Object.entries(analysisDetails).map(([key, value]) => {
-                            if (value && value !== '' && (!Array.isArray(value) || value.length > 0)) {
-                              return (
-                                <li key={key} className="text-muted-foreground">
-                                  • {key}: {Array.isArray(value) ? `${value.length} éléments` : 'Détecté'}
-                                </li>
-                              );
-                            }
-                            return null;
-                          })}
-                        </ul>
-                      </div>
-                    )}
-                    {extractedText && (
-                      <details className="space-y-2">
-                        <summary className="cursor-pointer text-sm font-medium">Texte extrait ({extractedText.length} caractères)</summary>
-                        <div className="max-h-40 overflow-y-auto bg-background rounded p-3 text-xs font-mono">
-                          {extractedText.substring(0, 1000)}
-                          {extractedText.length > 1000 && '...'}
-                        </div>
-                      </details>
-                    )}
-                  </div>
-                )}
               </div>
             </CardContent>
           </Card>

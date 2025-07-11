@@ -314,7 +314,10 @@ All colors MUST be HSL format for theme consistency
   .card-feature {
     @apply bg-card border border-border rounded-[var(--radius)] p-6;
     @apply transition-all duration-500 hover:border-primary hover:shadow-primary;
-    @apply hover:bg-gradient-primary-subtle;
+  }
+  
+  .card-feature:hover {
+    background: var(--gradient-primary-subtle);
   }
   
   .card-glass {

@@ -176,6 +176,7 @@ const GDPRTab = () => {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       {getConsentIcon(candidate.sembly_consent)}
+                      {getConsentBadge(candidate.sembly_consent)}
                     </div>
                   </TableCell>
                   <TableCell>

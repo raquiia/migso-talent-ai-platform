@@ -1,71 +1,112 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mail, Phone, MapPin, Linkedin, Calendar, GraduationCap } from "lucide-react";
+import { Mail, Phone, MapPin, Linkedin, Calendar, User } from "lucide-react";
 import { CandidateFullData } from "@/hooks/useCandidateData";
+import { SmartDataDisplay, createDataSource } from "./SmartDataDisplay";
 
 interface ContactInfoCardProps {
   candidate: CandidateFullData;
 }
 
 const ContactInfoCard = ({ candidate }: ContactInfoCardProps) => {
-  const { profile } = candidate;
+  const { profile, pmo_assessments } = candidate;
+  const cvAnalysis = pmo_assessments?.cv_analysis as any;
 
-  const formatYearsOfExperience = (years: number | null) => {
-    if (!years) return "Non renseigné";
-    return `${years} an${years > 1 ? 's' : ''}`;
-  };
+  // Create smart data sources that prioritize CV analysis
+  const fullName = createDataSource(
+    cvAnalysis?.firstName && cvAnalysis?.lastName ? 
+      `${cvAnalysis.firstName} ${cvAnalysis.lastName}` : null,
+    profile?.full_name || (profile?.first_name && profile?.last_name ? 
+      `${profile.first_name} ${profile.last_name}` : null)
+  );
+  
+  const email = createDataSource(
+    cvAnalysis?.email,
+    profile?.email
+  );
+  
+  const phone = createDataSource(
+    cvAnalysis?.phone,
+    profile?.phone
+  );
+  
+  const location = createDataSource(
+    cvAnalysis?.currentLocation,
+    profile?.current_location
+  );
+  
+  const yearsOfExperience = createDataSource(
+    cvAnalysis?.yearsOfExperience,
+    profile?.years_of_experience
+  );
+  
+  const linkedinProfile = createDataSource(
+    cvAnalysis?.linkedinProfile,
+    profile?.linkedin_profile
+  );
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Mail className="h-5 w-5" />
+          <User className="h-5 w-5" />
           Informations de Contact
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {/* Full Name */}
+        <SmartDataDisplay
+          label="Nom complet"
+          data={fullName}
+        />
+
         {/* Email */}
-        <div className="flex items-center gap-3">
-          <Mail className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm">
-            {profile?.email || "Non renseigné"}
-          </span>
-        </div>
+        <SmartDataDisplay
+          label="Email"
+          data={email}
+        />
 
         {/* Phone */}
-        <div className="flex items-center gap-3">
-          <Phone className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm">
-            {profile?.phone || "Non renseigné"}
-          </span>
-        </div>
+        <SmartDataDisplay
+          label="Téléphone"
+          data={phone}
+        />
 
-        {/* Location - Only current location, not full address */}
-        <div className="flex items-center gap-3">
-          <MapPin className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm">
-            {profile?.current_location || "Non renseignée"}
-          </span>
-        </div>
+        {/* Location */}
+        <SmartDataDisplay
+          label="Localisation"
+          data={location}
+        />
 
         {/* Years of Experience */}
-        <div className="flex items-center gap-3">
-          <Calendar className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm">
-            <strong>Expérience :</strong> {formatYearsOfExperience(profile?.years_of_experience)}
-          </span>
-        </div>
+        <SmartDataDisplay
+          label="Années d'expérience"
+          data={{
+            ...yearsOfExperience,
+            value: yearsOfExperience.value ? 
+              `${yearsOfExperience.value} an${yearsOfExperience.value > 1 ? 's' : ''}` : 
+              null
+          }}
+        />
 
         {/* LinkedIn */}
-        {profile?.linkedin_profile && (
-          <div className="flex items-center gap-3">
-            <Linkedin className="h-4 w-4 text-muted-foreground" />
+        {linkedinProfile.value && (
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+                <Linkedin className="h-3 w-3 text-blue-600" />
+                LinkedIn
+              </label>
+              {linkedinProfile.source === 'cv_analysis' && (
+                <span className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded">IA</span>
+              )}
+            </div>
             <a 
-              href={profile.linkedin_profile}
+              href={linkedinProfile.value}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-primary hover:underline"
+              className="text-sm text-primary hover:underline block truncate"
             >
-              Profil LinkedIn
+              Voir le profil LinkedIn
             </a>
           </div>
         )}

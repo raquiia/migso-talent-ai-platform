@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GraduationCap, Calendar, School } from "lucide-react";
 import { CandidateFullData } from "@/hooks/useCandidateData";
+import { SmartDataDisplay, createDataSource } from "./SmartDataDisplay";
 
 interface EducationSectionProps {
   candidate: CandidateFullData;
@@ -10,28 +11,34 @@ const EducationSection = ({ candidate }: EducationSectionProps) => {
   const { profile, pmo_assessments } = candidate;
   const cvAnalysis = pmo_assessments?.cv_analysis as any;
 
-  // Prioritize CV analysis data over manually entered data
-  const getEducationData = () => {
-    if (cvAnalysis?.education) {
-      return {
-        level: cvAnalysis.education.level || profile?.education_level,
-        field: cvAnalysis.education.field || profile?.education_field,
-        diploma: cvAnalysis.education.diploma || profile?.diploma_title,
-        school: cvAnalysis.education.institution || profile?.diploma_school,
-        year: cvAnalysis.education.year || profile?.diploma_year
-      };
-    }
-    return {
-      level: profile?.education_level,
-      field: profile?.education_field,
-      diploma: profile?.diploma_title,
-      school: profile?.diploma_school,
-      year: profile?.diploma_year
-    };
-  };
+  // Create smart data sources that prioritize CV analysis
+  const educationLevel = createDataSource(
+    cvAnalysis?.educationLevel,
+    profile?.education_level
+  );
+  
+  const educationField = createDataSource(
+    cvAnalysis?.educationField,
+    profile?.education_field
+  );
+  
+  const diplomaTitle = createDataSource(
+    cvAnalysis?.diplomaTitle,
+    profile?.diploma_title
+  );
+  
+  const diplomaSchool = createDataSource(
+    cvAnalysis?.diplomaSchool,
+    profile?.diploma_school
+  );
+  
+  const diplomaYear = createDataSource(
+    cvAnalysis?.diplomaYear,
+    profile?.diploma_year
+  );
 
-  const educationData = getEducationData();
-  const hasEducationInfo = educationData.level || educationData.field || educationData.diploma || educationData.school || educationData.year;
+  const hasEducationInfo = educationLevel.value || educationField.value || 
+                           diplomaTitle.value || diplomaSchool.value || diplomaYear.value;
 
   return (
     <Card>
@@ -46,30 +53,20 @@ const EducationSection = ({ candidate }: EducationSectionProps) => {
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Education Level & Field */}
-        <div className="grid grid-cols-1 gap-3">
-          <div>
-            <label className="text-sm font-medium text-muted-foreground">
-              Niveau d'études
-            </label>
-            <p className="text-sm mt-1">
-              {educationData.level || "Non renseigné"}
-            </p>
-          </div>
+        <div className="grid grid-cols-1 gap-4">
+          <SmartDataDisplay
+            label="Niveau d'études"
+            data={educationLevel}
+          />
           
-          {educationData.field && (
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">
-                Domaine d'études
-              </label>
-              <p className="text-sm mt-1">
-                {educationData.field}
-              </p>
-            </div>
-          )}
+          <SmartDataDisplay
+            label="Domaine d'études"
+            data={educationField}
+          />
         </div>
 
         {/* Diploma Details */}
-        {(educationData.diploma || educationData.school || educationData.year) && (
+        {(diplomaTitle.value || diplomaSchool.value || diplomaYear.value) && (
           <div className="border-t pt-4">
             <h4 className="text-sm font-medium text-muted-foreground mb-3 flex items-center gap-2">
               <School className="h-4 w-4" />
@@ -77,31 +74,30 @@ const EducationSection = ({ candidate }: EducationSectionProps) => {
             </h4>
             
             <div className="space-y-3">
-              {educationData.diploma && (
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">
-                    Titre du diplôme
-                  </label>
-                  <p className="text-sm">{educationData.diploma}</p>
-                </div>
-              )}
+              <SmartDataDisplay
+                label="Titre du diplôme"
+                data={diplomaTitle}
+              />
               
-              {educationData.school && (
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">
-                    École/Université
-                  </label>
-                  <p className="text-sm">{educationData.school}</p>
-                </div>
-              )}
+              <SmartDataDisplay
+                label="École/Université"
+                data={diplomaSchool}
+              />
               
-              {educationData.year && (
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                    <Calendar className="h-3 w-3" />
-                    Année d'obtention
-                  </label>
-                  <p className="text-sm">{educationData.year}</p>
+              <SmartDataDisplay
+                label="Année d'obtention"
+                data={diplomaYear}
+              />
+              
+              {/* Special indicators from CV analysis */}
+              {cvAnalysis?.isEngineerDegree && (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                  <div className="flex items-center gap-2">
+                    <GraduationCap className="h-4 w-4 text-green-600" />
+                    <span className="text-sm font-medium text-green-800">
+                      Diplôme d'ingénieur détecté
+                    </span>
+                  </div>
                 </div>
               )}
             </div>

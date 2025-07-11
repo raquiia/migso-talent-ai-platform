@@ -1,10 +1,107 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Initialize Supabase client
+const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+// Function to update profile and PMO assessment with CV analysis
+async function updateProfileWithAnalysis(userId: string, analysisData: any) {
+  console.log('Updating profile with analysis data for user:', userId);
+  
+  try {
+    // Update profile table with extracted data
+    const profileUpdates: any = {};
+    
+    if (analysisData.firstName) profileUpdates.first_name = analysisData.firstName;
+    if (analysisData.lastName) profileUpdates.last_name = analysisData.lastName;
+    if (analysisData.email) profileUpdates.email = analysisData.email;
+    if (analysisData.phone) profileUpdates.phone = analysisData.phone;
+    if (analysisData.currentCompany) profileUpdates.current_company = analysisData.currentCompany;
+    if (analysisData.lastPosition) profileUpdates.last_position = analysisData.lastPosition;
+    if (analysisData.yearsOfExperience) profileUpdates.years_of_experience = analysisData.yearsOfExperience;
+    if (analysisData.currentLocation) profileUpdates.current_location = analysisData.currentLocation;
+    if (analysisData.linkedinProfile) profileUpdates.linkedin_profile = analysisData.linkedinProfile;
+    if (analysisData.educationLevel) profileUpdates.education_level = analysisData.educationLevel;
+    if (analysisData.educationField) profileUpdates.education_field = analysisData.educationField;
+    if (analysisData.diplomaTitle) profileUpdates.diploma_title = analysisData.diplomaTitle;
+    if (analysisData.diplomaSchool) profileUpdates.diploma_school = analysisData.diplomaSchool;
+    if (analysisData.diplomaYear) profileUpdates.diploma_year = analysisData.diplomaYear;
+    if (analysisData.methodologies) profileUpdates.methodologies = analysisData.methodologies;
+    if (analysisData.tools) profileUpdates.tools = analysisData.tools;
+    if (analysisData.sectors) profileUpdates.sectors_of_interest = analysisData.sectors;
+
+    if (Object.keys(profileUpdates).length > 0) {
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update(profileUpdates)
+        .eq('id', userId);
+      
+      if (profileError) {
+        console.error('Error updating profile:', profileError);
+      } else {
+        console.log('Profile updated successfully');
+      }
+    }
+
+    // Update or create PMO assessment with analysis data
+    const pmoUpdates: any = {
+      cv_analysis: analysisData,
+      cv_pmo_score: analysisData.pmoCompatibilityScore?.overallScore || null,
+      ai_analysis_summary: analysisData.pmoCompatibilityScore?.recommendation || null,
+    };
+
+    // Map skills assessment
+    if (analysisData.pmoSkills?.skillsAssessment) {
+      const skills = analysisData.pmoSkills.skillsAssessment;
+      if (skills.planning) pmoUpdates.skills_planning = skills.planning;
+      if (skills.budget) pmoUpdates.skills_budget_management = skills.budget;
+      if (skills.stakeholders) pmoUpdates.skills_stakeholder_management = skills.stakeholders;
+      if (skills.risk) pmoUpdates.skills_risk_management = skills.risk;
+      if (skills.governance) pmoUpdates.skills_governance = skills.governance;
+    }
+
+    // Check if PMO assessment exists
+    const { data: existingAssessment } = await supabase
+      .from('pmo_assessments')
+      .select('id')
+      .eq('user_id', userId)
+      .single();
+
+    if (existingAssessment) {
+      const { error: pmoError } = await supabase
+        .from('pmo_assessments')
+        .update(pmoUpdates)
+        .eq('user_id', userId);
+      
+      if (pmoError) {
+        console.error('Error updating PMO assessment:', pmoError);
+      } else {
+        console.log('PMO assessment updated successfully');
+      }
+    } else {
+      const { error: pmoError } = await supabase
+        .from('pmo_assessments')
+        .insert({ ...pmoUpdates, user_id: userId });
+      
+      if (pmoError) {
+        console.error('Error creating PMO assessment:', pmoError);
+      } else {
+        console.log('PMO assessment created successfully');
+      }
+    }
+
+  } catch (error) {
+    console.error('Error in updateProfileWithAnalysis:', error);
+  }
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -12,10 +109,10 @@ serve(async (req) => {
   }
 
   try {
-    const { text } = await req.json();
+    const { text, userId, cvPath } = await req.json();
     
-    if (!text) {
-      throw new Error('No CV text provided');
+    if (!text && !cvPath) {
+      throw new Error('No CV text or path provided');
     }
 
     const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
@@ -189,6 +286,11 @@ ${text}`;
       console.error('Failed to parse AI response as JSON:', parseError);
       console.error('Original response:', analyzedData);
       throw new Error(`Failed to parse CV analysis results: ${parseError.message}`);
+    }
+
+    // Si nous avons un userId, mettre à jour le profil et l'évaluation PMO
+    if (userId) {
+      await updateProfileWithAnalysis(userId, parsedData);
     }
 
     return new Response(

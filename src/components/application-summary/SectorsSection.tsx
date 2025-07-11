@@ -2,17 +2,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Building2, X } from "lucide-react";
 import { CandidateFullData } from "@/hooks/useCandidateData";
+import { SmartDataDisplay, createDataSource } from "./SmartDataDisplay";
 
 interface SectorsSectionProps {
   candidate: CandidateFullData;
 }
 
 const SectorsSection = ({ candidate }: SectorsSectionProps) => {
-  const { profile } = candidate;
+  const { profile, pmo_assessments } = candidate;
+  const cvAnalysis = pmo_assessments?.cv_analysis as any;
 
-  // For this implementation, we'll show sectors of interest as green badges
-  // We could add a future feature for excluded sectors as red badges
-  const sectorsOfInterest = profile?.sectors_of_interest || [];
+  // Create smart data source that prioritizes CV analysis
+  const sectorsOfInterest = createDataSource(
+    cvAnalysis?.sectors,
+    profile?.sectors_of_interest,
+    []
+  );
   
   return (
     <Card>
@@ -24,45 +29,38 @@ const SectorsSection = ({ candidate }: SectorsSectionProps) => {
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Sectors of Interest */}
-        <div>
-          <label className="text-sm font-medium text-muted-foreground">
-            Secteurs d'intérêt
-          </label>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {sectorsOfInterest.length > 0 ? (
-              sectorsOfInterest.map((sector, index) => (
-                <Badge key={index} className="bg-green-100 text-green-800 border-green-200">
-                  {sector}
-                </Badge>
-              ))
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Aucun secteur d'intérêt renseigné
-              </p>
-            )}
-          </div>
-        </div>
+        <SmartDataDisplay
+          label="Secteurs d'activité"
+          data={sectorsOfInterest}
+          displayType="array"
+          emptyText="Aucun secteur renseigné"
+        />
 
-        {/* Excluded Sectors - Placeholder for future implementation */}
-        {/* This could be implemented later with a separate field */}
-        <div className="pt-3 border-t">
-          <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-            <X className="h-4 w-4" />
-            Secteurs exclus
-          </label>
-          <div className="mt-2">
-            <p className="text-sm text-muted-foreground">
-              Aucun secteur exclu renseigné
-            </p>
-            {/* Future: Map excluded sectors with red badges */}
+        {/* Show PMO Industrial Score if available */}
+        {cvAnalysis?.pmoCompatibilityScore?.industrialScore && (
+          <div className="border-t pt-4">
+            <label className="text-sm font-medium text-muted-foreground">
+              Score compatibilité industrielle (IA)
+            </label>
+            <div className="mt-1 flex items-center gap-2">
+              <div className="flex-1 bg-gray-200 rounded-full h-2">
+                <div 
+                  className="bg-blue-600 h-2 rounded-full" 
+                  style={{ width: `${cvAnalysis.pmoCompatibilityScore.industrialScore}%` }}
+                />
+              </div>
+              <span className="text-sm font-semibold">
+                {cvAnalysis.pmoCompatibilityScore.industrialScore}/100
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* No Sectors Info */}
-        {sectorsOfInterest.length === 0 && (
+        {!sectorsOfInterest.value?.length && (
           <div className="text-center py-4 text-muted-foreground">
             <Building2 className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">Aucune préférence sectorielle renseignée</p>
+            <p className="text-sm">Aucune information sectorielle disponible</p>
           </div>
         )}
       </CardContent>

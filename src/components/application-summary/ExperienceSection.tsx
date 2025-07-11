@@ -1,7 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Briefcase, Wrench, RotateCcw } from "lucide-react";
+import { Briefcase, Wrench, RotateCcw, Calendar } from "lucide-react";
 import { CandidateFullData } from "@/hooks/useCandidateData";
+import { SmartDataDisplay, createDataSource } from "./SmartDataDisplay";
 
 interface ExperienceSectionProps {
   candidate: CandidateFullData;
@@ -11,30 +12,41 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
   const { profile, pmo_assessments } = candidate;
   const cvAnalysis = pmo_assessments?.cv_analysis as any;
 
-  // Get tools and methodologies from CV analysis first, then fallback to profile
-  const getToolsAndMethodologies = () => {
-    const tools = cvAnalysis?.tools || profile?.tools || [];
-    const methodologies = cvAnalysis?.methodologies || profile?.methodologies || [];
-    const customTools = profile?.custom_tools || [];
-    
-    return { tools, methodologies, customTools };
-  };
-
-  const { tools, methodologies, customTools } = getToolsAndMethodologies();
+  // Create smart data sources
+  const yearsOfExperience = createDataSource(
+    cvAnalysis?.yearsOfExperience,
+    profile?.years_of_experience
+  );
+  
+  const currentCompany = createDataSource(
+    cvAnalysis?.currentCompany,
+    profile?.current_company
+  );
+  
+  const lastPosition = createDataSource(
+    cvAnalysis?.lastPosition,
+    profile?.last_position
+  );
+  
+  const tools = createDataSource(
+    cvAnalysis?.tools,
+    profile?.tools,
+    []
+  );
+  
+  const methodologies = createDataSource(
+    cvAnalysis?.methodologies,
+    profile?.methodologies,
+    []
+  );
 
   // Get professional experience from CV analysis
-  const getProfessionalExperience = () => {
-    if (cvAnalysis?.professionalExperience && Array.isArray(cvAnalysis.professionalExperience)) {
-      return cvAnalysis.professionalExperience;
-    }
-    return [];
-  };
-
-  const professionalExperience = getProfessionalExperience();
+  const professionalExperience = cvAnalysis?.professionalExperience?.companies || [];
 
   const hasExperienceInfo = profile?.recent_missions || profile?.career_changes || 
-                          tools.length > 0 || methodologies.length > 0 || 
-                          customTools.length > 0 || professionalExperience.length > 0;
+                          tools.value?.length > 0 || methodologies.value?.length > 0 || 
+                          profile?.custom_tools?.length > 0 || professionalExperience.length > 0 ||
+                          yearsOfExperience.value || currentCompany.value || lastPosition.value;
 
   return (
     <Card>
@@ -48,25 +60,46 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {/* Key Experience Info */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <SmartDataDisplay
+            label="Années d'expérience"
+            data={yearsOfExperience}
+            displayType="number"
+          />
+          
+          <SmartDataDisplay
+            label="Entreprise actuelle"
+            data={currentCompany}
+          />
+          
+          <SmartDataDisplay
+            label="Dernier poste"
+            data={lastPosition}
+            className="md:col-span-2"
+          />
+        </div>
+
         {/* Professional Experience from CV Analysis */}
         {professionalExperience.length > 0 && (
-          <div>
-            <label className="text-sm font-medium text-muted-foreground">
-              Expérience professionnelle (CV)
+          <div className="border-t pt-4">
+            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-3">
+              <Calendar className="h-4 w-4" />
+              Parcours professionnel (CV analysé)
             </label>
-            <div className="mt-2 space-y-3">
+            <div className="space-y-3">
               {professionalExperience.map((exp: any, index: number) => (
-                <div key={index} className="border-l-2 border-primary/20 pl-4 py-2">
+                <div key={index} className="border-l-2 border-blue-200 pl-4 py-2 bg-blue-50/30 rounded-r-lg">
                   <div className="flex justify-between items-start">
-                    <div>
+                    <div className="flex-1">
                       <p className="font-medium text-sm">{exp.position}</p>
-                      <p className="text-sm text-muted-foreground">{exp.company}</p>
-                      {exp.description && (
-                        <p className="text-xs text-muted-foreground mt-1">{exp.description}</p>
+                      <p className="text-sm text-muted-foreground">{exp.name}</p>
+                      {exp.missions && (
+                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{exp.missions}</p>
                       )}
                     </div>
-                    <span className="text-xs text-muted-foreground whitespace-nowrap">
-                      {exp.duration || exp.startDate}
+                    <span className="text-xs text-muted-foreground whitespace-nowrap ml-2">
+                      {exp.period}
                     </span>
                   </div>
                 </div>
@@ -100,48 +133,32 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
           </div>
         )}
 
-        {/* Methodologies */}
-        {methodologies.length > 0 && (
-          <div>
-            <label className="text-sm font-medium text-muted-foreground">
-              Méthodologies
-            </label>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {methodologies.map((methodology: string, index: number) => (
-                <Badge key={index} variant="outline" className="text-xs">
-                  {methodology}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Tools */}
-        {tools.length > 0 && (
-          <div>
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Wrench className="h-4 w-4" />
-              Outils
-            </label>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {tools.map((tool: string, index: number) => (
-                <Badge key={index} variant="secondary" className="text-xs">
-                  {tool}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
+        {/* Skills & Tools Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <SmartDataDisplay
+            label="Méthodologies"
+            data={methodologies}
+            displayType="array"
+            emptyText="Aucune méthodologie renseignée"
+          />
+          
+          <SmartDataDisplay
+            label="Outils"
+            data={tools}
+            displayType="array"
+            emptyText="Aucun outil renseigné"
+          />
+        </div>
 
         {/* Custom Tools */}
-        {customTools.length > 0 && (
+        {profile?.custom_tools && profile.custom_tools.length > 0 && (
           <div>
             <label className="text-sm font-medium text-muted-foreground">
-              Outils personnalisés
+              Outils personnalisés (déclarés)
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
-              {customTools.map((tool: string, index: number) => (
-                <Badge key={index} variant="secondary" className="text-xs bg-blue-100 text-blue-800">
+              {profile.custom_tools.map((tool: string, index: number) => (
+                <Badge key={index} variant="secondary" className="text-xs bg-green-100 text-green-800">
                   {tool}
                 </Badge>
               ))}

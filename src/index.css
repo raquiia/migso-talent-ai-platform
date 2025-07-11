@@ -192,38 +192,103 @@ All colors MUST be HSL format for theme consistency
   .btn-hero {
     @apply relative overflow-hidden bg-primary text-primary-foreground transition-all duration-500;
     @apply shadow-primary hover:shadow-xl hover:scale-105;
-    @apply before:absolute before:inset-0 before:bg-gradient-shimmer before:translate-x-[-100%] before:transition-transform before:duration-700;
-    @apply hover:before:translate-x-[100%];
+  }
+  
+  .btn-hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: var(--gradient-shimmer);
+    transition: left 0.7s ease;
+  }
+  
+  .btn-hero:hover::before {
+    left: 100%;
   }
   
   .btn-accent {
     @apply relative overflow-hidden bg-accent text-accent-foreground transition-all duration-500;
     @apply shadow-accent hover:shadow-xl hover:scale-105;
-    @apply before:absolute before:inset-0 before:bg-gradient-shimmer before:translate-x-[-100%] before:transition-transform before:duration-700;
-    @apply hover:before:translate-x-[100%];
+  }
+  
+  .btn-accent::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: var(--gradient-shimmer);
+    transition: left 0.7s ease;
+  }
+  
+  .btn-accent:hover::before {
+    left: 100%;
   }
   
   .btn-secondary {
     @apply relative overflow-hidden bg-secondary text-secondary-foreground transition-all duration-500;
     @apply shadow-md hover:shadow-lg hover:scale-105;
-    @apply before:absolute before:inset-0 before:bg-gradient-shimmer before:translate-x-[-100%] before:transition-transform before:duration-700;
-    @apply hover:before:translate-x-[100%];
+  }
+  
+  .btn-secondary::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: var(--gradient-shimmer);
+    transition: left 0.7s ease;
+  }
+  
+  .btn-secondary:hover::before {
+    left: 100%;
   }
   
   .btn-glass {
     @apply relative overflow-hidden backdrop-blur-md border border-white/20 text-white transition-all duration-500;
     background: var(--gradient-glass);
     @apply hover:border-white/40 hover:scale-105;
-    @apply before:absolute before:inset-0 before:bg-gradient-shimmer before:translate-x-[-100%] before:transition-transform before:duration-700;
-    @apply hover:before:translate-x-[100%];
+  }
+  
+  .btn-glass::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: var(--gradient-shimmer);
+    transition: left 0.7s ease;
+  }
+  
+  .btn-glass:hover::before {
+    left: 100%;
   }
   
   .btn-glow {
     @apply relative overflow-hidden bg-primary text-primary-foreground transition-all duration-500;
     @apply shadow-primary hover:shadow-2xl hover:scale-105;
     @apply hover:shadow-[0_0_40px_hsl(var(--primary)/0.5)];
-    @apply before:absolute before:inset-0 before:bg-gradient-shimmer before:translate-x-[-100%] before:transition-transform before:duration-700;
-    @apply hover:before:translate-x-[100%];
+  }
+  
+  .btn-glow::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: var(--gradient-shimmer);
+    transition: left 0.7s ease;
+  }
+  
+  .btn-glow:hover::before {
+    left: 100%;
   }
   
   /* Gradient Backgrounds */
@@ -262,8 +327,19 @@ All colors MUST be HSL format for theme consistency
   .card-interactive {
     @apply relative overflow-hidden bg-card border border-border rounded-[var(--radius)] p-6;
     @apply transition-all duration-500 hover:border-primary hover:shadow-primary hover:scale-[1.02];
-    @apply before:absolute before:inset-0 before:bg-gradient-primary-subtle before:opacity-0 before:transition-opacity before:duration-500;
-    @apply hover:before:opacity-100;
+  }
+  
+  .card-interactive::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gradient-primary-subtle);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+  
+  .card-interactive:hover::before {
+    opacity: 1;
   }
   
   /* Text Variants */

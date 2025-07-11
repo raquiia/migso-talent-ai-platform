@@ -1,1 +1,4 @@
 project_id = "moumaajdtyfvuyhvllph"
+
+[functions.evaluate-candidate]
+verify_jwt = false

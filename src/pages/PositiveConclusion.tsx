@@ -61,7 +61,14 @@ const PositiveConclusion = () => {
         });
         
         // Récupérer les localisations depuis mission_preferences
-        setUserLocations(sessionData.missionProjection?.locations || ['Paris']);
+        const locations = [];
+        if (sessionData.missionProjection?.primaryCity && sessionData.missionProjection.primaryCity !== 'none') {
+          locations.push(`${sessionData.missionProjection.primaryCity} (${sessionData.missionProjection.primaryCountry})`);
+        }
+        if (sessionData.missionProjection?.secondaryCity && sessionData.missionProjection.secondaryCity !== 'none') {
+          locations.push(`${sessionData.missionProjection.secondaryCity} (${sessionData.missionProjection.secondaryCountry})`);
+        }
+        setUserLocations(locations.length > 0 ? locations : ['Paris']);
         
         setGdprConsent(true);
         setSemblyConsent(false);
@@ -136,6 +143,14 @@ const PositiveConclusion = () => {
 
       // 2. Sauvegarder les préférences de mission
       if (sessionData.missionProjection) {
+        const locations = [];
+        if (sessionData.missionProjection.primaryCity && sessionData.missionProjection.primaryCity !== 'none') {
+          locations.push(`${sessionData.missionProjection.primaryCity} (${sessionData.missionProjection.primaryCountry})`);
+        }
+        if (sessionData.missionProjection.secondaryCity && sessionData.missionProjection.secondaryCity !== 'none') {
+          locations.push(`${sessionData.missionProjection.secondaryCity} (${sessionData.missionProjection.secondaryCountry})`);
+        }
+        
         const { error: missionError } = await supabase
           .from('mission_preferences')
           .insert({
@@ -143,10 +158,12 @@ const PositiveConclusion = () => {
             availability: sessionData.missionProjection?.availability || new Date().toISOString(),
             salary: sessionData.missionProjection?.salary || 0,
             work_mode: sessionData.missionProjection?.workMode || 'hybrid',
-            locations: sessionData.missionProjection?.locations || ['Paris'],
+            locations: locations.length > 0 ? locations : ['Paris'],
             mobility_radius: sessionData.missionProjection?.mobilityRadius || 50,
             mission_duration: sessionData.missionProjection?.missionDuration || '',
             mission_type: sessionData.missionProjection?.missionType || '',
+            preferred_team_size: sessionData.missionProjection?.preferredTeamSize || '',
+            career_evolution: sessionData.missionProjection?.careerEvolution || [],
             team_preference: sessionData.missionProjection?.teamPreference || '',
             additional_info: sessionData.missionProjection?.additionalInfo || '',
           });

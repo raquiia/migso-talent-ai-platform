@@ -11,6 +11,7 @@ interface SessionData {
   cvAnalysis?: any;
   anonymousMode?: boolean;
   caseStudyResults?: any;
+  evaluationResult?: any;
   createdAt?: number;
 }
 

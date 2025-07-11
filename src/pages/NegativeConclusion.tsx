@@ -25,7 +25,9 @@ const NegativeConclusion = () => {
     }
   }, [sessionData.personalInfo]);
 
-  const mockScore = 45; // This will be calculated by AI later
+  // Get evaluation result from session data
+  const evaluationResult = sessionData.evaluationResult;
+  const mockScore = evaluationResult?.technicalScore || 45;
 
   const handleSubmit = async () => {
     if (!email || !gdprConsent) {
@@ -125,6 +127,14 @@ const NegativeConclusion = () => {
 
       // Sauvegarder les autres données si disponibles
       if (sessionData.missionProjection) {
+        const locations = [];
+        if (sessionData.missionProjection.primaryCity && sessionData.missionProjection.primaryCity !== 'none') {
+          locations.push(`${sessionData.missionProjection.primaryCity} (${sessionData.missionProjection.primaryCountry})`);
+        }
+        if (sessionData.missionProjection.secondaryCity && sessionData.missionProjection.secondaryCity !== 'none') {
+          locations.push(`${sessionData.missionProjection.secondaryCity} (${sessionData.missionProjection.secondaryCountry})`);
+        }
+        
         await supabase
           .from('mission_preferences')
           .insert({
@@ -132,8 +142,13 @@ const NegativeConclusion = () => {
             availability: sessionData.missionProjection?.availability || new Date().toISOString(),
             salary: sessionData.missionProjection?.salary || 0,
             work_mode: sessionData.missionProjection?.workMode || 'hybrid',
-            locations: sessionData.missionProjection?.locations || ['Paris'],
+            locations: locations.length > 0 ? locations : ['Aucune ville compatible'],
             mobility_radius: sessionData.missionProjection?.mobilityRadius || 50,
+            mission_type: sessionData.missionProjection?.missionType || '',
+            mission_duration: sessionData.missionProjection?.missionDuration || '',
+            preferred_team_size: sessionData.missionProjection?.preferredTeamSize || '',
+            career_evolution: sessionData.missionProjection?.careerEvolution || [],
+            additional_info: sessionData.missionProjection?.additionalInfo || '',
           });
       }
 
@@ -176,10 +191,10 @@ const NegativeConclusion = () => {
             </motion.div>
             
             <CardTitle className="text-3xl text-gradient-primary">
-              Merci pour votre intérêt ! 🌟
+              {evaluationResult?.rejectionReason === 'no_compatible_city' ? 'Désolé ! 🌍' : 'Merci pour votre intérêt ! 🌟'}
             </CardTitle>
             <CardDescription className="text-lg">
-              Votre profil présente un potentiel que nous souhaitons vous aider à développer
+              {evaluationResult?.rejectionMessage || 'Votre profil présente un potentiel que nous souhaitons vous aider à développer'}
             </CardDescription>
           </CardHeader>
 

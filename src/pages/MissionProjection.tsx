@@ -12,10 +12,11 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import GeographicalSelection from '@/components/GeographicalSelection';
 import { 
   ArrowLeft, 
   ArrowRight, 
-  MapPin, 
   Calendar, 
   Users, 
   Briefcase,
@@ -59,7 +60,10 @@ const MissionProjection = () => {
   const [formData, setFormData] = useState({
     availability: '',
     workMode: '',
-    locations: [] as string[],
+    primaryCountry: '',
+    primaryCity: '',
+    secondaryCountry: '',
+    secondaryCity: '',
     mobilityRadius: 0,
     missionType: '',
     missionDuration: '',
@@ -71,7 +75,14 @@ const MissionProjection = () => {
     transportPreferences: [] as string[]
   });
   
-  const [newLocation, setNewLocation] = useState('');
+  // Handle geographical selection
+  const handlePrimaryLocationChange = (country: string, city: string) => {
+    setFormData(prev => ({ ...prev, primaryCountry: country, primaryCity: city }));
+  };
+
+  const handleSecondaryLocationChange = (country: string, city: string) => {
+    setFormData(prev => ({ ...prev, secondaryCountry: country, secondaryCity: city }));
+  };
 
   // Generate profile badges based on session data
   const generateProfileBadges = () => {
@@ -182,22 +193,6 @@ const MissionProjection = () => {
     }
   }, [sessionData.missionProjection]);
 
-  const handleAddLocation = () => {
-    if (newLocation.trim() && !formData.locations.includes(newLocation.trim())) {
-      setFormData(prev => ({
-        ...prev,
-        locations: [...prev.locations, newLocation.trim()]
-      }));
-      setNewLocation('');
-    }
-  };
-
-  const handleRemoveLocation = (location: string) => {
-    setFormData(prev => ({
-      ...prev,
-      locations: prev.locations.filter(loc => loc !== location)
-    }));
-  };
 
   const handleCareerEvolutionChange = (option: string, checked: boolean) => {
     setFormData(prev => ({
@@ -208,8 +203,9 @@ const MissionProjection = () => {
     }));
   };
 
-  const handleContinue = () => {
-    if (!formData.availability || !formData.workMode || formData.locations.length === 0 || !formData.salary) {
+  const handleContinue = async () => {
+    // Basic validation
+    if (!formData.availability || !formData.workMode || !formData.primaryCountry || !formData.primaryCity || !formData.salary) {
       toast({
         title: "Informations manquantes",
         description: "Veuillez remplir tous les champs obligatoires.",
@@ -218,8 +214,51 @@ const MissionProjection = () => {
       return;
     }
 
+    // Save form data
     updateSessionData('missionProjection', formData);
-    navigate('/positive-conclusion'); // Will be determined by AI scoring later
+
+    try {
+      // Call candidate evaluation
+      const { data: evaluationResult, error } = await supabase.functions.invoke('evaluate-candidate', {
+        body: {
+          workMode: formData.workMode,
+          primaryCity: formData.primaryCity,
+          primaryCountry: formData.primaryCountry,
+          secondaryCity: formData.secondaryCity,
+          secondaryCountry: formData.secondaryCountry,
+          salary: formData.salary,
+          sessionData
+        }
+      });
+
+      if (error) {
+        console.error('Evaluation error:', error);
+        toast({
+          title: "Erreur d'évaluation",
+          description: "Une erreur est survenue lors de l'évaluation. Veuillez réessayer.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Store evaluation result in session
+      updateSessionData('evaluationResult', evaluationResult);
+
+      // Navigate based on eligibility
+      if (evaluationResult.isEligible) {
+        navigate('/positive-conclusion');
+      } else {
+        navigate('/negative-conclusion');
+      }
+
+    } catch (error) {
+      console.error('Evaluation error:', error);
+      toast({
+        title: "Erreur d'évaluation",
+        description: "Une erreur est survenue lors de l'évaluation. Veuillez réessayer.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleBack = () => {
@@ -332,32 +371,15 @@ const MissionProjection = () => {
                 </div>
               </div>
 
-              {/* Locations */}
-              <div className="space-y-3">
-                <Label className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4" />
-                  Zones géographiques d'intérêt *
-                </Label>
-                <div className="flex gap-2">
-                  <Input
-                    value={newLocation}
-                    onChange={(e) => setNewLocation(e.target.value)}
-                    placeholder="Ajouter une ville/région"
-                    onKeyPress={(e) => e.key === 'Enter' && handleAddLocation()}
-                  />
-                  <Button type="button" onClick={handleAddLocation} variant="outline">
-                    Ajouter
-                  </Button>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {formData.locations.map((location) => (
-                    <div key={location} className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm flex items-center gap-2">
-                      {location}
-                      <button onClick={() => handleRemoveLocation(location)} className="hover:text-red-500">×</button>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              {/* Geographical Selection */}
+              <GeographicalSelection
+                primaryCountry={formData.primaryCountry}
+                primaryCity={formData.primaryCity}
+                secondaryCountry={formData.secondaryCountry}
+                secondaryCity={formData.secondaryCity}
+                onPrimaryChange={handlePrimaryLocationChange}
+                onSecondaryChange={handleSecondaryLocationChange}
+              />
 
               {/* Mobility Radius */}
               <div className="space-y-2">
@@ -413,14 +435,16 @@ const MissionProjection = () => {
 
               {/* Salary */}
               <div className="space-y-2">
-                <Label htmlFor="salary">Prétentions salariales (€/jour) *</Label>
+                <Label htmlFor="salary">Prétentions salariales annuelles brutes (€) *</Label>
                 <Input
                   id="salary"
                   type="number"
-                  min="0"
-                  max="2000"
+                  min="20000"
+                  max="200000"
+                  step="1000"
                   value={formData.salary}
                   onChange={(e) => setFormData(prev => ({ ...prev, salary: parseInt(e.target.value) || 0 }))}
+                  placeholder="Ex: 40000"
                   required
                 />
               </div>

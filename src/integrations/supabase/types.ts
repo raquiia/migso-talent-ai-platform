@@ -50,6 +50,45 @@ export type Database = {
         }
         Relationships: []
       }
+      business_rules: {
+        Row: {
+          city_name: string
+          country_code: string
+          country_name: string
+          created_at: string
+          currency: string
+          id: string
+          is_active: boolean
+          max_salary_annual: number
+          min_salary_annual: number
+          updated_at: string
+        }
+        Insert: {
+          city_name: string
+          country_code: string
+          country_name: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_active?: boolean
+          max_salary_annual: number
+          min_salary_annual: number
+          updated_at?: string
+        }
+        Update: {
+          city_name?: string
+          country_code?: string
+          country_name?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_active?: boolean
+          max_salary_annual?: number
+          min_salary_annual?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       mission_preferences: {
         Row: {
           additional_info: string | null

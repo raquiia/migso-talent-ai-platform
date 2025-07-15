@@ -99,13 +99,17 @@ const DataCompletenessCard = ({ candidate, candidateId, onRefresh }: DataComplet
           (pmo_assessments.skills_budget_management && pmo_assessments.skills_budget_management > 0) || 
           (pmo_assessments.skills_risk_management && pmo_assessments.skills_risk_management > 0) ||
           pmo_assessments.ai_pmo_score ||
-          pmo_assessments.cv_pmo_score
+          pmo_assessments.cv_pmo_score ||
+          cvAnalysis?.pmoSkills?.skillsAssessment ||
+          cvAnalysis?.pmoCompatibilityScore?.overallScore
         )),
         source: ((pmo_assessments?.skills_planning && pmo_assessments.skills_planning > 0) ||
                 (pmo_assessments?.skills_budget_management && pmo_assessments.skills_budget_management > 0) ||
                 (pmo_assessments?.skills_risk_management && pmo_assessments.skills_risk_management > 0)) 
                 ? 'manual' 
-                : ((pmo_assessments?.ai_pmo_score || pmo_assessments?.cv_pmo_score) ? 'cv_analysis' : 'missing'),
+                : ((pmo_assessments?.ai_pmo_score || pmo_assessments?.cv_pmo_score || 
+                   cvAnalysis?.pmoSkills?.skillsAssessment || cvAnalysis?.pmoCompatibilityScore?.overallScore) 
+                   ? 'cv_analysis' : 'missing'),
         fields: ['Auto-évaluation compétences', 'Méthodologie préférée', 'Expérience équipes'],
         critical: true
       },

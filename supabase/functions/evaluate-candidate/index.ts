@@ -137,13 +137,13 @@ Deno.serve(async (req) => {
 
     // 2. PMO Skills Assessment (30% weight) - Max 30 points
     if (sessionData.pmoSkills) {
-      const skills = sessionData.pmoSkills;
+      const skills = sessionData.pmoSkills.skills || sessionData.pmoSkills;
       const pmoSkillsScore = Math.round((
-        (skills.skills_planning || 0) +
-        (skills.skills_risk_management || 0) +
-        (skills.skills_stakeholder_management || 0) +
-        (skills.skills_budget_management || 0) +
-        (skills.skills_governance || 0)
+        (skills.planning || skills.skills_planning || 0) +
+        (skills.risk || skills.skills_risk_management || 0) +
+        (skills.stakeholders || skills.skills_stakeholder_management || 0) +
+        (skills.budget || skills.skills_budget_management || 0) +
+        (skills.governance || skills.skills_governance || 0)
       ) / 5 * 3);
       technicalScore += pmoSkillsScore;
     }
@@ -176,11 +176,12 @@ Deno.serve(async (req) => {
         weaknessMessage += ' en compétences PMO pratiques';
       }
       if (sessionData.pmoSkills) {
-        const avgSkills = ((sessionData.pmoSkills.skills_planning || 0) +
-          (sessionData.pmoSkills.skills_risk_management || 0) +
-          (sessionData.pmoSkills.skills_stakeholder_management || 0) +
-          (sessionData.pmoSkills.skills_budget_management || 0) +
-          (sessionData.pmoSkills.skills_governance || 0)) / 5;
+        const skills = sessionData.pmoSkills.skills || sessionData.pmoSkills;
+        const avgSkills = ((skills.planning || skills.skills_planning || 0) +
+          (skills.risk || skills.skills_risk_management || 0) +
+          (skills.stakeholders || skills.skills_stakeholder_management || 0) +
+          (skills.budget || skills.skills_budget_management || 0) +
+          (skills.governance || skills.skills_governance || 0)) / 5;
         if (avgSkills < 6) {
           weaknessMessage += ' en auto-évaluation des compétences';
         }

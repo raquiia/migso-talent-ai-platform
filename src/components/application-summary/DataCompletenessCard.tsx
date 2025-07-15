@@ -64,8 +64,13 @@ const DataCompletenessCard = ({ candidate, candidateId, onRefresh }: DataComplet
       },
       {
         name: "Compétences et outils",
-        completed: !!((profile?.methodologies && profile.methodologies.length > 0) || (profile?.tools && profile.tools.length > 0)),
-        source: (profile?.methodologies && profile.methodologies.length > 0) ? 'manual' : (cvAnalysis?.skills ? 'cv_analysis' : 'missing'),
+        completed: !!((profile?.methodologies && profile.methodologies.length > 0) || 
+                    (profile?.tools && profile.tools.length > 0) ||
+                    (cvAnalysis?.methodologies && cvAnalysis.methodologies.length > 0) ||
+                    (cvAnalysis?.tools && cvAnalysis.tools.length > 0)),
+        source: ((profile?.methodologies && profile.methodologies.length > 0) || (profile?.tools && profile.tools.length > 0)) 
+                ? 'manual' 
+                : ((cvAnalysis?.methodologies || cvAnalysis?.tools) ? 'cv_analysis' : 'missing'),
         fields: ['Méthodologies', 'Outils maîtrisés'],
         critical: true
       },
@@ -78,19 +83,29 @@ const DataCompletenessCard = ({ candidate, candidateId, onRefresh }: DataComplet
       },
       {
         name: "Formation",
-        completed: !!(profile?.education_level),
-        source: profile?.education_level ? 'manual' : (cvAnalysis?.education ? 'cv_analysis' : 'missing'),
+        completed: !!(profile?.education_level || 
+                     (profile?.diploma_title && profile?.diploma_school) ||
+                     cvAnalysis?.educationLevel),
+        source: profile?.education_level ? 'manual' : 
+                ((profile?.diploma_title && profile?.diploma_school) ? 'manual' : 
+                (cvAnalysis?.educationLevel ? 'cv_analysis' : 'missing')),
         fields: ['Niveau d\'études', 'Domaine d\'études'],
         critical: false
       },
       {
         name: "Évaluation PMO",
         completed: !!(pmo_assessments && (
-          pmo_assessments.skills_planning || 
-          pmo_assessments.skills_budget_management || 
-          pmo_assessments.skills_risk_management
+          (pmo_assessments.skills_planning && pmo_assessments.skills_planning > 0) || 
+          (pmo_assessments.skills_budget_management && pmo_assessments.skills_budget_management > 0) || 
+          (pmo_assessments.skills_risk_management && pmo_assessments.skills_risk_management > 0) ||
+          pmo_assessments.ai_pmo_score ||
+          pmo_assessments.cv_pmo_score
         )),
-        source: pmo_assessments?.skills_planning ? 'manual' : 'missing',
+        source: ((pmo_assessments?.skills_planning && pmo_assessments.skills_planning > 0) ||
+                (pmo_assessments?.skills_budget_management && pmo_assessments.skills_budget_management > 0) ||
+                (pmo_assessments?.skills_risk_management && pmo_assessments.skills_risk_management > 0)) 
+                ? 'manual' 
+                : ((pmo_assessments?.ai_pmo_score || pmo_assessments?.cv_pmo_score) ? 'cv_analysis' : 'missing'),
         fields: ['Auto-évaluation compétences', 'Méthodologie préférée', 'Expérience équipes'],
         critical: true
       },
@@ -103,8 +118,8 @@ const DataCompletenessCard = ({ candidate, candidateId, onRefresh }: DataComplet
       },
       {
         name: "CV uploadé",
-        completed: !!(profile?.cv_file_path),
-        source: profile?.cv_file_path ? 'manual' : 'missing',
+        completed: !!(cvAnalysis || profile?.cv_file_path),
+        source: cvAnalysis ? 'cv_analysis' : (profile?.cv_file_path ? 'manual' : 'missing'),
         fields: ['Fichier CV'],
         critical: true
       }

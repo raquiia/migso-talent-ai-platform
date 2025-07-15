@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,12 +12,14 @@ import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
-import { ArrowLeft, ArrowRight, Settings, DollarSign, Users, Globe, Wifi, MessageCircle, Award, ChevronDown, ChevronRight } from 'lucide-react';
+import { useSectionStatus } from '@/hooks/useSectionStatus';
+import { ArrowLeft, ArrowRight, Settings, DollarSign, Users, Globe, Wifi, MessageCircle, Award, ChevronDown, ChevronRight, Clock, CheckCircle2 } from 'lucide-react';
 
 const PMOExperience = () => {
   const navigate = useNavigate();
   const { sessionData, updateSessionData } = useSession();
   const { toast } = useToast();
+  const [isSaving, setIsSaving] = useState(false);
   
   const [formData, setFormData] = useState({
     projectMethodology: '',
@@ -48,6 +50,21 @@ const PMOExperience = () => {
       setFormData(sessionData.pmoExperience);
     }
   }, [sessionData.pmoExperience]);
+
+  const { getSectionStatus, overallProgress, hasErrors } = useSectionStatus(formData);
+
+  // Auto-save functionality
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (Object.keys(formData).some(key => formData[key as keyof typeof formData])) {
+        setIsSaving(true);
+        updateSessionData('pmoExperience', formData);
+        setTimeout(() => setIsSaving(false), 500);
+      }
+    }, 1000);
+
+    return () => clearTimeout(timeoutId);
+  }, [formData, updateSessionData]);
 
   // Auto-open sections based on form data
   useEffect(() => {
@@ -148,8 +165,31 @@ const PMOExperience = () => {
                   Étape 5/7 - Partagez votre expérience concrète en gestion de projet
                 </p>
               </div>
+              <div className="flex items-center gap-2">
+                <AnimatePresence>
+                  {isSaving && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.8 }}
+                      className="flex items-center gap-1 text-sm text-muted-foreground"
+                    >
+                      <Clock className="w-3 h-3 animate-spin" />
+                      Sauvegarde...
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                <Badge variant={hasErrors ? "destructive" : "default"} className="text-xs">
+                  {overallProgress}% complété
+                </Badge>
+              </div>
             </div>
-            <Progress value={71} className="h-2 mb-4" />
+            <div className="space-y-2">
+              <Progress value={overallProgress} className="h-2" />
+              <p className="text-xs text-muted-foreground text-right">
+                Progression globale: {overallProgress}%
+              </p>
+            </div>
           </div>
 
           <Card className="card-elevated">
@@ -169,18 +209,49 @@ const PMOExperience = () => {
                 onOpenChange={(open) => setOpenSections(prev => ({ ...prev, methodology: open }))}
               >
                 <CollapsibleTrigger className="w-full">
-                  <div className="flex items-center gap-3 p-4 rounded-lg border border-border hover:bg-accent/50 transition-colors">
-                    <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                      <Settings className="w-5 h-5 text-primary" />
+                  <motion.div 
+                    className={`flex items-center gap-3 p-4 rounded-lg border transition-all hover:shadow-md ${
+                      getSectionStatus.methodology.status === 'complete' 
+                        ? 'border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-950/20' 
+                        : getSectionStatus.methodology.status === 'partial'
+                        ? 'border-orange-200 bg-orange-50/50 dark:border-orange-800 dark:bg-orange-950/20'
+                        : getSectionStatus.methodology.status === 'incomplete'
+                        ? 'border-red-200 bg-red-50/50 dark:border-red-800 dark:bg-red-950/20 animate-pulse'
+                        : 'border-border hover:bg-accent/50'
+                    }`}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
+                  >
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      getSectionStatus.methodology.status === 'complete'
+                        ? 'bg-green-100 dark:bg-green-900/30'
+                        : getSectionStatus.methodology.status === 'partial'
+                        ? 'bg-orange-100 dark:bg-orange-900/30'
+                        : 'bg-primary/10'
+                    }`}>
+                      <Settings className={`w-5 h-5 ${
+                        getSectionStatus.methodology.status === 'complete'
+                          ? 'text-green-600 dark:text-green-400'
+                          : getSectionStatus.methodology.status === 'partial'
+                          ? 'text-orange-600 dark:text-orange-400'
+                          : 'text-primary'
+                      }`} />
                     </div>
                     <div className="flex-1 text-left">
-                      <h3 className="text-base font-semibold">Expérience générale</h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-base font-semibold">Expérience générale</h3>
+                        <span className="text-sm">{getSectionStatus.methodology.icon}</span>
+                        <Badge variant={getSectionStatus.methodology.color as any} className="text-xs">
+                          {getSectionStatus.methodology.progress}%
+                        </Badge>
+                      </div>
                       <p className="text-sm text-muted-foreground">
                         Méthodologie et approche projets
                       </p>
+                      <Progress value={getSectionStatus.methodology.progress} className="h-1 mt-1" />
                     </div>
                     {openSections.methodology ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                  </div>
+                  </motion.div>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="mt-4 space-y-6">
                   <div className="space-y-3">
@@ -229,18 +300,47 @@ const PMOExperience = () => {
                 onOpenChange={(open) => setOpenSections(prev => ({ ...prev, budget: open }))}
               >
                 <CollapsibleTrigger className="w-full">
-                  <div className="flex items-center gap-3 p-4 rounded-lg border border-border hover:bg-accent/50 transition-colors">
-                    <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                      <DollarSign className="w-5 h-5 text-primary" />
+                  <motion.div 
+                    className={`flex items-center gap-3 p-4 rounded-lg border transition-all hover:shadow-md ${
+                      getSectionStatus.budget.status === 'complete' 
+                        ? 'border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-950/20' 
+                        : getSectionStatus.budget.status === 'partial'
+                        ? 'border-orange-200 bg-orange-50/50 dark:border-orange-800 dark:bg-orange-950/20'
+                        : 'border-border hover:bg-accent/50'
+                    }`}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
+                  >
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      getSectionStatus.budget.status === 'complete'
+                        ? 'bg-green-100 dark:bg-green-900/30'
+                        : getSectionStatus.budget.status === 'partial'
+                        ? 'bg-orange-100 dark:bg-orange-900/30'
+                        : 'bg-primary/10'
+                    }`}>
+                      <DollarSign className={`w-5 h-5 ${
+                        getSectionStatus.budget.status === 'complete'
+                          ? 'text-green-600 dark:text-green-400'
+                          : getSectionStatus.budget.status === 'partial'
+                          ? 'text-orange-600 dark:text-orange-400'
+                          : 'text-primary'
+                      }`} />
                     </div>
                     <div className="flex-1 text-left">
-                      <h3 className="text-base font-semibold">Gestion budgétaire</h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-base font-semibold">Gestion budgétaire</h3>
+                        <span className="text-sm">{getSectionStatus.budget.icon}</span>
+                        <Badge variant={getSectionStatus.budget.color as any} className="text-xs">
+                          {getSectionStatus.budget.progress}%
+                        </Badge>
+                      </div>
                       <p className="text-sm text-muted-foreground">
                         Expérience en gestion de budgets projets
                       </p>
+                      <Progress value={getSectionStatus.budget.progress} className="h-1 mt-1" />
                     </div>
                     {openSections.budget ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                  </div>
+                  </motion.div>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="mt-4 space-y-6">
                   <div className="space-y-3">
@@ -292,18 +392,47 @@ const PMOExperience = () => {
                 onOpenChange={(open) => setOpenSections(prev => ({ ...prev, team: open }))}
               >
                 <CollapsibleTrigger className="w-full">
-                  <div className="flex items-center gap-3 p-4 rounded-lg border border-border hover:bg-accent/50 transition-colors">
-                    <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                      <Users className="w-5 h-5 text-primary" />
+                  <motion.div 
+                    className={`flex items-center gap-3 p-4 rounded-lg border transition-all hover:shadow-md ${
+                      getSectionStatus.team.status === 'complete' 
+                        ? 'border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-950/20' 
+                        : getSectionStatus.team.status === 'partial'
+                        ? 'border-orange-200 bg-orange-50/50 dark:border-orange-800 dark:bg-orange-950/20'
+                        : 'border-border hover:bg-accent/50'
+                    }`}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
+                  >
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      getSectionStatus.team.status === 'complete'
+                        ? 'bg-green-100 dark:bg-green-900/30'
+                        : getSectionStatus.team.status === 'partial'
+                        ? 'bg-orange-100 dark:bg-orange-900/30'
+                        : 'bg-primary/10'
+                    }`}>
+                      <Users className={`w-5 h-5 ${
+                        getSectionStatus.team.status === 'complete'
+                          ? 'text-green-600 dark:text-green-400'
+                          : getSectionStatus.team.status === 'partial'
+                          ? 'text-orange-600 dark:text-orange-400'
+                          : 'text-primary'
+                      }`} />
                     </div>
                     <div className="flex-1 text-left">
-                      <h3 className="text-base font-semibold">Gestion d'équipe</h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-base font-semibold">Gestion d'équipe</h3>
+                        <span className="text-sm">{getSectionStatus.team.icon}</span>
+                        <Badge variant={getSectionStatus.team.color as any} className="text-xs">
+                          {getSectionStatus.team.progress}%
+                        </Badge>
+                      </div>
                       <p className="text-sm text-muted-foreground">
                         Expérience en management d'équipes
                       </p>
+                      <Progress value={getSectionStatus.team.progress} className="h-1 mt-1" />
                     </div>
                     {openSections.team ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                  </div>
+                  </motion.div>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="mt-4 space-y-6">
                   <div className="space-y-3">
@@ -384,24 +513,53 @@ const PMOExperience = () => {
                 </CollapsibleContent>
               </Collapsible>
 
-              {/* Section 4: Communication & Certifications */}
+              {/* Section 4: Communication */}
               <Collapsible 
                 open={openSections.communication} 
                 onOpenChange={(open) => setOpenSections(prev => ({ ...prev, communication: open }))}
               >
                 <CollapsibleTrigger className="w-full">
-                  <div className="flex items-center gap-3 p-4 rounded-lg border border-border hover:bg-accent/50 transition-colors">
-                    <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                      <MessageCircle className="w-5 h-5 text-primary" />
+                  <motion.div 
+                    className={`flex items-center gap-3 p-4 rounded-lg border transition-all hover:shadow-md ${
+                      getSectionStatus.communication.status === 'complete' 
+                        ? 'border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-950/20' 
+                        : getSectionStatus.communication.status === 'not-applicable'
+                        ? 'border-gray-200 bg-gray-50/50 dark:border-gray-700 dark:bg-gray-900/20'
+                        : 'border-border hover:bg-accent/50'
+                    }`}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
+                  >
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      getSectionStatus.communication.status === 'complete'
+                        ? 'bg-green-100 dark:bg-green-900/30'
+                        : getSectionStatus.communication.status === 'not-applicable'
+                        ? 'bg-gray-100 dark:bg-gray-900/30'
+                        : 'bg-primary/10'
+                    }`}>
+                      <MessageCircle className={`w-5 h-5 ${
+                        getSectionStatus.communication.status === 'complete'
+                          ? 'text-green-600 dark:text-green-400'
+                          : getSectionStatus.communication.status === 'not-applicable'
+                          ? 'text-gray-500'
+                          : 'text-primary'
+                      }`} />
                     </div>
                     <div className="flex-1 text-left">
-                      <h3 className="text-base font-semibold">Communication & Certifications</h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-base font-semibold">Communication stakeholders</h3>
+                        <span className="text-sm">{getSectionStatus.communication.icon}</span>
+                        <Badge variant={getSectionStatus.communication.color as any} className="text-xs">
+                          {getSectionStatus.communication.progress}%
+                        </Badge>
+                      </div>
                       <p className="text-sm text-muted-foreground">
-                        Stakeholders et qualifications
+                        Fréquence et méthodes de communication
                       </p>
+                      <Progress value={getSectionStatus.communication.progress} className="h-1 mt-1" />
                     </div>
                     {openSections.communication ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                  </div>
+                  </motion.div>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="mt-4 space-y-6">
                   <div className="space-y-3">
@@ -424,7 +582,52 @@ const PMOExperience = () => {
                       </SelectContent>
                     </Select>
                   </div>
+                </CollapsibleContent>
+              </Collapsible>
 
+              {/* Section 5: Certifications */}
+              <Collapsible 
+                open={openSections.certifications} 
+                onOpenChange={(open) => setOpenSections(prev => ({ ...prev, certifications: open }))}
+              >
+                <CollapsibleTrigger className="w-full">
+                  <motion.div 
+                    className={`flex items-center gap-3 p-4 rounded-lg border transition-all hover:shadow-md ${
+                      getSectionStatus.certifications.status === 'complete' 
+                        ? 'border-green-200 bg-green-50/50 dark:border-green-800 dark:bg-green-950/20' 
+                        : 'border-border hover:bg-accent/50'
+                    }`}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
+                  >
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      getSectionStatus.certifications.status === 'complete'
+                        ? 'bg-green-100 dark:bg-green-900/30'
+                        : 'bg-primary/10'
+                    }`}>
+                      <Award className={`w-5 h-5 ${
+                        getSectionStatus.certifications.status === 'complete'
+                          ? 'text-green-600 dark:text-green-400'
+                          : 'text-primary'
+                      }`} />
+                    </div>
+                    <div className="flex-1 text-left">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-base font-semibold">Certifications</h3>
+                        <span className="text-sm">{getSectionStatus.certifications.icon}</span>
+                        <Badge variant={getSectionStatus.certifications.color as any} className="text-xs">
+                          {getSectionStatus.certifications.progress}%
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Certifications professionnelles obtenues
+                      </p>
+                      <Progress value={getSectionStatus.certifications.progress} className="h-1 mt-1" />
+                    </div>
+                    {openSections.certifications ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  </motion.div>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-4 space-y-6">
                   <div className="space-y-4">
                     <div>
                       <Label className="text-base font-medium">

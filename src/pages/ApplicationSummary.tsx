@@ -19,6 +19,8 @@ import ChallengesCard from "@/components/application-summary/ChallengesCard";
 import EnglishSection from "@/components/application-summary/EnglishSection";
 import PMOSkillsSection from "@/components/application-summary/PMOSkillsSection";
 import MobilitySection from "@/components/application-summary/MobilitySection";
+import DataCompletenessCard from "@/components/application-summary/DataCompletenessCard";
+import ActivityHistoryCard from "@/components/application-summary/ActivityHistoryCard";
 
 const ApplicationSummary = () => {
   const { candidateId } = useParams<{ candidateId: string }>();
@@ -107,6 +109,9 @@ const ApplicationSummary = () => {
             {/* Score Comparison */}
             <ScoreComparisonCard candidate={data} />
 
+            {/* Data Completeness Card */}
+            <DataCompletenessCard candidate={data} candidateId={candidateId!} onRefresh={refreshData} />
+
             {/* Grid Layout - Reorganized by data collection process */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Left Column - Core Info & Experience */}
@@ -122,6 +127,7 @@ const ApplicationSummary = () => {
               {/* Right Column - Assessment & Preferences */}
               <div className="space-y-6">
                 <PMOSkillsSection candidate={data} />
+                <ActivityHistoryCard candidate={data} />
                 <StrengthsCard candidate={data} />
                 <ChallengesCard candidate={data} />
                 <MotivationSection candidate={data} />

@@ -128,15 +128,22 @@ const PMOSkillsSection = ({ candidate }: PMOSkillsSectionProps) => {
       <CardContent className="space-y-6">
         {/* Skills Assessment with Data Source Indicators */}
         <div>
-          <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
-            Évaluation des compétences PMO
-            {cvAnalysis?.pmoSkills?.skillsAssessment && (
-              <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
-                <Brain className="h-3 w-3 mr-1" />
-                IA détectée
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="text-sm font-medium flex items-center gap-2">
+              Évaluation des compétences PMO
+              {cvAnalysis?.pmoSkills?.skillsAssessment && (
+                <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                  <Brain className="h-3 w-3 mr-1" />
+                  IA détectée
+                </Badge>
+              )}
+            </h4>
+            {skills.every(skill => skill.value === 0) && (
+              <Badge variant="outline" className="text-xs bg-orange-50 text-orange-700 border-orange-200">
+                Auto-évaluation non complétée
               </Badge>
             )}
-          </h4>
+          </div>
           <div className="space-y-3">
             {skills.map((skill) => (
               <div key={skill.name}>

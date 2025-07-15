@@ -45,8 +45,10 @@ const CandidateHeader = ({ candidate }: CandidateHeaderProps) => {
   };
 
   const getFullName = () => {
-    if (profile?.full_name) return profile.full_name;
+    // Try to get full name from profile first
+    if (profile?.full_name && profile.full_name.trim()) return profile.full_name;
     
+    // Try to construct from first and last name
     const firstName = profile?.first_name || "";
     const lastName = profile?.last_name || "";
     
@@ -54,7 +56,12 @@ const CandidateHeader = ({ candidate }: CandidateHeaderProps) => {
       return `${firstName} ${lastName}`;
     }
     
-    return firstName || lastName || "Nom non renseigné";
+    // Fallback to either first or last name
+    if (firstName || lastName) {
+      return firstName || lastName;
+    }
+    
+    return "Nom non renseigné";
   };
 
   const getInitials = (name: string | null) => {

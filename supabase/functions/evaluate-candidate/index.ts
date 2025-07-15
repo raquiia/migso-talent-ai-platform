@@ -49,11 +49,13 @@ Deno.serve(async (req) => {
       workMode,
       primaryCity,
       primaryCountry,
-      salary
+      salary,
+      cvScore: sessionData.cvAnalysis?.pmoCompatibilityScore?.overallScore
     });
 
     // Check 1: Full remote work is not acceptable
     if (workMode === 'remote') {
+      console.log('❌ REJECTED: Full remote work mode');
       return new Response(JSON.stringify({
         isEligible: false,
         rejectionReason: 'work_mode_remote',
@@ -65,6 +67,7 @@ Deno.serve(async (req) => {
 
     // Check 2: No compatible city selected
     if (primaryCity === 'none') {
+      console.log('❌ REJECTED: No compatible city selected');
       return new Response(JSON.stringify({
         isEligible: false,
         rejectionReason: 'no_compatible_city',
@@ -84,7 +87,7 @@ Deno.serve(async (req) => {
       .single();
 
     if (cityError || !cityRule) {
-      console.error('City rule not found:', cityError);
+      console.error('❌ REJECTED: City rule not found:', cityError);
       return new Response(JSON.stringify({
         isEligible: false,
         rejectionReason: 'city_not_found',
@@ -96,6 +99,7 @@ Deno.serve(async (req) => {
     }
 
     if (salary < cityRule.min_salary_annual || salary > cityRule.max_salary_annual) {
+      console.log(`❌ REJECTED: Salary out of range - ${salary} not in [${cityRule.min_salary_annual}, ${cityRule.max_salary_annual}]`);
       const currencySymbol = cityRule.currency === 'CHF' ? 'CHF' : '€';
       return new Response(JSON.stringify({
         isEligible: false,
@@ -111,6 +115,7 @@ Deno.serve(async (req) => {
     const cvScore = cvAnalysis?.pmoCompatibilityScore;
     
     if (cvScore && !cvScore.isEducationEligible) {
+      console.log('❌ REJECTED: Education insufficient');
       return new Response(JSON.stringify({
         isEligible: false,
         rejectionReason: 'education_insufficient',
@@ -152,8 +157,15 @@ Deno.serve(async (req) => {
 
     const scorePercentage = maxScore > 0 ? Math.round((technicalScore / maxScore) * 100) : 0;
 
+    console.log(`📊 Technical Score Calculation:
+      CV Score: ${cvScore?.overallScore || 0} (${Math.round((cvScore?.overallScore || 0) * 0.3)} points)
+      PMO Skills: ${sessionData.pmoSkills ? 'Present' : 'Missing'}
+      Case Study: ${sessionData.caseStudyResults?.scorePercentage || 0}%
+      Final Score: ${scorePercentage}% (${technicalScore}/${maxScore})`);
+
     // Technical score threshold: 60%
     if (scorePercentage < 60) {
+      console.log(`❌ REJECTED: Technical score insufficient - ${scorePercentage}% < 60%`);
       let weaknessMessage = 'Votre profil technique nécessite un renforcement';
       
       // Identify specific weaknesses
@@ -185,6 +197,7 @@ Deno.serve(async (req) => {
     }
 
     // Candidate is eligible!
+    console.log(`✅ ACCEPTED: Candidate eligible with ${scorePercentage}% technical score`);
     return new Response(JSON.stringify({
       isEligible: true,
       technicalScore: scorePercentage,

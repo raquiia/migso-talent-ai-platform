@@ -168,6 +168,14 @@ export const useAdminData = () => {
       }) as CandidateData[];
 
       console.log('Candidats transformés:', transformedData.length);
+      console.log('Détails des candidats:', transformedData.map(c => ({
+        id: c.id,
+        email: c.email,
+        full_name: c.full_name,
+        first_name: c.first_name,
+        last_name: c.last_name,
+        status: c.application_status
+      })));
       setCandidates(transformedData);
     } catch (err) {
       console.error('Error fetching candidates:', err);

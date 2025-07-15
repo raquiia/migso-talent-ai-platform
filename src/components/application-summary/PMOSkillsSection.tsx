@@ -44,23 +44,24 @@ const PMOSkillsSection = ({ candidate }: PMOSkillsSectionProps) => {
   };
 
   // Real case studies data from database
-  const caseStudiesData = pmo_assessments?.case_studies_answers;
-  const hasCaseStudies = caseStudiesData && typeof caseStudiesData === 'object' && Object.keys(caseStudiesData).length > 0;
+  const caseStudiesData = pmo_assessments?.case_studies_answers as any;
+  const hasCaseStudies = caseStudiesData && typeof caseStudiesData === 'object' && caseStudiesData.answers;
   
   // Parse case studies data if available
-  const caseStudies = hasCaseStudies ? 
-    Object.entries(caseStudiesData).map(([key, value]) => {
+  const caseStudies = hasCaseStudies && caseStudiesData.answers ? 
+    Object.entries(caseStudiesData.answers).map(([key, value]) => {
       const studyData = value as any;
       return {
         title: key,
         score: studyData?.score || 0,
         answer: studyData?.answer || '',
+        explanation: studyData?.explanation || '',
         data: studyData
       };
     }) : [];
 
-  const averageCaseScore = caseStudies.length > 0 ? 
-    caseStudies.reduce((acc, study) => acc + study.score, 0) / caseStudies.length : 0;
+  const averageCaseScore = hasCaseStudies ? (caseStudiesData.scorePercentage || 0) : 0;
+  const caseStudiesInterpretation = hasCaseStudies ? caseStudiesData.interpretation : null;
 
   const getScoreBadge = (score: number) => {
     if (score >= 80) return <Badge className="bg-green-500">Excellent</Badge>;
@@ -295,33 +296,53 @@ const PMOSkillsSection = ({ candidate }: PMOSkillsSectionProps) => {
           </div>
           
           {hasCaseStudies ? (
-            <Accordion type="single" collapsible>
-              {caseStudies.map((study, index) => (
-                <AccordionItem key={index} value={`case-${index}`}>
-                  <AccordionTrigger className="text-sm">
-                    <div className="flex items-center justify-between w-full mr-4">
-                      <span>{study.title}</span>
-                      {getScoreBadge(study.score)}
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    <div className="bg-muted/50 p-3 rounded-lg space-y-2">
-                      <p className="text-sm">
-                        <strong>Score:</strong> {study.score}/100
-                      </p>
-                      {study.answer && (
-                        <div>
-                          <p className="text-sm font-medium mb-1">Réponse du candidat:</p>
-                          <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                            {study.answer}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
+            <div>
+              <Accordion type="single" collapsible>
+                {caseStudies.map((study, index) => (
+                  <AccordionItem key={index} value={`case-${index}`}>
+                    <AccordionTrigger className="text-sm">
+                      <div className="flex items-center justify-between w-full mr-4">
+                        <span>{study.title}</span>
+                        {getScoreBadge(study.score)}
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent>
+                      <div className="bg-muted/50 p-3 rounded-lg space-y-2">
+                        <p className="text-sm">
+                          <strong>Score:</strong> {study.score}/100
+                        </p>
+                        {study.answer && (
+                          <div>
+                            <p className="text-sm font-medium mb-1">Réponse du candidat:</p>
+                            <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                              {study.answer}
+                            </p>
+                          </div>
+                        )}
+                        {study.explanation && (
+                          <div>
+                            <p className="text-sm font-medium mb-1">Explication:</p>
+                            <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                              {study.explanation}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+              
+              {/* Global Interpretation */}
+              {caseStudiesInterpretation && (
+                <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <h5 className="text-sm font-medium text-blue-800 mb-2">Évaluation globale</h5>
+                  <p className="text-sm text-blue-700">
+                    {caseStudiesInterpretation}
+                  </p>
+                </div>
+              )}
+            </div>
           ) : (
             <div className="bg-muted/30 p-4 rounded-lg text-center">
               <p className="text-sm text-muted-foreground">

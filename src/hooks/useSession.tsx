@@ -6,6 +6,7 @@ interface SessionData {
   qualifications?: any;
   sectors?: any;
   pmoSkills?: any;
+  pmoExperience?: any;
   missionProjection?: any;
   gdprConsent?: boolean;
   cvAnalysis?: any;
@@ -149,6 +150,7 @@ export const SessionProvider = ({ children }: { children: React.ReactNode }) => 
       case 'qualifications': return !!sessionData.qualifications;
       case 'sectors': return !!sessionData.sectors;
       case 'pmo-skills': return !!sessionData.pmoSkills;
+      case 'pmo-experience': return !!sessionData.pmoExperience;
       case 'mission-projection': return !!sessionData.missionProjection;
       default: return false;
     }

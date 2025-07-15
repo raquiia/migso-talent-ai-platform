@@ -197,6 +197,23 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Save session data to database before final evaluation
+    try {
+      const { data: saveResult, error: saveError } = await supabase.functions.invoke('save-session-data', {
+        body: { sessionData }
+      });
+
+      if (saveError) {
+        console.error('❌ Error saving session data:', saveError);
+        // Continue with evaluation even if saving fails
+      } else {
+        console.log('✅ Session data saved successfully:', saveResult);
+      }
+    } catch (saveError) {
+      console.error('❌ Error calling save-session-data:', saveError);
+      // Continue with evaluation even if saving fails
+    }
+
     // Candidate is eligible!
     console.log(`✅ ACCEPTED: Candidate eligible with ${scorePercentage}% technical score`);
     return new Response(JSON.stringify({

@@ -61,7 +61,10 @@ const PMOSkillsSection = ({ candidate }: PMOSkillsSectionProps) => {
     }) : [];
 
   const averageCaseScore = hasCaseStudies ? (caseStudiesData.scorePercentage || 0) : 0;
-  const caseStudiesInterpretation = hasCaseStudies ? caseStudiesData.interpretation : null;
+  const caseStudiesInterpretation = hasCaseStudies ? 
+    (typeof caseStudiesData.interpretation === 'string' ? 
+      caseStudiesData.interpretation : 
+      caseStudiesData.interpretation?.description || 'Évaluation non disponible') : null;
 
   const getScoreBadge = (score: number) => {
     if (score >= 80) return <Badge className="bg-green-500">Excellent</Badge>;

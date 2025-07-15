@@ -207,7 +207,45 @@ const PersonalInfo = () => {
     setUploading(true);
 
     try {
+      // Generate unique file path for storage
+      const fileExtension = file.name.split('.').pop();
+      const uniqueFileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExtension}`;
+      const filePath = `candidates/${uniqueFileName}`;
+
+      // Upload file to Supabase storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('candidate-cvs')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (uploadError) {
+        console.error('Upload error:', uploadError);
+        toast({
+          title: "Erreur d'upload",
+          description: "Impossible de sauvegarder le CV. Réessayez.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Update form data with the storage path
+      setFormData(prev => ({
+        ...prev,
+        cvFileName: file.name,
+        cvFilePath: filePath
+      }));
+
+      // Then proceed with analysis
       await extractAndAnalyzeCV(file);
+    } catch (error) {
+      console.error('File upload error:', error);
+      toast({
+        title: "Erreur",
+        description: "Une erreur est survenue lors du téléchargement",
+        variant: "destructive"
+      });
     } finally {
       setUploading(false);
     }

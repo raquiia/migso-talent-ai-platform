@@ -3,10 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { FileText, Eye, Brain, RefreshCw } from "lucide-react";
+import { FileText, Eye, Brain, RefreshCw, Download } from "lucide-react";
 import { CandidateFullData } from "@/hooks/useCandidateData";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 
 interface CVSectionProps {
   candidate: CandidateFullData;
@@ -17,7 +18,9 @@ const CVSection = ({ candidate, onRefresh }: CVSectionProps) => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [extractedText, setExtractedText] = useState<string>("");
   const [isExtracting, setIsExtracting] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const { toast } = useToast();
+  const { isAdmin } = useAdminCheck();
   const { profile, pmo_assessments } = candidate;
 
   const analyzeCV = async () => {
@@ -90,6 +93,50 @@ const CVSection = ({ candidate, onRefresh }: CVSectionProps) => {
       setExtractedText("Erreur lors de l'extraction");
     } finally {
       setIsExtracting(false);
+    }
+  };
+
+  const downloadOriginalCV = async () => {
+    if (!profile?.cv_file_path) {
+      toast({
+        title: "Erreur",
+        description: "Aucun CV disponible pour le téléchargement",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsDownloading(true);
+    try {
+      const { data, error } = await supabase.storage
+        .from('candidate-cvs')
+        .download(profile.cv_file_path);
+
+      if (error) throw error;
+
+      // Create download link
+      const url = URL.createObjectURL(data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = profile.cv_filename || 'CV.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      toast({
+        title: "Téléchargement réussi",
+        description: "Le CV original a été téléchargé"
+      });
+    } catch (error) {
+      console.error('Error downloading CV:', error);
+      toast({
+        title: "Erreur",
+        description: "Impossible de télécharger le CV original",
+        variant: "destructive"
+      });
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -167,6 +214,20 @@ const CVSection = ({ candidate, onRefresh }: CVSectionProps) => {
               </div>
             </DialogContent>
           </Dialog>
+
+          {/* Admin Download Button */}
+          {isAdmin && (
+            <Button 
+              onClick={downloadOriginalCV}
+              disabled={isDownloading || !profile?.cv_file_path}
+              size="sm"
+              variant="secondary"
+              className="flex items-center gap-2"
+            >
+              <Download className={`h-4 w-4 ${isDownloading ? 'animate-spin' : ''}`} />
+              {isDownloading ? "Téléchargement..." : "Télécharger CV original"}
+            </Button>
+          )}
         </div>
 
         {/* CV Analysis Summary */}

@@ -259,6 +259,57 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-4">
+          <div className="bg-blue-50/50 dark:bg-blue-950/30 p-4 rounded-lg">
+            <h3 className="font-semibold mb-3 text-blue-800 dark:text-blue-200">🎯 Expérience Professionnelle</h3>
+            <div className="space-y-3 text-sm">
+              <div className="grid grid-cols-2 gap-2">
+                <p><strong>Expérience:</strong> {candidate.years_of_experience ? `${candidate.years_of_experience} ans` : "N/A"}</p>
+                <p><strong>Niveau:</strong> {candidate.pmo_assessments?.seniority_level || "N/A"}</p>
+              </div>
+              <p><strong>Entreprise actuelle:</strong> {candidate.current_company || "N/A"}</p>
+              <p><strong>Dernier poste:</strong> {candidate.last_position || "N/A"}</p>
+              
+              {candidate.methodologies && candidate.methodologies.length > 0 && (
+                <div>
+                  <p><strong>Méthodologies:</strong></p>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {candidate.methodologies.map((method, index) => (
+                      <Badge key={index} variant="outline" className="text-xs">
+                        {method}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              {candidate.tools && candidate.tools.length > 0 && (
+                <div>
+                  <p><strong>Outils maîtrisés:</strong></p>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {candidate.tools.map((tool, index) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        {tool}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              {candidate.sectors_of_interest && candidate.sectors_of_interest.length > 0 && (
+                <div>
+                  <p><strong>Secteurs d'intérêt:</strong></p>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {candidate.sectors_of_interest.map((sector, index) => (
+                      <Badge key={index} variant="outline" className="text-xs bg-green-50 dark:bg-green-950">
+                        {sector}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
           <div>
             <h3 className="font-semibold mb-2">Informations personnelles</h3>
             <div className="space-y-2 text-sm">
@@ -403,6 +454,8 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                   />
                 </TableHead>
                 <TableHead>Candidat</TableHead>
+                <TableHead className="bg-blue-50/30 dark:bg-blue-950/30">Expérience Pro</TableHead>
+                <TableHead className="bg-blue-50/30 dark:bg-blue-950/30">Compétences Clés</TableHead>
                 <TableHead>Contact</TableHead>
                 <TableHead>Statut</TableHead>
                 <TableHead>Score Final</TableHead>
@@ -410,7 +463,6 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                 <TableHead>Auto-éval PMO</TableHead>
                 <TableHead>Score CV</TableHead>
                 <TableHead>Éducation</TableHead>
-                <TableHead>Expérience</TableHead>
                 <TableHead>Disponibilité</TableHead>
                 <TableHead>Salaire</TableHead>
                 <TableHead>Mode de travail</TableHead>

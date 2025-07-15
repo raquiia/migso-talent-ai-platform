@@ -23,6 +23,11 @@ export interface CandidateData {
   deleted_at: string | null;
   education_level: string | null;
   years_of_experience: number | null;
+  current_company: string | null;
+  last_position: string | null;
+  methodologies: string[] | null;
+  tools: string[] | null;
+  sectors_of_interest: string[] | null;
   mission_preferences: {
     availability: string;
     salary: number;
@@ -84,7 +89,12 @@ export const useAdminData = () => {
           deleted,
           deleted_at,
           education_level,
-          years_of_experience
+          years_of_experience,
+          current_company,
+          last_position,
+          methodologies,
+          tools,
+          sectors_of_interest
         `)
         .eq('deleted', false)
         .order('created_at', { ascending: false });

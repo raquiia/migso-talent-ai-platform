@@ -76,6 +76,16 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
   const sectors = cvAnalysis?.sectors || [];
   const pmoSkills = cvAnalysis?.pmoSkills || {};
 
+  // Debug logs to understand data structure
+  console.log('CV Analysis:', cvAnalysis);
+  console.log('Professional Experience Companies:', cvAnalysis?.professionalExperience?.companies);
+  console.log('Professional Experience Array:', professionalExperience);
+  console.log('Professional Experience Length:', professionalExperience.length);
+  console.log('Array check:', Array.isArray(professionalExperience));
+  if (professionalExperience.length > 0) {
+    console.log('First experience:', professionalExperience[0]);
+  }
+
   const hasExperienceInfo = profile?.recent_missions || profile?.career_changes || 
                           tools.value?.length > 0 || methodologies.value?.length > 0 || 
                           profile?.custom_tools?.length > 0 || professionalExperience.length > 0 ||

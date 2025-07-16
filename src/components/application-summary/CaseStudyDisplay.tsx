@@ -1,7 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { BookOpen, Brain, Target, Users, TrendingUp, AlertTriangle } from "lucide-react";
+import { Target, CheckCircle, XCircle } from "lucide-react";
 
 interface CaseStudyDisplayProps {
   caseStudyData: any;
@@ -16,122 +15,127 @@ const CaseStudyDisplay = ({ caseStudyData }: CaseStudyDisplayProps) => {
     );
   }
 
-  const getCategoryIcon = (category: string) => {
-    switch (category.toLowerCase()) {
-      case 'planning':
-      case 'planification':
-        return <Target className="h-4 w-4" />;
-      case 'risque':
-      case 'risk':
-        return <AlertTriangle className="h-4 w-4" />;
-      case 'équipe':
-      case 'team':
-        return <Users className="h-4 w-4" />;
-      case 'budget':
-        return <TrendingUp className="h-4 w-4" />;
-      default:
-        return <Brain className="h-4 w-4" />;
-    }
+  // Get question titles mapping
+  const getQuestionTitle = (key: string) => {
+    const titles: { [key: string]: string } = {
+      'budget_overrun': 'Gestion de dépassement budgétaire',
+      'methodology_choice': 'Choix de méthodologie',
+      'stakeholder_conflict': 'Gestion de conflit parties prenantes',
+      'resource_shortage': 'Gestion de pénurie de ressources',
+      'scope_change': 'Gestion de changement de périmètre',
+      'timeline_pressure': 'Gestion de pression temporelle',
+      'quality_issues': 'Gestion des problèmes de qualité',
+      'team_motivation': 'Motivation de l\'équipe',
+      'risk_mitigation': 'Mitigation des risques',
+      'communication_breakdown': 'Rupture de communication'
+    };
+    return titles[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   };
 
-  const getCategoryColor = (category: string) => {
-    switch (category.toLowerCase()) {
-      case 'planning':
-      case 'planification':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'risque':
-      case 'risk':
-        return 'bg-red-100 text-red-800 border-red-200';
-      case 'équipe':
-      case 'team':
-        return 'bg-green-100 text-green-800 border-green-200';
-      case 'budget':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      default:
-        return 'bg-purple-100 text-purple-800 border-purple-200';
-    }
+  const getScoreColor = (points: number, maxPoints: number = 5) => {
+    const percentage = (points / maxPoints) * 100;
+    if (percentage >= 80) return 'text-green-600';
+    if (percentage >= 60) return 'text-yellow-600';
+    return 'text-red-600';
   };
 
-  const renderCaseStudyItem = (key: string, value: any, index: number) => {
-    if (!value || (typeof value === 'string' && value.trim() === '')) return null;
+  const getScoreIcon = (points: number, maxPoints: number = 5) => {
+    const percentage = (points / maxPoints) * 100;
+    if (percentage >= 80) return <CheckCircle className="h-4 w-4 text-green-600" />;
+    if (percentage >= 60) return <CheckCircle className="h-4 w-4 text-yellow-600" />;
+    return <XCircle className="h-4 w-4 text-red-600" />;
+  };
 
-    const isQuestion = key.toLowerCase().includes('question') || key.toLowerCase().includes('scenario');
-    const isAnswer = key.toLowerCase().includes('answer') || key.toLowerCase().includes('response') || key.toLowerCase().includes('réponse');
+  const calculateTotalScore = (answers: any) => {
+    if (!answers || typeof answers !== 'object') return { total: 0, max: 0 };
+    
+    let totalPoints = 0;
+    let maxPoints = 0;
+    
+    Object.values(answers).forEach((answer: any) => {
+      if (answer && typeof answer === 'object' && answer.points !== undefined) {
+        totalPoints += answer.points || 0;
+        maxPoints += 5; // Assuming max 5 points per question
+      }
+    });
+    
+    return { total: totalPoints, max: maxPoints };
+  };
+
+  const renderCaseStudy = (caseStudy: any, studyIndex: number) => {
+    const answers = caseStudy.answers || caseStudy;
+    const { total, max } = calculateTotalScore(answers);
+    const percentage = max > 0 ? Math.round((total / max) * 100) : 0;
 
     return (
-      <div key={`${key}-${index}`} className="space-y-3">
-        <div className="flex items-start gap-3">
-          <div className="flex-shrink-0 mt-1">
-            {isQuestion ? (
-              <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
-                <BookOpen className="h-3 w-3 text-primary" />
-              </div>
-            ) : (
-              <div className="w-6 h-6 rounded-full bg-secondary/10 flex items-center justify-center">
-                <Brain className="h-3 w-3 text-secondary" />
-              </div>
-            )}
-          </div>
-          <div className="flex-1 space-y-2">
-            <div className="flex items-center gap-2">
-              <h5 className="text-sm font-medium text-foreground">
-                {isQuestion ? 'Question' : isAnswer ? 'Réponse' : key.replace(/_/g, ' ')}
-              </h5>
-              {isQuestion && (
-                <Badge variant="outline" className="text-xs">
-                  Scénario
-                </Badge>
-              )}
+      <Card key={studyIndex} className="border-l-4 border-l-primary">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Target className="h-4 w-4" />
+            Cas pratique PMO {studyIndex + 1}
+            <Badge variant="secondary" className="ml-auto">
+              {total}/{max} ({percentage}%)
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {answers && typeof answers === 'object' ? (
+            Object.entries(answers).map(([key, answer]: [string, any]) => {
+              if (!answer || typeof answer !== 'object') return null;
+              
+              const { label, explanation, points } = answer;
+              const maxPoints = 5;
+              
+              return (
+                <Card key={key} className="border border-border/50">
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <h5 className="font-medium text-sm flex-1">
+                        {getQuestionTitle(key)}
+                      </h5>
+                      <div className="flex items-center gap-2">
+                        {getScoreIcon(points, maxPoints)}
+                        <span className={`text-sm font-medium ${getScoreColor(points, maxPoints)}`}>
+                          {points || 0}/{maxPoints}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">Réponse:</p>
+                        <p className="text-sm text-muted-foreground mt-1">{label}</p>
+                      </div>
+                      
+                      {explanation && (
+                        <div>
+                          <p className="text-sm font-medium text-foreground">Explication:</p>
+                          <p className="text-sm text-muted-foreground mt-1">{explanation}</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })
+          ) : (
+            <div className="p-3 bg-muted/30 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                Données non structurées
+              </p>
             </div>
-            <div className="text-sm text-muted-foreground leading-relaxed">
-              {typeof value === 'string' ? (
-                <p className="whitespace-pre-wrap">{value}</p>
-              ) : (
-                <pre className="text-xs bg-muted/30 p-2 rounded border">
-                  {JSON.stringify(value, null, 2)}
-                </pre>
-              )}
-            </div>
-          </div>
-        </div>
-        {index < Object.keys(caseStudyData).length - 1 && (
-          <Separator className="my-4" />
-        )}
-      </div>
+          )}
+        </CardContent>
+      </Card>
     );
   };
 
-  // Try to parse structured case studies
+  // Handle both array and single object
   const caseStudies = Array.isArray(caseStudyData) ? caseStudyData : [caseStudyData];
 
   return (
     <div className="space-y-4">
-      {caseStudies.map((caseStudy, studyIndex) => (
-        <Card key={studyIndex} className="border-l-4 border-l-primary">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              {getCategoryIcon('case')}
-              Étude de cas {studyIndex + 1}
-              <Badge variant="secondary" className="ml-auto">
-                Analyse comportementale
-              </Badge>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {typeof caseStudy === 'object' && caseStudy !== null ? (
-              Object.entries(caseStudy).map(([key, value], index) => 
-                renderCaseStudyItem(key, value, index)
-              )
-            ) : (
-              <div className="p-3 bg-muted/30 rounded-lg">
-                <p className="text-sm text-muted-foreground">
-                  {typeof caseStudy === 'string' ? caseStudy : 'Données non structurées'}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ))}
+      {caseStudies.map((caseStudy, studyIndex) => renderCaseStudy(caseStudy, studyIndex))}
     </div>
   );
 };

@@ -801,7 +801,8 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                 <TableHead className="min-w-[120px] bg-secondary/10">Disponibilité</TableHead>
                 <TableHead className="min-w-[100px] bg-secondary/10">Salaire</TableHead>
                 <TableHead className="min-w-[120px] bg-secondary/10">Mode de travail</TableHead>
-                <TableHead className="min-w-[150px]">Zone & Secteur</TableHead>
+                <TableHead className="min-w-[120px]">Zone Recherche</TableHead>
+                <TableHead className="min-w-[120px]">Secteur Favori</TableHead>
                 <TableHead className="min-w-[80px]">RGPD</TableHead>
                 <TableHead className="min-w-[80px]">Sembly</TableHead>
                 <TableHead className="min-w-[100px]">Actions</TableHead>
@@ -963,56 +964,55 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                     {getWorkModeBadge(candidate.mission_preferences?.work_mode)}
                   </TableCell>
 
-                   {/* Zone & Secteur */}
-                   <TableCell>
-                     <div className="max-w-[150px] space-y-1">
-                       {/* Zone principale */}
-                       <div className="flex items-center gap-1">
-                         <MapPin className="h-3 w-3 text-muted-foreground" />
-                         <span className="text-xs">
-                           {candidate.mission_preferences?.locations?.[0] || "N/A"}
-                         </span>
-                       </div>
-                       
-                       {/* Secteur favori */}
-                       <div className="flex items-center gap-1">
-                         <Building2 className="h-3 w-3 text-muted-foreground" />
-                         <span className="text-xs">
-                           {(() => {
-                             const sector = candidate.sectors_of_interest?.[0];
-                             if (!sector) return "N/A";
-                             
-                             // Mapping des secteurs pour affichage court
-                             const sectorMap: Record<string, string> = {
-                               'banking_finance': 'Banque/Finance',
-                               'insurance': 'Assurance', 
-                               'telecom': 'Télécom',
-                               'energy': 'Énergie',
-                               'transport_logistics': 'Transport',
-                               'retail': 'Retail/Distribution',
-                               'healthcare': 'Santé',
-                               'government_public': 'Public',
-                               'automotive': 'Automobile',
-                               'aerospace_defense': 'Aéronautique',
-                               'manufacturing': 'Industrie',
-                               'technology': 'Tech/IT',
-                               'consulting': 'Conseil',
-                               'real_estate': 'Immobilier',
-                               'media_entertainment': 'Média',
-                               'education': 'Éducation'
-                             };
-                             
-                             // Gérer les secteurs personnalisés
-                             if (sector.startsWith('custom_')) {
-                               return sector.replace('custom_', '').replace(/_/g, ' ');
-                             }
-                             
-                             return sectorMap[sector] || sector;
-                           })()}
-                         </span>
-                       </div>
-                     </div>
-                   </TableCell>
+                  {/* Zone de recherche */}
+                  <TableCell>
+                    <div className="flex items-center gap-1 max-w-[120px]">
+                      <MapPin className="h-3 w-3 text-muted-foreground" />
+                      <span className="text-xs truncate">
+                        {candidate.mission_preferences?.locations?.[0] || "N/A"}
+                      </span>
+                    </div>
+                  </TableCell>
+
+                  {/* Secteur favori */}
+                  <TableCell>
+                    <div className="flex items-center gap-1 max-w-[120px]">
+                      <Building2 className="h-3 w-3 text-muted-foreground" />
+                      <span className="text-xs truncate">
+                        {(() => {
+                          const sector = candidate.sectors_of_interest?.[0];
+                          if (!sector) return "N/A";
+                          
+                          // Mapping des secteurs pour affichage court
+                          const sectorMap: Record<string, string> = {
+                            'banking_finance': 'Banque/Finance',
+                            'insurance': 'Assurance', 
+                            'telecom': 'Télécom',
+                            'energy': 'Énergie',
+                            'transport_logistics': 'Transport',
+                            'retail': 'Retail/Distribution',
+                            'healthcare': 'Santé',
+                            'government_public': 'Public',
+                            'automotive': 'Automobile',
+                            'aerospace_defense': 'Aéronautique',
+                            'manufacturing': 'Industrie',
+                            'technology': 'Tech/IT',
+                            'consulting': 'Conseil',
+                            'real_estate': 'Immobilier',
+                            'media_entertainment': 'Média',
+                            'education': 'Éducation'
+                          };
+                          
+                          // Gérer les secteurs personnalisés
+                          if (sector.startsWith('custom_')) {
+                            return sector.replace('custom_', '').replace(/_/g, ' ');
+                          }
+                          
+                          return sectorMap[sector] || sector;
+                        })()}
+                      </span>
+                    </div>
+                  </TableCell>
 
                    {/* RGPD */}
                    <TableCell>

@@ -128,6 +128,10 @@ const PositiveConclusion = () => {
           methodologies: sessionData.pmoSkills?.methodologies || [],
           tools: sessionData.pmoSkills?.tools || [],
           
+          // Motivation et critères
+          motivation_migso: sessionData.personalInfo?.motivationMigso || '',
+          key_criteria: sessionData.personalInfo?.keyCriteria || '',
+          
           // Statuts
           application_status: 'accepted',
           gdpr_accepted: true,

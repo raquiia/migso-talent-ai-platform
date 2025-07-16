@@ -12,7 +12,7 @@ import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { CVAnalysisModal } from '@/components/CVAnalysisModal';
-import { Loader2, Upload, MapPin, User, Building, Phone, Calendar, X, RefreshCw, Trash2, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Loader2, Upload, MapPin, User, Building, Phone, Calendar, X, RefreshCw, Trash2, Sparkles, CheckCircle2, Target } from 'lucide-react';
 
 const PersonalInfo = () => {
   const [loading, setLoading] = useState(false);
@@ -35,7 +35,9 @@ const PersonalInfo = () => {
     currentLocation: 'Paris, France',
     linkedinProfile: '',
     cvFileName: '',
-    cvFilePath: ''
+    cvFilePath: '',
+    motivationMigso: '',
+    keyCriteria: ''
   });
 
   const { sessionData, updateSessionData } = useSession();
@@ -316,7 +318,9 @@ const PersonalInfo = () => {
       currentLocation: 'Paris, France',
       linkedinProfile: '',
       cvFileName: '',
-      cvFilePath: ''
+      cvFilePath: '',
+      motivationMigso: '',
+      keyCriteria: ''
     });
     setExtractedText('');
     setAnalysisDetails(null);
@@ -710,6 +714,35 @@ const PersonalInfo = () => {
                   />
                 </div>
 
+                {/* Section Motivation */}
+                <div className="space-y-4 p-4 bg-muted/30 rounded-lg border">
+                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                    <Target className="h-4 w-4" />
+                    Motivation & Objectifs
+                  </h3>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="motivationMigso">Pourquoi souhaitez-vous rejoindre MIGSO ?</Label>
+                    <Textarea
+                      id="motivationMigso"
+                      value={formData.motivationMigso}
+                      onChange={(e) => setFormData(prev => ({ ...prev, motivationMigso: e.target.value }))}
+                      placeholder="Expliquez ce qui vous motive à rejoindre MIGSO (missions, valeurs, opportunités...)."
+                      rows={3}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="keyCriteria">Quels sont vos critères déterminants pour votre prochaine mission ?</Label>
+                    <Textarea
+                      id="keyCriteria"
+                      value={formData.keyCriteria}
+                      onChange={(e) => setFormData(prev => ({ ...prev, keyCriteria: e.target.value }))}
+                      placeholder="Décrivez les éléments importants pour vous : type de missions, environnement, équipe, évolution..."
+                      rows={3}
+                    />
+                  </div>
+                </div>
 
                 <div className="flex justify-between">
                   <Button 

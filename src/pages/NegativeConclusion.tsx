@@ -109,6 +109,10 @@ const NegativeConclusion = () => {
           methodologies: sessionData.pmoSkills?.methodologies || [],
           tools: sessionData.pmoSkills?.tools || [],
           
+          // Motivation et critères
+          motivation_migso: sessionData.personalInfo?.motivationMigso || '',
+          key_criteria: sessionData.personalInfo?.keyCriteria || '',
+          
           // Statuts - profil rejeté
           application_status: 'rejected',
           gdpr_accepted: gdprConsent,

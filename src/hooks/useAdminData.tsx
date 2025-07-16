@@ -22,6 +22,8 @@ export interface CandidateData {
   deleted: boolean | null;
   deleted_at: string | null;
   education_level: string | null;
+  diploma_title: string | null;
+  diploma_year: string | null;
   years_of_experience: number | null;
   current_company: string | null;
   last_position: string | null;
@@ -89,6 +91,8 @@ export const useAdminData = () => {
           deleted,
           deleted_at,
           education_level,
+          diploma_title,
+          diploma_year,
           years_of_experience,
           current_company,
           last_position,

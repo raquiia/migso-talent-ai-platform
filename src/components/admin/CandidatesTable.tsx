@@ -184,13 +184,35 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
 
   const getEducationInfo = (candidate: CandidateData) => {
     const cvAnalysis = candidate.pmo_assessments?.cv_analysis as any;
-    if (!cvAnalysis) return null;
     
-    const educationLevel = cvAnalysis.education_level || candidate.education_level;
-    const isEligible = cvAnalysis.isEducationEligible;
-    const hasEngineerBonus = cvAnalysis.hasEngineerDegree;
+    // Données de base du profil
+    const educationLevel = cvAnalysis?.education_level || candidate.education_level;
+    const diplomaTitle = candidate.diploma_title;
+    const diplomaYear = candidate.diploma_year;
     
-    return { educationLevel, isEligible, hasEngineerBonus };
+    // Détection ingénieur depuis CV analysis ou titre de diplôme
+    let hasEngineerBonus = cvAnalysis?.hasEngineerDegree || false;
+    if (!hasEngineerBonus && diplomaTitle) {
+      hasEngineerBonus = diplomaTitle.toLowerCase().includes('ingénieur') || 
+                        diplomaTitle.toLowerCase().includes('engineer') ||
+                        diplomaTitle.toLowerCase().includes('ing.');
+    }
+    
+    // Éligibilité Bac+5
+    const isEligible = cvAnalysis?.isEducationEligible || 
+                      (educationLevel && (
+                        educationLevel.includes('Bac+5') || 
+                        educationLevel.includes('Master') || 
+                        educationLevel.includes('Ingénieur')
+                      ));
+    
+    return { 
+      educationLevel, 
+      isEligible, 
+      hasEngineerBonus, 
+      diplomaTitle, 
+      diplomaYear 
+    };
   };
 
   const handleExportCSV = () => {
@@ -524,26 +546,34 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                     <div className="text-sm">
                       {(() => {
                         const educationInfo = getEducationInfo(candidate);
-                        if (!educationInfo) {
-                          return (
-                            <div>
-                              <div className="font-medium text-xs">{candidate.education_level || "N/A"}</div>
-                            </div>
-                          );
-                        }
                         
                         return (
                           <div className="space-y-1">
-                            <div className="font-medium text-xs">{educationInfo.educationLevel || candidate.education_level || "N/A"}</div>
+                            {/* Niveau d'éducation */}
+                            <div className="font-medium text-xs">
+                              {educationInfo.educationLevel || "N/A"}
+                            </div>
+                            
+                            {/* Année de diplôme si disponible */}
+                            {educationInfo.diplomaYear && (
+                              <div className="text-xs text-muted-foreground">
+                                {educationInfo.diplomaYear}
+                              </div>
+                            )}
+                            
+                            {/* Badges */}
                             <div className="flex gap-1">
-                              {educationInfo.isEligible && (
+                              {educationInfo.hasEngineerBonus ? (
+                                <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                                  Ingénieur
+                                </Badge>
+                              ) : educationInfo.isEligible ? (
                                 <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
                                   Bac+5
                                 </Badge>
-                              )}
-                              {educationInfo.hasEngineerBonus && (
-                                <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
-                                  Ing.
+                              ) : (
+                                <Badge variant="outline" className="text-xs bg-gray-50 text-gray-700 border-gray-200">
+                                  Non-Ingé
                                 </Badge>
                               )}
                             </div>

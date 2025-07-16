@@ -11,7 +11,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { useSession } from '@/hooks/useSession';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Upload, MapPin, User, Building, Phone, Calendar, X, RefreshCw, Trash2 } from 'lucide-react';
+import { CVAnalysisModal } from '@/components/CVAnalysisModal';
+import { Loader2, Upload, MapPin, User, Building, Phone, Calendar, X, RefreshCw, Trash2, Sparkles, CheckCircle2 } from 'lucide-react';
 
 const PersonalInfo = () => {
   const [loading, setLoading] = useState(false);
@@ -19,6 +20,9 @@ const PersonalInfo = () => {
   const [showDebugInfo, setShowDebugInfo] = useState(false);
   const [extractedText, setExtractedText] = useState('');
   const [analysisDetails, setAnalysisDetails] = useState<any>(null);
+  const [showAnalysisModal, setShowAnalysisModal] = useState(false);
+  const [currentAnalysisFile, setCurrentAnalysisFile] = useState<File | null>(null);
+  const [recentlyFilledFields, setRecentlyFilledFields] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -79,12 +83,6 @@ const PersonalInfo = () => {
         throw new Error('Impossible d\'extraire suffisamment de texte du CV. Cliquez sur "Voir les détails" pour diagnostiquer.');
       }
 
-      // Show extraction success with more details
-      toast({
-        title: "Texte extrait avec succès",
-        description: `${wordCount} mots extraits (${text.length} caractères). Analyse IA en cours...`
-      });
-
       // Step 2: Analyze CV with AI
       const analyzeResponse = await supabase.functions.invoke('analyze-cv', {
         body: { text },
@@ -109,73 +107,43 @@ const PersonalInfo = () => {
       setAnalysisDetails(cvData);
       setShowDebugInfo(true);
       
-      console.log('✅ CV data stored in session for pre-filling:', {
-        cvAnalysisKeys: Object.keys(cvData),
-        qualificationsData: cvData.qualifications,
-        pmoSkillsData: cvData.pmoSkills,
-        sectorsData: cvData.sectors
-      });
-      
-      // Count fields that were extracted
-      const fieldsExtracted = Object.values(cvData).filter(value => 
-        value !== null && value !== '' && 
-        (Array.isArray(value) ? value.length > 0 : true)
-      ).length;
-      
       // Pre-fill form with extracted data (respect anonymous mode)
       const isAnonymous = sessionData.anonymousMode;
-      setFormData(prev => ({
-        ...prev,
+      const newFormData = {
+        ...formData,
         // Only pre-fill identity fields if not in anonymous mode
-        firstName: isAnonymous ? prev.firstName : (cvData.firstName || prev.firstName),
-        lastName: isAnonymous ? prev.lastName : (cvData.lastName || prev.lastName),
+        firstName: isAnonymous ? formData.firstName : (cvData.firstName || formData.firstName),
+        lastName: isAnonymous ? formData.lastName : (cvData.lastName || formData.lastName),
         // Always pre-fill email and phone
-        email: cvData.email || prev.email,
-        phone: cvData.phone || prev.phone,
-        currentCompany: cvData.currentCompany || prev.currentCompany,
-        lastPosition: cvData.lastPosition || prev.lastPosition,
-        yearsOfExperience: cvData.yearsOfExperience?.toString() || prev.yearsOfExperience,
-        currentLocation: cvData.currentLocation || prev.currentLocation,
-        linkedinProfile: cvData.linkedinProfile || prev.linkedinProfile,
+        email: cvData.email || formData.email,
+        phone: cvData.phone || formData.phone,
+        currentCompany: cvData.currentCompany || formData.currentCompany,
+        lastPosition: cvData.lastPosition || formData.lastPosition,
+        yearsOfExperience: cvData.yearsOfExperience?.toString() || formData.yearsOfExperience,
+        currentLocation: cvData.currentLocation || formData.currentLocation,
+        linkedinProfile: cvData.linkedinProfile || formData.linkedinProfile,
         cvFileName: file.name,
         cvFilePath: `temp_${Date.now()}_${file.name}`
-      }));
+      };
 
-      toast({
-        title: "CV analysé avec succès",
-        description: "Les informations détectées pré-rempliront automatiquement les prochaines étapes."
-      });
-      
-      // Log for debugging
-      console.log('CV analysis completed:', {
-        fieldsExtracted,
-        extractedData: Object.keys(cvData).filter(key => 
-          cvData[key] !== null && cvData[key] !== '' && 
-          (Array.isArray(cvData[key]) ? cvData[key].length > 0 : true)
-        )
-      });
+      setFormData(newFormData);
+
+      // Track which fields were filled
+      const filledFields = Object.keys(cvData).filter(key => 
+        cvData[key] && cvData[key] !== '' && newFormData[key as keyof typeof newFormData] !== formData[key as keyof typeof formData]
+      );
+      setRecentlyFilledFields(filledFields);
+
+      // Clear the highlight after 3 seconds
+      setTimeout(() => {
+        setRecentlyFilledFields([]);
+      }, 3000);
+
+      return cvData;
 
     } catch (error: any) {
       console.error('CV analysis error:', error);
-      
-      // Show detailed error message
-      let errorMessage = "Impossible d'analyser le CV.";
-      if (error.message) {
-        errorMessage = error.message;
-      }
-      
-      toast({
-        title: "Erreur d'analyse",
-        description: `${errorMessage} Vous pouvez continuer en remplissant manuellement.`,
-        variant: "destructive"
-      });
-      
-      // Still store the file even if analysis fails
-      setFormData(prev => ({
-        ...prev,
-        cvFileName: file.name,
-        cvFilePath: `temp_${Date.now()}_${file.name}`
-      }));
+      throw error;
     }
   };
 
@@ -205,6 +173,7 @@ const PersonalInfo = () => {
     }
 
     setUploading(true);
+    setCurrentAnalysisFile(file);
 
     try {
       // Generate unique file path for storage
@@ -237,8 +206,35 @@ const PersonalInfo = () => {
         cvFilePath: filePath
       }));
 
-      // Then proceed with analysis
-      await extractAndAnalyzeCV(file);
+      // Show analysis modal and start analysis
+      setShowAnalysisModal(true);
+      
+      // Start analysis after a short delay for better UX
+      setTimeout(async () => {
+        try {
+          const cvData = await extractAndAnalyzeCV(file);
+          if (currentAnalysisFile && showAnalysisModal) {
+            const modalComponent = document.querySelector('[data-cv-analysis-modal]') as any;
+            if (modalComponent && modalComponent.handleComplete) {
+              modalComponent.handleComplete(cvData);
+            } else {
+              // Fallback to direct completion
+              handleAnalysisComplete(cvData);
+            }
+          }
+        } catch (error: any) {
+          if (currentAnalysisFile && showAnalysisModal) {
+            const modalComponent = document.querySelector('[data-cv-analysis-modal]') as any;
+            if (modalComponent && modalComponent.handleError) {
+              modalComponent.handleError(error.message);
+            } else {
+              // Fallback to direct error handling
+              handleAnalysisError(error.message);
+            }
+          }
+        }
+      }, 1000);
+
     } catch (error) {
       console.error('File upload error:', error);
       toast({
@@ -246,8 +242,39 @@ const PersonalInfo = () => {
         description: "Une erreur est survenue lors du téléchargement",
         variant: "destructive"
       });
+      setCurrentAnalysisFile(null);
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleAnalysisComplete = (data: any) => {
+    setShowAnalysisModal(false);
+    setCurrentAnalysisFile(null);
+    
+    toast({
+      title: "CV analysé avec succès",
+      description: "Les informations détectées pré-rempliront automatiquement les prochaines étapes.",
+      action: (
+        <Button variant="outline" size="sm" onClick={() => setShowDebugInfo(true)}>
+          <Sparkles className="h-4 w-4 mr-1" />
+          Voir les détails
+        </Button>
+      )
+    });
+  };
+
+  const handleAnalysisError = (error: string) => {
+    setShowAnalysisModal(false);
+    setCurrentAnalysisFile(null);
+    
+    // Still store the file even if analysis fails
+    if (currentAnalysisFile) {
+      setFormData(prev => ({
+        ...prev,
+        cvFileName: currentAnalysisFile.name,
+        cvFilePath: `temp_${Date.now()}_${currentAnalysisFile.name}`
+      }));
     }
   };
 
@@ -447,68 +474,82 @@ const PersonalInfo = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {!formData.cvFileName ? (
-                  <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center hover:border-primary/50 transition-colors">
-                    <div className="space-y-3">
-                      <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
-                      <div>
-                        <p className="text-sm font-medium">Glissez votre CV ici ou cliquez pour parcourir</p>
-                        <p className="text-xs text-muted-foreground">PDF, DOC ou DOCX - Maximum 5MB</p>
-                      </div>
-                      <label className="cursor-pointer inline-block">
-                        <Input
-                          type="file"
-                          onChange={handleFileUpload}
-                          accept=".pdf,.doc,.docx"
-                          disabled={uploading}
-                          className="sr-only"
-                          required
-                        />
-                        <Button 
-                          type="button" 
-                          disabled={uploading} 
-                          variant="outline"
-                          className="pointer-events-none"
-                        >
-                          {uploading ? (
-                            <>
-                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                              Analyse en cours...
-                            </>
-                          ) : (
-                            <>
-                              <Upload className="h-4 w-4 mr-2" />
-                              Sélectionner un fichier
-                            </>
-                          )}
-                        </Button>
-                      </label>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="bg-muted/50 rounded-lg p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 bg-primary/10 rounded-lg flex items-center justify-center">
-                          <Upload className="h-4 w-4 text-primary" />
-                        </div>
-                        <div>
-                          <p className="font-medium">{formData.cvFileName}</p>
-                          <p className="text-xs text-muted-foreground">CV analysé avec succès</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={clearCV}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
+                 {!formData.cvFileName ? (
+                   <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center hover:border-primary/50 transition-colors">
+                     <div className="space-y-3">
+                       <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
+                       <div>
+                         <p className="text-sm font-medium">Glissez votre CV ici ou cliquez pour parcourir</p>
+                         <p className="text-xs text-muted-foreground">PDF, DOC ou DOCX - Maximum 5MB</p>
+                       </div>
+                       <label className="cursor-pointer inline-block">
+                         <Input
+                           type="file"
+                           onChange={handleFileUpload}
+                           accept=".pdf,.doc,.docx"
+                           disabled={uploading}
+                           className="sr-only"
+                           required
+                         />
+                         <Button 
+                           type="button" 
+                           disabled={uploading} 
+                           variant="outline"
+                           className="pointer-events-none"
+                         >
+                           {uploading ? (
+                             <>
+                               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                               Téléchargement...
+                             </>
+                           ) : (
+                             <>
+                               <Upload className="h-4 w-4 mr-2" />
+                               Sélectionner un fichier
+                             </>
+                           )}
+                         </Button>
+                       </label>
+                     </div>
+                   </div>
+                 ) : (
+                   <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                     <div className="flex items-center justify-between">
+                       <div className="flex items-center gap-3">
+                         <div className="h-8 w-8 bg-green-100 rounded-lg flex items-center justify-center">
+                           <CheckCircle2 className="h-4 w-4 text-green-600" />
+                         </div>
+                         <div>
+                           <p className="font-medium text-green-800">{formData.cvFileName}</p>
+                           <p className="text-xs text-green-600 flex items-center gap-1">
+                             <Sparkles className="h-3 w-3" />
+                             CV analysé avec succès - Données pré-remplies
+                           </p>
+                         </div>
+                       </div>
+                       <div className="flex items-center gap-2">
+                         <Button
+                           type="button"
+                           variant="outline"
+                           size="sm"
+                           onClick={() => setShowDebugInfo(true)}
+                           className="text-green-700 border-green-300 hover:bg-green-100"
+                         >
+                           <Sparkles className="h-3 w-3 mr-1" />
+                           Détails
+                         </Button>
+                         <Button
+                           type="button"
+                           variant="ghost"
+                           size="sm"
+                           onClick={clearCV}
+                           className="text-muted-foreground hover:text-destructive"
+                         >
+                           <X className="h-4 w-4" />
+                         </Button>
+                       </div>
+                     </div>
+                   </div>
                 )}
 
               </div>
@@ -528,16 +569,28 @@ const PersonalInfo = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {!sessionData.anonymousMode && (
                     <>
-                      <div className="space-y-2">
-                        <Label htmlFor="firstName">Prénom *</Label>
-                        <Input
-                          id="firstName"
-                          value={formData.firstName}
-                          onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
-                          placeholder="Votre prénom"
-                          required
-                        />
-                      </div>
+                   <motion.div 
+                     className="space-y-2"
+                     animate={recentlyFilledFields.includes('firstName') ? { 
+                       backgroundColor: ['hsl(var(--background))', 'hsl(142, 71%, 95%)', 'hsl(var(--background))'] 
+                     } : {}}
+                     transition={{ duration: 2 }}
+                   >
+                     <Label htmlFor="firstName" className="flex items-center gap-2">
+                       Prénom *
+                       {recentlyFilledFields.includes('firstName') && (
+                         <Sparkles className="h-3 w-3 text-green-500 animate-pulse" />
+                       )}
+                     </Label>
+                     <Input
+                       id="firstName"
+                       value={formData.firstName}
+                       onChange={(e) => setFormData(prev => ({ ...prev, firstName: e.target.value }))}
+                       placeholder="Votre prénom"
+                       required
+                       className={recentlyFilledFields.includes('firstName') ? 'ring-2 ring-green-200' : ''}
+                     />
+                   </motion.div>
 
                       <div className="space-y-2">
                         <Label htmlFor="lastName">Nom *</Label>
@@ -789,23 +842,32 @@ const PersonalInfo = () => {
               </Card>
             )}
 
-           {/* Debug Toggle Button */}
-           {(extractedText || analysisDetails) && !showDebugInfo && (
-             <div className="mt-4 text-center">
-               <Button
-                 type="button"
-                 variant="outline"
-                 size="sm"
-                 onClick={() => setShowDebugInfo(true)}
-               >
-                 Voir les détails de l'extraction
-               </Button>
-             </div>
-           )}
-        </motion.div>
-      </div>
-    </div>
-  );
+      {/* Debug Toggle Button */}
+      {(extractedText || analysisDetails) && !showDebugInfo && (
+        <div className="mt-4 text-center">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowDebugInfo(true)}
+          >
+            Voir les détails de l'extraction
+          </Button>
+        </div>
+      )}
+    </motion.div>
+  </div>
+
+  {/* CV Analysis Modal */}
+  <CVAnalysisModal
+    isOpen={showAnalysisModal}
+    onClose={() => setShowAnalysisModal(false)}
+    fileName={currentAnalysisFile?.name || ''}
+    onComplete={handleAnalysisComplete}
+    onError={handleAnalysisError}
+  />
+</div>
+);
 };
 
 export default PersonalInfo;

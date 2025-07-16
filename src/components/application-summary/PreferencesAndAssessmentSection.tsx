@@ -6,6 +6,7 @@ import { ChevronDown, MapPin, Target, MessageSquare, Star, Globe, Euro } from "l
 import { CandidateFullData } from "@/hooks/useCandidateData";
 import { SmartDataDisplay, createDataSource } from "./SmartDataDisplay";
 import SectorRankingDisplay from "./SectorRankingDisplay";
+import DetailedQuestionnaireDisplay from "./DetailedQuestionnaireDisplay";
 import { useState } from "react";
 
 interface PreferencesAndAssessmentSectionProps {
@@ -372,59 +373,11 @@ const PreferencesAndAssessmentSection = ({ candidate }: PreferencesAndAssessment
           </CollapsibleTrigger>
           
           <CollapsibleContent>
-            <CardContent className="pt-0 space-y-4">
-              {pmo_assessments?.pmo_skills_essay && (
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Essai compétences PMO</h4>
-                  <p className="text-sm p-3 bg-muted/50 rounded-lg">{pmo_assessments.pmo_skills_essay}</p>
-                </div>
-              )}
-              
-              {pmo_assessments?.risk_management_approach && (
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Approche gestion des risques</h4>
-                  <p className="text-sm p-3 bg-muted/50 rounded-lg">{pmo_assessments.risk_management_approach}</p>
-                </div>
-              )}
-              
-              {pmo_assessments?.project_scheduling_approach && (
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Approche planification projet</h4>
-                  <p className="text-sm p-3 bg-muted/50 rounded-lg">{pmo_assessments.project_scheduling_approach}</p>
-                </div>
-              )}
-              
-              {pmo_assessments?.stakeholder_communication_frequency && (
-                <SmartDataDisplay
-                  label="Fréquence communication parties prenantes"
-                  data={createDataSource(null, pmo_assessments.stakeholder_communication_frequency)}
-                />
-              )}
-              
-              {pmo_assessments?.project_complexity && (
-                <SmartDataDisplay
-                  label="Complexité des projets gérés"
-                  data={createDataSource(null, pmo_assessments.project_complexity)}
-                />
-              )}
-              
-              {pmo_assessments?.project_size && (
-                <SmartDataDisplay
-                  label="Taille des projets gérés"
-                  data={createDataSource(null, pmo_assessments.project_size)}
-                />
-              )}
-              
-              {pmo_assessments?.case_studies_answers && (
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Réponses études de cas</h4>
-                  <div className="p-3 bg-muted/50 rounded-lg">
-                    <pre className="text-xs whitespace-pre-wrap">
-                      {JSON.stringify(pmo_assessments.case_studies_answers, null, 2)}
-                    </pre>
-                  </div>
-                </div>
-              )}
+            <CardContent className="pt-0">
+              <DetailedQuestionnaireDisplay 
+                pmo_assessments={pmo_assessments}
+                createDataSource={createDataSource}
+              />
             </CardContent>
           </CollapsibleContent>
         </Collapsible>

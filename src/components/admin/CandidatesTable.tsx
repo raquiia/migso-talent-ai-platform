@@ -185,29 +185,40 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
   const getEducationInfo = (candidate: CandidateData) => {
     const cvAnalysis = candidate.pmo_assessments?.cv_analysis as any;
     
-    // Données de base du profil
-    const educationLevel = cvAnalysis?.education_level || candidate.education_level;
+    // Données de base du profil - privilégier diploma_title si education_level est vide
+    const educationLevel = candidate.education_level || cvAnalysis?.education_level;
     const diplomaTitle = candidate.diploma_title;
     const diplomaYear = candidate.diploma_year;
+    
+    // Utiliser diploma_title comme niveau d'éducation principal si education_level est vide
+    const displayLevel = educationLevel || diplomaTitle || "N/A";
     
     // Détection ingénieur depuis CV analysis ou titre de diplôme
     let hasEngineerBonus = cvAnalysis?.hasEngineerDegree || false;
     if (!hasEngineerBonus && diplomaTitle) {
       hasEngineerBonus = diplomaTitle.toLowerCase().includes('ingénieur') || 
                         diplomaTitle.toLowerCase().includes('engineer') ||
-                        diplomaTitle.toLowerCase().includes('ing.');
+                        diplomaTitle.toLowerCase().includes('engineering') ||
+                        diplomaTitle.toLowerCase().includes('ing.') ||
+                        diplomaTitle.toLowerCase().includes('master') ||
+                        diplomaTitle.toLowerCase().includes('msc');
     }
     
-    // Éligibilité Bac+5
+    // Éligibilité Bac+5 - vérifier dans les titres de diplôme aussi
     const isEligible = cvAnalysis?.isEducationEligible || 
-                      (educationLevel && (
-                        educationLevel.includes('Bac+5') || 
-                        educationLevel.includes('Master') || 
-                        educationLevel.includes('Ingénieur')
+                      (displayLevel && (
+                        displayLevel.includes('Bac+5') || 
+                        displayLevel.includes('Master') || 
+                        displayLevel.includes('Ingénieur')
+                      )) ||
+                      (diplomaTitle && (
+                        diplomaTitle.toLowerCase().includes('master') ||
+                        diplomaTitle.toLowerCase().includes('msc') ||
+                        diplomaTitle.toLowerCase().includes('engineer')
                       ));
     
     return { 
-      educationLevel, 
+      educationLevel: displayLevel, 
       isEligible, 
       hasEngineerBonus, 
       diplomaTitle, 

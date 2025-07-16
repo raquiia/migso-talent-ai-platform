@@ -178,14 +178,126 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     return Math.round(average * 10); // Convertir de /10 à /100
   };
 
+  // Fonction pour calculer les vraies années d'expérience
+  const calculateRealExperience = (experiences: any[]): number => {
+    if (!Array.isArray(experiences) || experiences.length === 0) return 0;
+    
+    let totalMonths = 0;
+    const currentDate = new Date('2025-07-16'); // Date actuelle
+    
+    const parseDate = (dateStr: string): Date | null => {
+      if (!dateStr) return null;
+      
+      // Nettoyage de la chaîne
+      const cleaned = dateStr.trim().toLowerCase();
+      
+      // Gestion des formats courants
+      const formats = [
+        /^(\d{4})$/, // 2020
+        /^(\w+)\.?\s+(\d{4})$/, // Jun. 2024, Jun 2024
+        /^(\d{1,2})\/(\d{4})$/, // 06/2024
+        /^(\d{1,2})-(\d{4})$/, // 06-2024
+      ];
+      
+      // Format année seule
+      if (/^\d{4}$/.test(cleaned)) {
+        return new Date(parseInt(cleaned), 0, 1);
+      }
+      
+      // Format mois année
+      const monthYear = cleaned.match(/^(\w+)\.?\s+(\d{4})$/);
+      if (monthYear) {
+        const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun',
+                           'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+        const monthIndex = monthNames.findIndex(m => 
+          monthYear[1].startsWith(m) || m.startsWith(monthYear[1].substring(0, 3))
+        );
+        if (monthIndex !== -1) {
+          return new Date(parseInt(monthYear[2]), monthIndex, 1);
+        }
+      }
+      
+      // Format MM/YYYY ou MM-YYYY
+      const numericMonth = cleaned.match(/^(\d{1,2})[-\/](\d{4})$/);
+      if (numericMonth) {
+        return new Date(parseInt(numericMonth[2]), parseInt(numericMonth[1]) - 1, 1);
+      }
+      
+      return null;
+    };
+    
+    const isCurrentPosition = (endStr: string): boolean => {
+      const lower = endStr.toLowerCase().trim();
+      return lower.includes('present') || 
+             lower.includes('current') || 
+             lower.includes('now') || 
+             lower.includes('actuel') ||
+             lower.includes('aujourd') ||
+             lower === '';
+    };
+    
+    const calculateMonthsDifference = (start: Date, end: Date): number => {
+      return (end.getFullYear() - start.getFullYear()) * 12 + 
+             (end.getMonth() - start.getMonth());
+    };
+    
+    experiences.forEach(exp => {
+      const period = exp.period || '';
+      if (!period) return;
+      
+      // Séparation des dates de début et fin
+      const separators = ['–', '-', 'to', 'à', 'au'];
+      let startStr = '';
+      let endStr = '';
+      
+      for (const sep of separators) {
+        if (period.includes(sep)) {
+          const parts = period.split(sep).map(s => s.trim());
+          if (parts.length >= 2) {
+            startStr = parts[0];
+            endStr = parts[1];
+            break;
+          }
+        }
+      }
+      
+      // Si pas de séparateur trouvé, on considère que c'est une période en cours
+      if (!startStr && !endStr) {
+        startStr = period;
+        endStr = 'present';
+      }
+      
+      const startDate = parseDate(startStr);
+      let endDate: Date;
+      
+      // Si pas de date de fin ou mots-clés "present"
+      if (!endStr || isCurrentPosition(endStr)) {
+        endDate = currentDate;
+      } else {
+        const parsedEndDate = parseDate(endStr);
+        endDate = parsedEndDate || currentDate;
+      }
+      
+      if (startDate && endDate) {
+        const months = calculateMonthsDifference(startDate, endDate);
+        totalMonths += Math.max(months, 0); // Éviter les valeurs négatives
+      }
+    });
+    
+    return Math.max(Math.round(totalMonths / 12), 0);
+  };
+
   const calculateAutomaticPMOScore = (assessments: any) => {
     if (!assessments?.cv_analysis) return null;
     
     const cvAnalysis = assessments.cv_analysis as any;
     let score = 0;
     
-    // 1. Années d'expérience (0-30 points)
-    const yearsExp = cvAnalysis.yearsOfExperience || 0;
+    // 1. Années d'expérience (0-30 points) - calcul corrigé
+    const experiences = Array.isArray(cvAnalysis.professionalExperience) 
+      ? cvAnalysis.professionalExperience 
+      : [];
+    const yearsExp = calculateRealExperience(experiences);
     score += Math.min(yearsExp * 3, 30);
     
     // 2. Certifications PMO (15 points chacune)
@@ -214,9 +326,6 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     score += Math.min(pmoMethodologies.length * 5, 15);
     
     // 4. Taille d'équipe gérée (basé sur les missions)
-    const experiences = Array.isArray(cvAnalysis.professionalExperience) 
-      ? cvAnalysis.professionalExperience 
-      : [];
     let maxTeamSize = 0;
     experiences.forEach((exp: any) => {
       const description = (exp.description || '').toLowerCase();

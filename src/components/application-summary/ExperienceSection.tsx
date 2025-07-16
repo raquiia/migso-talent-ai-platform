@@ -13,6 +13,11 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
   const { profile, pmo_assessments } = candidate;
   const cvAnalysis = pmo_assessments?.cv_analysis as any;
 
+  // Debug logging
+  console.log('CV Analysis data:', cvAnalysis);
+  console.log('Professional Experience:', cvAnalysis?.professionalExperience);
+  console.log('Companies:', cvAnalysis?.professionalExperience?.companies);
+
   // Helper function to calculate duration from period string
   const calculateDuration = (period: string): string => {
     try {
@@ -69,12 +74,39 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
     []
   );
 
-  // Get professional experience from CV analysis
-  const professionalExperience = cvAnalysis?.professionalExperience?.companies || [];
-  const careerProgression = cvAnalysis?.professionalExperience?.careerProgression;
-  const recentMissions = cvAnalysis?.professionalExperience?.recentMissions;
+  // Get professional experience from CV analysis - try multiple paths
+  let professionalExperience = cvAnalysis?.professionalExperience?.companies || [];
+  
+  // Try alternative data paths if the main one is empty
+  if (professionalExperience.length === 0) {
+    // Try direct companies path
+    professionalExperience = cvAnalysis?.companies || [];
+    
+    // Try experience path
+    if (professionalExperience.length === 0) {
+      professionalExperience = cvAnalysis?.experience || [];
+    }
+    
+    // Try workExperience path
+    if (professionalExperience.length === 0) {
+      professionalExperience = cvAnalysis?.workExperience || [];
+    }
+  }
+
+  const careerProgression = cvAnalysis?.professionalExperience?.careerProgression || cvAnalysis?.careerProgression;
+  const recentMissions = cvAnalysis?.professionalExperience?.recentMissions || cvAnalysis?.recentMissions;
   const sectors = cvAnalysis?.sectors || [];
   const pmoSkills = cvAnalysis?.pmoSkills || {};
+
+  // Debug professional experience
+  console.log('Professional Experience Array:', professionalExperience);
+  console.log('Professional Experience Length:', professionalExperience.length);
+  console.log('First experience item:', professionalExperience[0]);
+  console.log('Career Progression:', careerProgression);
+  console.log('Recent Missions:', recentMissions);
+  console.log('Sectors:', sectors);
+  console.log('PMO Skills:', pmoSkills);
+  console.log('Full CV Analysis structure:', Object.keys(cvAnalysis || {}));
 
   const hasExperienceInfo = profile?.recent_missions || profile?.career_changes || 
                           tools.value?.length > 0 || methodologies.value?.length > 0 || 

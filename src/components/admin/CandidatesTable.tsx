@@ -178,6 +178,94 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     return Math.round(average * 10); // Convertir de /10 à /100
   };
 
+  const calculateAutomaticPMOScore = (assessments: any) => {
+    if (!assessments?.cv_analysis) return null;
+    
+    const cvAnalysis = assessments.cv_analysis as any;
+    let score = 0;
+    
+    // 1. Années d'expérience (0-30 points)
+    const yearsExp = cvAnalysis.yearsOfExperience || 0;
+    score += Math.min(yearsExp * 3, 30);
+    
+    // 2. Certifications PMO (15 points chacune)
+    const certifications = cvAnalysis.certifications || [];
+    const pmoCertifs = certifications.filter((cert: string) => 
+      cert.toLowerCase().includes('pmp') || 
+      cert.toLowerCase().includes('prince2') || 
+      cert.toLowerCase().includes('msp') ||
+      cert.toLowerCase().includes('agile') ||
+      cert.toLowerCase().includes('scrum')
+    );
+    score += pmoCertifs.length * 15;
+    
+    // 3. Méthodologies (5 points chacune, max 15)
+    const methodologies = cvAnalysis.methodologies || [];
+    const pmoMethodologies = methodologies.filter((method: string) =>
+      method.toLowerCase().includes('agile') ||
+      method.toLowerCase().includes('waterfall') ||
+      method.toLowerCase().includes('scrum') ||
+      method.toLowerCase().includes('kanban')
+    );
+    score += Math.min(pmoMethodologies.length * 5, 15);
+    
+    // 4. Taille d'équipe gérée (basé sur les missions)
+    const experiences = cvAnalysis.professionalExperience || [];
+    let maxTeamSize = 0;
+    experiences.forEach((exp: any) => {
+      const description = (exp.description || '').toLowerCase();
+      if (description.includes('équipe') || description.includes('team')) {
+        // Recherche de nombres dans la description
+        const numbers = description.match(/\d+/g);
+        if (numbers) {
+          numbers.forEach((num: string) => {
+            const size = parseInt(num);
+            if (size > maxTeamSize && size < 200) { // limite raisonnable
+              maxTeamSize = size;
+            }
+          });
+        }
+      }
+    });
+    
+    if (maxTeamSize >= 30) score += 20;
+    else if (maxTeamSize >= 10) score += 15;
+    else if (maxTeamSize >= 5) score += 10;
+    else if (maxTeamSize >= 1) score += 5;
+    
+    // 5. Mots-clés PMO dans les missions (2 points par occurrence, max 20)
+    const pmoKeywords = ['pmo', 'project manager', 'governance', 'planning', 'stakeholder', 'risk', 'budget', 'coordination'];
+    let keywordCount = 0;
+    experiences.forEach((exp: any) => {
+      const text = `${exp.position || ''} ${exp.description || ''}`.toLowerCase();
+      pmoKeywords.forEach(keyword => {
+        if (text.includes(keyword)) keywordCount++;
+      });
+    });
+    score += Math.min(keywordCount * 2, 20);
+    
+    // 6. Niveau d'éducation (10 points pour Master/Ingénieur)
+    const education = cvAnalysis.education || [];
+    const hasAdvancedDegree = education.some((edu: any) => {
+      const degree = (edu.degree || '').toLowerCase();
+      return degree.includes('master') || 
+             degree.includes('ingénieur') || 
+             degree.includes('engineer') ||
+             degree.includes('bac+5');
+    });
+    if (hasAdvancedDegree) score += 10;
+    
+    // 7. Secteurs d'expérience pertinents (5 points par secteur, max 15)
+    const relevantSectors = ['it', 'supply chain', 'finance', 'consulting', 'construction', 'automotive'];
+    const sectors = cvAnalysis.sectors || [];
+    const relevantCount = sectors.filter((sector: string) =>
+      relevantSectors.some(relevant => sector.toLowerCase().includes(relevant))
+    ).length;
+    score += Math.min(relevantCount * 5, 15);
+    
+    return Math.min(Math.round(score), 100); // Score max de 100
+  };
+
   const getFinalScore = (assessments: any) => {
     if (!assessments) return null;
     
@@ -195,7 +283,11 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     if (cvAnalysis?.overallPMOScore != null) return cvAnalysis.overallPMOScore;
     if (cvAnalysis?.pmoSkills?.overallScore != null) return cvAnalysis.pmoSkills.overallScore;
     
-    // 5. Fallback: calculer depuis l'auto-évaluation
+    // 5. Nouveau: Score automatique calculé depuis l'analyse CV
+    const automaticScore = calculateAutomaticPMOScore(assessments);
+    if (automaticScore != null) return automaticScore;
+    
+    // 6. Fallback final: score auto-évaluation
     return calculateAutoEvalScore(assessments);
   };
 

@@ -284,6 +284,7 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
       }
     });
     
+    console.log('calculateRealExperience result:', Math.max(Math.round(totalMonths / 12), 0), 'totalMonths:', totalMonths);
     return Math.max(Math.round(totalMonths / 12), 0);
   };
 
@@ -298,6 +299,7 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
       ? cvAnalysis.professionalExperience 
       : [];
     const yearsExp = calculateRealExperience(experiences);
+    console.log('Calculating PMO score for candidate, original yearsOfExperience:', cvAnalysis.yearsOfExperience, 'calculated yearsExp:', yearsExp, 'experiences:', experiences);
     score += Math.min(yearsExp * 3, 30);
     
     // 2. Certifications PMO (15 points chacune)

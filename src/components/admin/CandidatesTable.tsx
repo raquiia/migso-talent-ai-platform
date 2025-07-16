@@ -44,7 +44,8 @@ import {
   FileText,
   ThumbsUp,
   ThumbsDown,
-  Shield
+  Shield,
+  ExternalLink
 } from "lucide-react";
 import { CandidateData } from "@/hooks/useAdminData";
 import { useToast } from "@/hooks/use-toast";
@@ -398,6 +399,25 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     return calculateAutoEvalScore(assessments);
   };
 
+  // Get CV score from cv_analysis when cv_pmo_score is not available
+  const getCVScore = (pmoAssessments: any): number | null => {
+    if (pmoAssessments?.cv_pmo_score) {
+      return pmoAssessments.cv_pmo_score;
+    }
+    
+    // Fallback to cv_analysis score
+    try {
+      const cvAnalysis = pmoAssessments?.cv_analysis;
+      if (cvAnalysis && typeof cvAnalysis === 'object') {
+        return cvAnalysis.pmoCompatibilityScore?.overallScore || null;
+      }
+    } catch (error) {
+      console.error('Error parsing CV analysis:', error);
+    }
+    
+    return null;
+  };
+
   const getEducationInfo = (candidate: CandidateData) => {
     const cvAnalysis = candidate.pmo_assessments?.cv_analysis as any;
     
@@ -581,7 +601,10 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                   return autoEvalScore ? `${autoEvalScore}/100` : "N/A";
                 })()}</p>
                 <p><strong>Score IA PMO:</strong> {candidate.pmo_assessments?.ai_pmo_score ? `${candidate.pmo_assessments.ai_pmo_score}/100` : "N/A"}</p>
-                <p><strong>Score CV:</strong> {candidate.pmo_assessments?.cv_pmo_score ? `${candidate.pmo_assessments.cv_pmo_score}/100` : "N/A"}</p>
+                <p><strong>Score CV:</strong> {(() => {
+                  const cvScore = getCVScore(candidate.pmo_assessments);
+                  return cvScore ? `${cvScore}/100` : "N/A";
+                })()}</p>
                 <p><strong>Niveau de séniorité:</strong> {candidate.pmo_assessments?.seniority_level || "N/A"}</p>
                 <p><strong>Taille d'équipe gérée:</strong> {candidate.pmo_assessments?.team_size_managed || "N/A"}</p>
                 <p><strong>Méthodologie:</strong> {candidate.pmo_assessments?.project_methodology || "N/A"}</p>
@@ -851,8 +874,15 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                   {/* Score CV */}
                   <TableCell>
                     <div className="text-sm">
-                      {candidate.pmo_assessments?.cv_pmo_score ? 
-                        `${candidate.pmo_assessments.cv_pmo_score}/100` : "N/A"}
+                      {(() => {
+                        const cvScore = getCVScore(candidate.pmo_assessments);
+                        if (!cvScore) return "N/A";
+                        
+                        const scoreColor = cvScore >= 70 ? "text-green-600" : 
+                                         cvScore >= 50 ? "text-orange-500" : "text-red-600";
+                        
+                        return <span className={scoreColor}>{cvScore}/100</span>;
+                      })()}
                     </div>
                   </TableCell>
 
@@ -921,12 +951,18 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                     <div className="flex items-center gap-2">
                       <Dialog>
                         <DialogTrigger asChild>
-                          <Button variant="outline" size="sm">
+                          <Button variant="outline" size="sm" title="Vue rapide">
                             <Eye className="h-4 w-4" />
                           </Button>
                         </DialogTrigger>
                         <CandidateDetailsDialog candidate={candidate} />
                       </Dialog>
+
+                      <Link to={`/application-summary/${candidate.id}`}>
+                        <Button variant="outline" size="sm" title="Vue détaillée">
+                          <ExternalLink className="h-4 w-4" />
+                        </Button>
+                      </Link>
                       
                       <AlertDialog>
                         <AlertDialogTrigger asChild>

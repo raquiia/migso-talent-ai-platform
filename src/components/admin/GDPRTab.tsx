@@ -34,8 +34,9 @@ const GDPRTab = () => {
       if (candidate.gdpr_accepted) acc.gdprAccepted++;
       else acc.gdprPending++;
       if (candidate.sembly_consent) acc.semblyConsent++;
-      if (candidate.data_processing_consent) acc.dataProcessingConsent++;
-      if (candidate.data_retention_consent) acc.dataRetentionConsent++;
+      // Si RGPD accepté, considérer automatiquement traitement et rétention comme acceptés
+      if (candidate.gdpr_accepted || candidate.data_processing_consent) acc.dataProcessingConsent++;
+      if (candidate.gdpr_accepted || candidate.data_retention_consent) acc.dataRetentionConsent++;
       return acc;
     }, {
       totalUsers: 0,
@@ -59,6 +60,11 @@ const GDPRTab = () => {
     if (status === true) return <Badge variant="default" className="bg-green-100 text-green-800">Accepté</Badge>;
     if (status === false) return <Badge variant="destructive">Refusé</Badge>;
     return <Badge variant="secondary">En attente</Badge>;
+  };
+
+  // Helper pour déterminer le statut effectif du consentement
+  const getEffectiveConsentStatus = (gdprAccepted: boolean | null, specificConsent: boolean | null) => {
+    return gdprAccepted || specificConsent;
   };
 
   return (
@@ -181,12 +187,12 @@ const GDPRTab = () => {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      {getConsentIcon(candidate.data_processing_consent)}
+                      {getConsentIcon(getEffectiveConsentStatus(candidate.gdpr_accepted, candidate.data_processing_consent))}
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      {getConsentIcon(candidate.data_retention_consent)}
+                      {getConsentIcon(getEffectiveConsentStatus(candidate.gdpr_accepted, candidate.data_retention_consent))}
                     </div>
                   </TableCell>
                 </TableRow>

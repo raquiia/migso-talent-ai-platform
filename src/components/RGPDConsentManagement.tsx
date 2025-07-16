@@ -29,6 +29,7 @@ export const RGPDConsentManagement = ({ currentConsent, onConsentUpdate, candida
             gdpr_accepted: tempConsent,
             gdpr_accepted_date: tempConsent ? new Date().toISOString() : null,
             data_processing_consent: tempConsent,
+            data_retention_consent: tempConsent,
           })
           .eq('id', candidateId);
           

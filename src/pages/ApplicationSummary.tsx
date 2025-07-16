@@ -9,6 +9,7 @@ import ExecutiveSummaryCard from "@/components/application-summary/ExecutiveSumm
 import ProfessionalProfileSection from "@/components/application-summary/ProfessionalProfileSection";
 import PreferencesAndAssessmentSection from "@/components/application-summary/PreferencesAndAssessmentSection";
 import AdminActionsPanel from "@/components/application-summary/AdminActionsPanel";
+import CVSection from "@/components/application-summary/CVSection";
 
 const ApplicationSummary = () => {
   const { candidateId } = useParams<{ candidateId: string }>();
@@ -108,8 +109,9 @@ const ApplicationSummary = () => {
             <PreferencesAndAssessmentSection candidate={data} />
           </div>
 
-          {/* Colonne 3: Actions admin et historique */}
-          <div className="xl:col-span-1 print:hidden">
+          {/* Colonne 3: CV et Actions admin */}
+          <div className="xl:col-span-1 print:hidden space-y-6">
+            <CVSection candidate={data} onRefresh={refreshData} />
             <AdminActionsPanel candidate={data} onRefresh={refreshData} />
           </div>
         </div>

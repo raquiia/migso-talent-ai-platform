@@ -4,13 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow
 } from "@/components/ui/table";
 import {
   Dialog,
@@ -31,11 +31,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { 
-  Eye, 
-  Trash2, 
-  Download, 
-  Mail, 
+import {
+  Eye,
+  Trash2,
+  Download,
+  Mail,
   Phone,
   Calendar,
   Euro,
@@ -453,21 +453,21 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                     onCheckedChange={handleSelectAll}
                   />
                 </TableHead>
-                <TableHead>Candidat</TableHead>
-                <TableHead className="bg-blue-50/30 dark:bg-blue-950/30">Expérience Pro</TableHead>
-                <TableHead className="bg-blue-50/30 dark:bg-blue-950/30">Compétences Clés</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead>Score Final</TableHead>
-                <TableHead>IA Recommandation</TableHead>
-                <TableHead>Auto-éval PMO</TableHead>
-                <TableHead>Score CV</TableHead>
-                <TableHead>Éducation</TableHead>
-                <TableHead>Disponibilité</TableHead>
-                <TableHead>Salaire</TableHead>
-                <TableHead>Mode de travail</TableHead>
-                <TableHead>RGPD</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="min-w-[150px]">Candidat</TableHead>
+                <TableHead className="min-w-[120px] bg-primary/5">Expérience Pro</TableHead>
+                <TableHead className="min-w-[150px]">Contact</TableHead>
+                <TableHead className="min-w-[150px] bg-primary/5">Formation</TableHead>
+                <TableHead className="min-w-[100px] bg-accent/20">Score Final</TableHead>
+                <TableHead className="min-w-[150px] bg-accent/20">IA Recommandation</TableHead>
+                <TableHead className="min-w-[120px] bg-accent/20">Auto-éval PMO</TableHead>
+                <TableHead className="min-w-[100px] bg-accent/20">Score CV</TableHead>
+                <TableHead className="min-w-[100px] bg-accent/20">Statut</TableHead>
+                <TableHead className="min-w-[120px] bg-secondary/10">Disponibilité</TableHead>
+                <TableHead className="min-w-[100px] bg-secondary/10">Salaire</TableHead>
+                <TableHead className="min-w-[120px] bg-secondary/10">Mode de travail</TableHead>
+                <TableHead className="min-w-[150px]">Compétences Clés</TableHead>
+                <TableHead className="min-w-[80px]">RGPD</TableHead>
+                <TableHead className="min-w-[100px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             
@@ -483,175 +483,219 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                     />
                   </TableCell>
                   
+                  {/* Candidat */}
+                  <TableCell className="font-medium">
+                    <Link 
+                      to={`/application-summary/${candidate.id}`}
+                      className="text-blue-600 hover:text-blue-800 hover:underline"
+                    >
+                      {getDisplayName(candidate)}
+                    </Link>
+                  </TableCell>
+
+                  {/* Expérience Pro */}
                   <TableCell>
-                    <div>
-                      <div className="font-medium">{getDisplayName(candidate)}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {formatDate(candidate.created_at)}
+                    <div className="text-sm">
+                      <div className="font-medium">
+                        {candidate.years_of_experience ? `${candidate.years_of_experience} ans` : "N/A"}
+                      </div>
+                      <div className="text-muted-foreground text-xs">
+                        {candidate.current_company || "N/A"}
                       </div>
                     </div>
                   </TableCell>
-                  
+
+                  {/* Contact */}
                   <TableCell>
-                    <div className="space-y-1">
-                      {candidate.email && (
-                        <div className="flex items-center gap-1 text-sm">
-                          <Mail className="h-3 w-3" />
-                          {candidate.email}
-                        </div>
-                      )}
-                      {candidate.phone && (
-                        <div className="flex items-center gap-1 text-sm">
-                          <Phone className="h-3 w-3" />
-                          {candidate.phone}
-                        </div>
-                      )}
+                    <div className="text-sm space-y-1">
+                      <div className="flex items-center gap-1">
+                        <Mail className="h-3 w-3 text-muted-foreground" />
+                        <span className="text-xs">{candidate.email || "N/A"}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Phone className="h-3 w-3 text-muted-foreground" />
+                        <span className="text-xs">{candidate.phone || "N/A"}</span>
+                      </div>
                     </div>
                   </TableCell>
-                  
+
+                  {/* Formation */}
                   <TableCell>
-                    {getStatusBadge(candidate.application_status)}
-                  </TableCell>
-                  
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Brain className="h-3 w-3" />
+                    <div className="text-sm">
                       {(() => {
-                        const finalScore = getFinalScore(candidate.pmo_assessments);
-                        return finalScore ? `${finalScore}/100` : "N/A";
+                        const educationInfo = getEducationInfo(candidate);
+                        if (!educationInfo) {
+                          return (
+                            <div>
+                              <div className="font-medium text-xs">{candidate.education_level || "N/A"}</div>
+                            </div>
+                          );
+                        }
+                        
+                        return (
+                          <div className="space-y-1">
+                            <div className="font-medium text-xs">{educationInfo.educationLevel || candidate.education_level || "N/A"}</div>
+                            <div className="flex gap-1">
+                              {educationInfo.isEligible && (
+                                <Badge variant="outline" className="text-xs bg-green-50 text-green-700 border-green-200">
+                                  Bac+5
+                                </Badge>
+                              )}
+                              {educationInfo.hasEngineerBonus && (
+                                <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                                  Ing.
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                        );
                       })()}
                     </div>
                   </TableCell>
-                  
+
+                  {/* Score Final */}
+                  <TableCell>
+                    <div className="text-sm font-medium">
+                      {(() => {
+                        const finalScore = getFinalScore(candidate.pmo_assessments);
+                        if (!finalScore) return "N/A";
+                        
+                        const scoreColor = finalScore >= 70 ? "text-green-600" : 
+                                         finalScore >= 50 ? "text-orange-500" : "text-red-600";
+                        
+                        return <span className={scoreColor}>{finalScore}/100</span>;
+                      })()}
+                    </div>
+                  </TableCell>
+
+                  {/* IA Recommandation */}
                   <TableCell>
                     {getRecommendationBadge(
-                      candidate.pmo_assessments?.ai_recommendation, 
+                      candidate.pmo_assessments?.ai_recommendation,
                       getFinalScore(candidate.pmo_assessments)
                     )}
                   </TableCell>
-                  
-                   <TableCell>
-                     <div className="flex items-center gap-1">
-                       <Brain className="h-3 w-3" />
-                       {(() => {
-                         const autoEvalScore = calculateAutoEvalScore(candidate.pmo_assessments);
-                         return autoEvalScore ? `${autoEvalScore}/100` : "N/A";
-                       })()}
-                     </div>
-                   </TableCell>
-                  
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <FileText className="h-3 w-3" />
-                      {candidate.pmo_assessments?.cv_pmo_score ? `${candidate.pmo_assessments.cv_pmo_score}/100` : "N/A"}
-                    </div>
-                  </TableCell>
-                  
-                  <TableCell>
-                    {(() => {
-                      const eduInfo = getEducationInfo(candidate);
-                      if (!eduInfo?.educationLevel && !candidate.education_level) return "N/A";
-                      
-                      const level = eduInfo?.educationLevel || candidate.education_level;
-                      const isEligible = eduInfo?.isEligible;
-                      const hasBonus = eduInfo?.hasEngineerBonus;
-                      
-                      return (
-                        <div className="space-y-1">
-                          <div className="text-xs">{level}</div>
-                          {isEligible === false && (
-                            <Badge variant="destructive" className="text-xs">Non éligible</Badge>
-                          )}
-                          {hasBonus && (
-                            <Badge className="bg-blue-500 text-xs">Ingénieur</Badge>
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </TableCell>
-                  
+
+                  {/* Auto-éval PMO */}
                   <TableCell>
                     <div className="text-sm">
-                      {candidate.years_of_experience ? `${candidate.years_of_experience} ans` : "N/A"}
+                      {(() => {
+                        const autoEvalScore = calculateAutoEvalScore(candidate.pmo_assessments);
+                        if (!autoEvalScore) return "N/A";
+                        
+                        const scoreColor = autoEvalScore >= 70 ? "text-green-600" : 
+                                         autoEvalScore >= 50 ? "text-orange-500" : "text-red-600";
+                        
+                        return <span className={scoreColor}>{autoEvalScore}/100</span>;
+                      })()}
                     </div>
                   </TableCell>
-                  
+
+                  {/* Score CV */}
                   <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
+                    <div className="text-sm">
+                      {candidate.pmo_assessments?.cv_pmo_score ? 
+                        `${candidate.pmo_assessments.cv_pmo_score}/100` : "N/A"}
+                    </div>
+                  </TableCell>
+
+                  {/* Statut */}
+                  <TableCell>
+                    {getStatusBadge(candidate.application_status)}
+                  </TableCell>
+
+                  {/* Disponibilité */}
+                  <TableCell>
+                    <div className="flex items-center gap-1 text-sm">
+                      <Calendar className="h-3 w-3 text-muted-foreground" />
                       {candidate.mission_preferences?.availability ? 
                         formatDate(candidate.mission_preferences.availability) : "N/A"}
                     </div>
                   </TableCell>
-                  
+
+                  {/* Salaire */}
                   <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Euro className="h-3 w-3" />
+                    <div className="flex items-center gap-1 text-sm">
+                      <Euro className="h-3 w-3 text-muted-foreground" />
                       {formatSalary(candidate.mission_preferences?.salary)}
                     </div>
                   </TableCell>
-                  
+
+                  {/* Mode de travail */}
                   <TableCell>
                     {getWorkModeBadge(candidate.mission_preferences?.work_mode)}
                   </TableCell>
-                  
+
+                  {/* Compétences Clés */}
                   <TableCell>
-                    <div className="flex items-center gap-2">
-                      {candidate.gdpr_accepted ? (
-                        <Badge className="bg-green-500 flex items-center gap-1">
-                          <Shield className="h-3 w-3" />
-                          Accepté
-                        </Badge>
+                    <div className="max-w-[150px]">
+                      {candidate.tools && candidate.tools.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {candidate.tools.slice(0, 2).map((tool, index) => (
+                            <Badge key={index} variant="outline" className="text-xs">
+                              {tool}
+                            </Badge>
+                          ))}
+                          {candidate.tools.length > 2 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{candidate.tools.length - 2}
+                            </Badge>
+                          )}
+                        </div>
                       ) : (
-                        <Badge variant="destructive" className="flex items-center gap-1">
-                          <Shield className="h-3 w-3" />
-                          Non accepté
-                        </Badge>
+                        <span className="text-muted-foreground text-sm">N/A</span>
                       )}
                     </div>
                   </TableCell>
-                   
-                   <TableCell>
-                     <div className="flex gap-1">
-                       <Button variant="outline" size="sm" title="Voir le profil complet" asChild>
-                         <Link to={`/application-summary/${candidate.id}`}>
-                           <Eye className="h-3 w-3" />
-                         </Link>
-                       </Button>
+
+                  {/* RGPD */}
+                  <TableCell>
+                    <div className="text-center">
+                      {candidate.gdpr_accepted ? (
+                        <Shield className="h-4 w-4 text-green-600 mx-auto" />
+                      ) : (
+                        <Shield className="h-4 w-4 text-red-600 mx-auto" />
+                      )}
+                    </div>
+                  </TableCell>
+
+                  {/* Actions */}
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button variant="outline" size="sm">
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </DialogTrigger>
+                        <CandidateDetailsDialog candidate={candidate} />
+                      </Dialog>
                       
-                       <AlertDialog>
-                         <AlertDialogTrigger asChild>
-                           <Button 
-                             variant="outline" 
-                             size="sm" 
-                             title="Supprimer le candidat"
-                             onClick={() => console.log('Delete button clicked for:', candidate.id)}
-                           >
-                             <Trash2 className="h-3 w-3" />
-                           </Button>
-                         </AlertDialogTrigger>
-                         <AlertDialogContent>
-                           <AlertDialogHeader>
-                             <AlertDialogTitle>Supprimer le candidat</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Êtes-vous sûr de vouloir supprimer le candidat <strong>{getDisplayName(candidate)}</strong> ? 
-                                Cette action peut être annulée depuis l'onglet "Candidats supprimés".
-                              </AlertDialogDescription>
-                           </AlertDialogHeader>
-                           <AlertDialogFooter>
-                             <AlertDialogCancel>Annuler</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => {
-                                  console.log('AlertDialogAction clicked - about to call handleDeleteCandidate');
-                                  handleDeleteCandidate(candidate.id, getDisplayName(candidate));
-                                }}
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              >
-                               Supprimer
-                             </AlertDialogAction>
-                           </AlertDialogFooter>
-                         </AlertDialogContent>
-                       </AlertDialog>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Supprimer le candidat</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Êtes-vous sûr de vouloir supprimer {getDisplayName(candidate)} ? 
+                              Cette action ne peut pas être annulée.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDeleteCandidate(candidate.id, getDisplayName(candidate))}
+                              className="bg-red-600 hover:bg-red-700"
+                            >
+                              Supprimer
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </TableCell>
                 </TableRow>

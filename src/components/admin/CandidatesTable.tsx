@@ -45,8 +45,15 @@ import {
   ThumbsUp,
   ThumbsDown,
   Shield,
-  ExternalLink
+  ExternalLink,
+  HelpCircle
 } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { CandidateData } from "@/hooks/useAdminData";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -399,6 +406,41 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     return calculateAutoEvalScore(assessments);
   };
 
+  const getScoreSource = (assessments: any): { source: string, badge: string, description: string } => {
+    if (!assessments) return { source: "N/A", badge: "outline", description: "Aucune donnée" };
+    
+    // 1. Score IA PMO (priorité la plus haute)
+    if (assessments.ai_pmo_score != null) 
+      return { source: "IA PMO", badge: "default", description: "Score généré par l'IA après évaluation complète" };
+    
+    // 2. Score PMO du CV
+    if (assessments.cv_pmo_score != null) 
+      return { source: "CV IA", badge: "secondary", description: "Score basé sur l'analyse IA du CV" };
+    
+    // 3. Score basé sur l'analyse CV détaillée
+    const cvAnalysis = assessments.cv_analysis as any;
+    if (cvAnalysis?.pmoCompatibilityScore?.overallScore != null || 
+        cvAnalysis?.overallPMOScore != null || 
+        cvAnalysis?.pmoSkills?.overallScore != null) 
+      return { source: "Analyse CV", badge: "secondary", description: "Score extrait de l'analyse détaillée du CV" };
+    
+    // 4. Score automatique manuel
+    if (assessments.automated_score != null) 
+      return { source: "Auto Manuel", badge: "outline", description: "Score saisi manuellement" };
+    
+    // 5. Score automatique calculé
+    const automaticScore = calculateAutomaticPMOScore(assessments);
+    if (automaticScore != null) 
+      return { source: "Auto Calc", badge: "outline", description: "Score calculé automatiquement selon les critères" };
+    
+    // 6. Score auto-évaluation
+    const autoEval = calculateAutoEvalScore(assessments);
+    if (autoEval != null) 
+      return { source: "Auto-éval", badge: "destructive", description: "Score basé sur l'auto-évaluation des compétences" };
+    
+    return { source: "N/A", badge: "outline", description: "Aucun score disponible" };
+  };
+
   // Get CV score from cv_analysis when cv_pmo_score is not available
   const getCVScore = (pmoAssessments: any): number | null => {
     if (pmoAssessments?.cv_pmo_score) {
@@ -729,10 +771,55 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                 <TableHead className="min-w-[120px] bg-primary/5">Expérience Pro</TableHead>
                 <TableHead className="min-w-[150px]">Contact</TableHead>
                 <TableHead className="min-w-[150px] bg-primary/5">Formation</TableHead>
-                <TableHead className="min-w-[100px] bg-accent/20">Score Final</TableHead>
+                <TableHead className="min-w-[120px] bg-accent/20">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger className="flex items-center gap-1">
+                        Score Final <HelpCircle className="h-3 w-3" />
+                      </TooltipTrigger>
+                       <TooltipContent>
+                         <p>Score final calculé selon la priorité: IA PMO → CV IA → Analyse CV → Auto Manuel → Auto Calc → Auto-éval</p>
+                       </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </TableHead>
+                <TableHead className="min-w-[100px] bg-accent/20">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger className="flex items-center gap-1">
+                        Source <HelpCircle className="h-3 w-3" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Source du score final utilisé</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </TableHead>
                 <TableHead className="min-w-[150px] bg-accent/20">IA Recommandation</TableHead>
-                <TableHead className="min-w-[120px] bg-accent/20">Auto-éval PMO</TableHead>
-                <TableHead className="min-w-[100px] bg-accent/20">Score CV</TableHead>
+                <TableHead className="min-w-[120px] bg-accent/20">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger className="flex items-center gap-1">
+                        Auto-éval <HelpCircle className="h-3 w-3" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Moyenne des 5 compétences PMO auto-évaluées (notation sur 10, convertie sur 100)</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </TableHead>
+                <TableHead className="min-w-[100px] bg-accent/20">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger className="flex items-center gap-1">
+                        Score CV IA <HelpCircle className="h-3 w-3" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Score PMO basé sur l'analyse IA du CV téléchargé</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </TableHead>
                 <TableHead className="min-w-[100px] bg-accent/20">Statut</TableHead>
                 <TableHead className="min-w-[120px] bg-secondary/10">Disponibilité</TableHead>
                 <TableHead className="min-w-[100px] bg-secondary/10">Salaire</TableHead>
@@ -834,20 +921,44 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                     </div>
                   </TableCell>
 
-                  {/* Score Final */}
-                  <TableCell>
-                    <div className="text-sm font-medium">
-                      {(() => {
-                        const finalScore = getFinalScore(candidate.pmo_assessments);
-                        if (!finalScore) return "N/A";
-                        
-                        const scoreColor = finalScore >= 70 ? "text-green-600" : 
-                                         finalScore >= 50 ? "text-orange-500" : "text-red-600";
-                        
-                        return <span className={scoreColor}>{finalScore}/100</span>;
-                      })()}
-                    </div>
-                  </TableCell>
+                   {/* Score Final */}
+                   <TableCell>
+                     <div className="text-sm font-medium">
+                       {(() => {
+                         const finalScore = getFinalScore(candidate.pmo_assessments);
+                         if (!finalScore) return "N/A";
+                         
+                         const scoreColor = finalScore >= 70 ? "text-green-600" : 
+                                          finalScore >= 50 ? "text-orange-500" : "text-red-600";
+                         
+                         return <span className={scoreColor}>{finalScore}/100</span>;
+                       })()}
+                     </div>
+                   </TableCell>
+
+                   {/* Source du Score */}
+                   <TableCell>
+                     <TooltipProvider>
+                       <Tooltip>
+                         <TooltipTrigger>
+                           {(() => {
+                             const scoreSource = getScoreSource(candidate.pmo_assessments);
+                             return (
+                               <Badge 
+                                 variant={scoreSource.badge as any}
+                                 className="text-xs cursor-help"
+                               >
+                                 {scoreSource.source}
+                               </Badge>
+                             );
+                           })()}
+                         </TooltipTrigger>
+                         <TooltipContent>
+                           <p>{getScoreSource(candidate.pmo_assessments).description}</p>
+                         </TooltipContent>
+                       </Tooltip>
+                     </TooltipProvider>
+                   </TableCell>
 
                   {/* IA Recommandation */}
                   <TableCell>

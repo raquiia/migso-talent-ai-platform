@@ -189,7 +189,9 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     score += Math.min(yearsExp * 3, 30);
     
     // 2. Certifications PMO (15 points chacune)
-    const certifications = cvAnalysis.certifications || [];
+    const certifications = Array.isArray(cvAnalysis.certifications) 
+      ? cvAnalysis.certifications 
+      : [];
     const pmoCertifs = certifications.filter((cert: string) => 
       cert.toLowerCase().includes('pmp') || 
       cert.toLowerCase().includes('prince2') || 
@@ -200,7 +202,9 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     score += pmoCertifs.length * 15;
     
     // 3. Méthodologies (5 points chacune, max 15)
-    const methodologies = cvAnalysis.methodologies || [];
+    const methodologies = Array.isArray(cvAnalysis.methodologies) 
+      ? cvAnalysis.methodologies 
+      : [];
     const pmoMethodologies = methodologies.filter((method: string) =>
       method.toLowerCase().includes('agile') ||
       method.toLowerCase().includes('waterfall') ||
@@ -210,7 +214,9 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     score += Math.min(pmoMethodologies.length * 5, 15);
     
     // 4. Taille d'équipe gérée (basé sur les missions)
-    const experiences = cvAnalysis.professionalExperience || [];
+    const experiences = Array.isArray(cvAnalysis.professionalExperience) 
+      ? cvAnalysis.professionalExperience 
+      : [];
     let maxTeamSize = 0;
     experiences.forEach((exp: any) => {
       const description = (exp.description || '').toLowerCase();
@@ -245,7 +251,7 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     score += Math.min(keywordCount * 2, 20);
     
     // 6. Niveau d'éducation (10 points pour Master/Ingénieur)
-    const education = cvAnalysis.education || [];
+    const education = Array.isArray(cvAnalysis.education) ? cvAnalysis.education : [];
     const hasAdvancedDegree = education.some((edu: any) => {
       const degree = (edu.degree || '').toLowerCase();
       return degree.includes('master') || 
@@ -257,7 +263,7 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     
     // 7. Secteurs d'expérience pertinents (5 points par secteur, max 15)
     const relevantSectors = ['it', 'supply chain', 'finance', 'consulting', 'construction', 'automotive'];
-    const sectors = cvAnalysis.sectors || [];
+    const sectors = Array.isArray(cvAnalysis.sectors) ? cvAnalysis.sectors : [];
     const relevantCount = sectors.filter((sector: string) =>
       relevantSectors.some(relevant => sector.toLowerCase().includes(relevant))
     ).length;

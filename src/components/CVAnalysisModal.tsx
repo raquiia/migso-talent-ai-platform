@@ -28,6 +28,8 @@ interface CVAnalysisModalProps {
   fileName: string;
   onComplete: (data: any) => void;
   onError: (error: string) => void;
+  analysisStep?: 'upload' | 'extract' | 'analyze' | 'complete';
+  isAnalyzing?: boolean;
 }
 
 const analysisSteps = [
@@ -77,15 +79,23 @@ export const CVAnalysisModal = ({
   onClose, 
   fileName, 
   onComplete, 
-  onError 
+  onError,
+  analysisStep = 'upload',
+  isAnalyzing = false
 }: CVAnalysisModalProps) => {
-  const [currentStep, setCurrentStep] = useState(0);
-  const [progress, setProgress] = useState(0);
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [extractedFields, setExtractedFields] = useState<string[]>([]);
   const [isCompleted, setIsCompleted] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  // Get current step index from analysisStep prop
+  const currentStep = analysisSteps.findIndex(step => step.id === analysisStep);
+  
+  // Calculate progress based on real analysis state
+  const progress = isCompleted ? 100 : 
+    hasError ? 0 : 
+    ((currentStep + 1) / analysisSteps.length) * 95;
 
   // Timer effect
   useEffect(() => {
@@ -98,25 +108,20 @@ export const CVAnalysisModal = ({
     return () => clearInterval(interval);
   }, [isOpen, isCompleted, hasError]);
 
-  // Progress simulation
+  // Auto-complete timeout (2 minutes max)
   useEffect(() => {
     if (!isOpen || isCompleted || hasError) return;
 
-    const totalSteps = analysisSteps.length;
-    const stepProgress = (currentStep / totalSteps) * 100;
-    const innerStepProgress = (timeElapsed % 10) * 2; // Simulated progress within step
-    const totalProgress = Math.min(stepProgress + (innerStepProgress / totalSteps), 95);
-    
-    setProgress(totalProgress);
+    const timeout = setTimeout(() => {
+      if (!isCompleted) {
+        handleError('L\'analyse prend plus de temps que prévu. Vous pouvez continuer manuellement.');
+      }
+    }, 120000); // 2 minutes
 
-    // Auto-advance steps
-    if (timeElapsed > 0 && timeElapsed % 8 === 0 && currentStep < totalSteps - 1) {
-      setCurrentStep(prev => prev + 1);
-    }
-  }, [timeElapsed, currentStep, isOpen, isCompleted, hasError]);
+    return () => clearTimeout(timeout);
+  }, [isOpen, isCompleted, hasError]);
 
   const handleComplete = (data: any) => {
-    setProgress(100);
     setIsCompleted(true);
     
     // Simulate field extraction animation
@@ -149,15 +154,9 @@ export const CVAnalysisModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent 
+        <DialogContent 
         className="max-w-2xl max-h-[90vh] overflow-y-auto" 
         data-cv-analysis-modal
-        ref={(el) => {
-          if (el) {
-            (el as any).handleComplete = handleComplete;
-            (el as any).handleError = handleError;
-          }
-        }}
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">

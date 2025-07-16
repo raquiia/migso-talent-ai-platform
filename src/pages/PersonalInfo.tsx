@@ -22,6 +22,7 @@ const PersonalInfo = () => {
   const [analysisDetails, setAnalysisDetails] = useState<any>(null);
   const [showAnalysisModal, setShowAnalysisModal] = useState(false);
   const [currentAnalysisFile, setCurrentAnalysisFile] = useState<File | null>(null);
+  const [analysisStep, setAnalysisStep] = useState<'upload' | 'extract' | 'analyze' | 'complete'>('upload');
   const [recentlyFilledFields, setRecentlyFilledFields] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     firstName: '',
@@ -52,6 +53,7 @@ const PersonalInfo = () => {
   const extractAndAnalyzeCV = async (file: File) => {
     try {
       console.log(`Starting CV analysis for: ${file.name} (${file.type})`);
+      setAnalysisStep('extract');
       
       // Step 1: Extract text from CV
       const extractFormData = new FormData();
@@ -83,6 +85,8 @@ const PersonalInfo = () => {
         throw new Error('Impossible d\'extraire suffisamment de texte du CV. Cliquez sur "Voir les détails" pour diagnostiquer.');
       }
 
+      setAnalysisStep('analyze');
+
       // Step 2: Analyze CV with AI
       const analyzeResponse = await supabase.functions.invoke('analyze-cv', {
         body: { text },
@@ -101,6 +105,8 @@ const PersonalInfo = () => {
 
       const { data: cvData } = analyzeResponse.data;
       console.log('CV analysis result:', cvData);
+      
+      setAnalysisStep('complete');
       
       // Store CV analysis in session and debug info
       updateSessionData('cvAnalysis', cvData);
@@ -208,30 +214,15 @@ const PersonalInfo = () => {
 
       // Show analysis modal and start analysis
       setShowAnalysisModal(true);
+      setAnalysisStep('upload');
       
       // Start analysis after a short delay for better UX
       setTimeout(async () => {
         try {
           const cvData = await extractAndAnalyzeCV(file);
-          if (currentAnalysisFile && showAnalysisModal) {
-            const modalComponent = document.querySelector('[data-cv-analysis-modal]') as any;
-            if (modalComponent && modalComponent.handleComplete) {
-              modalComponent.handleComplete(cvData);
-            } else {
-              // Fallback to direct completion
-              handleAnalysisComplete(cvData);
-            }
-          }
+          handleAnalysisComplete(cvData);
         } catch (error: any) {
-          if (currentAnalysisFile && showAnalysisModal) {
-            const modalComponent = document.querySelector('[data-cv-analysis-modal]') as any;
-            if (modalComponent && modalComponent.handleError) {
-              modalComponent.handleError(error.message);
-            } else {
-              // Fallback to direct error handling
-              handleAnalysisError(error.message);
-            }
-          }
+          handleAnalysisError(error.message);
         }
       }, 1000);
 
@@ -249,33 +240,46 @@ const PersonalInfo = () => {
   };
 
   const handleAnalysisComplete = (data: any) => {
-    setShowAnalysisModal(false);
-    setCurrentAnalysisFile(null);
-    
-    toast({
-      title: "CV analysé avec succès",
-      description: "Les informations détectées pré-rempliront automatiquement les prochaines étapes.",
-      action: (
-        <Button variant="outline" size="sm" onClick={() => setShowDebugInfo(true)}>
-          <Sparkles className="h-4 w-4 mr-1" />
-          Voir les détails
-        </Button>
-      )
-    });
+    // Small delay to show the completion state
+    setTimeout(() => {
+      setShowAnalysisModal(false);
+      setCurrentAnalysisFile(null);
+      setAnalysisStep('upload');
+      
+      toast({
+        title: "CV analysé avec succès",
+        description: "Les informations détectées pré-rempliront automatiquement les prochaines étapes.",
+        action: (
+          <Button variant="outline" size="sm" onClick={() => setShowDebugInfo(true)}>
+            <Sparkles className="h-4 w-4 mr-1" />
+            Voir les détails
+          </Button>
+        )
+      });
+    }, 2000);
   };
 
   const handleAnalysisError = (error: string) => {
-    setShowAnalysisModal(false);
-    setCurrentAnalysisFile(null);
-    
-    // Still store the file even if analysis fails
-    if (currentAnalysisFile) {
-      setFormData(prev => ({
-        ...prev,
-        cvFileName: currentAnalysisFile.name,
-        cvFilePath: `temp_${Date.now()}_${currentAnalysisFile.name}`
-      }));
-    }
+    setTimeout(() => {
+      setShowAnalysisModal(false);
+      setCurrentAnalysisFile(null);
+      setAnalysisStep('upload');
+      
+      // Still store the file even if analysis fails
+      if (currentAnalysisFile) {
+        setFormData(prev => ({
+          ...prev,
+          cvFileName: currentAnalysisFile.name,
+          cvFilePath: `temp_${Date.now()}_${currentAnalysisFile.name}`
+        }));
+      }
+      
+      toast({
+        title: "Erreur d'analyse",
+        description: error,
+        variant: "destructive"
+      });
+    }, 3000);
   };
 
   const clearCV = () => {
@@ -865,6 +869,8 @@ const PersonalInfo = () => {
     fileName={currentAnalysisFile?.name || ''}
     onComplete={handleAnalysisComplete}
     onError={handleAnalysisError}
+    analysisStep={analysisStep}
+    isAnalyzing={true}
   />
 </div>
 );

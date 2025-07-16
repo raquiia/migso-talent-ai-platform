@@ -400,21 +400,22 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
   const getFinalScore = (assessments: any) => {
     if (!assessments) return null;
     
-    // 1. Score automatique (priorité la plus haute)
-    if (assessments.automated_score != null) return assessments.automated_score;
-    
-    // 2. Score IA PMO
+    // 1. Score IA PMO (priorité la plus haute - score de qualité)
     if (assessments.ai_pmo_score != null) return assessments.ai_pmo_score;
     
-    // 3. Score PMO du CV
+    // 2. Score PMO du CV (score basé sur l'analyse IA du CV)
     if (assessments.cv_pmo_score != null) return assessments.cv_pmo_score;
     
-    // 4. Score basé sur l'analyse CV
+    // 3. Score basé sur l'analyse CV détaillée
     const cvAnalysis = assessments.cv_analysis as any;
+    if (cvAnalysis?.pmoCompatibilityScore?.overallScore != null) return cvAnalysis.pmoCompatibilityScore.overallScore;
     if (cvAnalysis?.overallPMOScore != null) return cvAnalysis.overallPMOScore;
     if (cvAnalysis?.pmoSkills?.overallScore != null) return cvAnalysis.pmoSkills.overallScore;
     
-    // 5. Nouveau: Score automatique calculé depuis l'analyse CV
+    // 4. Score automatique manuel (plus bas en priorité car moins précis)
+    if (assessments.automated_score != null) return assessments.automated_score;
+    
+    // 5. Score automatique calculé depuis l'analyse CV (fallback)
     const automaticScore = calculateAutomaticPMOScore(assessments);
     if (automaticScore != null) return automaticScore;
     

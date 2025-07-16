@@ -292,28 +292,29 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     if (!assessments?.cv_analysis) return null;
     
     const cvAnalysis = assessments.cv_analysis as any;
+    console.log('Full cv_analysis structure:', cvAnalysis);
+    
     let score = 0;
     
-    // 1. Années d'expérience (0-30 points) - calcul corrigé
-    const experiences = Array.isArray(cvAnalysis.professionalExperience) 
-      ? cvAnalysis.professionalExperience 
-      : [];
-    const yearsExp = calculateRealExperience(experiences);
-    console.log('Calculating PMO score for candidate, original yearsOfExperience:', cvAnalysis.yearsOfExperience, 'calculated yearsExp:', yearsExp, 'experiences:', experiences);
+    // 1. Années d'expérience (0-30 points) - utiliser la valeur déjà calculée
+    const yearsExp = cvAnalysis.yearsOfExperience || 0;
+    console.log('Using yearsOfExperience:', yearsExp);
     score += Math.min(yearsExp * 3, 30);
+    console.log('Score after experience:', score);
     
-    // 2. Certifications PMO (15 points chacune)
-    const certifications = Array.isArray(cvAnalysis.certifications) 
-      ? cvAnalysis.certifications 
-      : [];
+    // 2. Certifications PMO (15 points chacune) - accès correct à la structure
+    const qualifications = cvAnalysis.qualifications || {};
+    const certifications = qualifications.certifications || [];
     const pmoCertifs = certifications.filter((cert: string) => 
       cert.toLowerCase().includes('pmp') || 
       cert.toLowerCase().includes('prince2') || 
       cert.toLowerCase().includes('msp') ||
       cert.toLowerCase().includes('agile') ||
-      cert.toLowerCase().includes('scrum')
+      cert.toLowerCase().includes('scrum') ||
+      cert.toLowerCase().includes('project management')
     );
     score += pmoCertifs.length * 15;
+    console.log('Score after certifications:', score, 'certs found:', pmoCertifs);
     
     // 3. Méthodologies (5 points chacune, max 15)
     const methodologies = Array.isArray(cvAnalysis.methodologies) 
@@ -326,8 +327,15 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
       method.toLowerCase().includes('kanban')
     );
     score += Math.min(pmoMethodologies.length * 5, 15);
+    console.log('Score after methodologies:', score, 'methods found:', pmoMethodologies);
     
-    // 4. Taille d'équipe gérée (basé sur les missions)
+    // 4. Accès aux expériences professionnelles pour les analyses suivantes
+    const professionalExp = cvAnalysis.professionalExperience || cvAnalysis.experiences || [];
+    const experiences = Array.isArray(professionalExp?.companies) ? professionalExp.companies : 
+                       Array.isArray(professionalExp) ? professionalExp : [];
+    console.log('Professional experiences structure:', experiences);
+    
+    // 5. Taille d'équipe gérée (basé sur les missions)
     let maxTeamSize = 0;
     experiences.forEach((exp: any) => {
       const description = (exp.description || '').toLowerCase();
@@ -349,8 +357,9 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
     else if (maxTeamSize >= 10) score += 15;
     else if (maxTeamSize >= 5) score += 10;
     else if (maxTeamSize >= 1) score += 5;
+    console.log('Score after team size:', score, 'maxTeamSize:', maxTeamSize);
     
-    // 5. Mots-clés PMO dans les missions (2 points par occurrence, max 20)
+    // 6. Mots-clés PMO dans les missions (2 points par occurrence, max 20)
     const pmoKeywords = ['pmo', 'project manager', 'governance', 'planning', 'stakeholder', 'risk', 'budget', 'coordination'];
     let keywordCount = 0;
     experiences.forEach((exp: any) => {
@@ -360,8 +369,9 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
       });
     });
     score += Math.min(keywordCount * 2, 20);
+    console.log('Score after keywords:', score, 'keywordCount:', keywordCount);
     
-    // 6. Niveau d'éducation (10 points pour Master/Ingénieur)
+    // 7. Niveau d'éducation (10 points pour Master/Ingénieur)
     const education = Array.isArray(cvAnalysis.education) ? cvAnalysis.education : [];
     const hasAdvancedDegree = education.some((edu: any) => {
       const degree = (edu.degree || '').toLowerCase();
@@ -371,16 +381,20 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
              degree.includes('bac+5');
     });
     if (hasAdvancedDegree) score += 10;
+    console.log('Score after education:', score, 'hasAdvancedDegree:', hasAdvancedDegree);
     
-    // 7. Secteurs d'expérience pertinents (5 points par secteur, max 15)
+    // 8. Secteurs d'expérience pertinents (5 points par secteur, max 15)
     const relevantSectors = ['it', 'supply chain', 'finance', 'consulting', 'construction', 'automotive'];
     const sectors = Array.isArray(cvAnalysis.sectors) ? cvAnalysis.sectors : [];
     const relevantCount = sectors.filter((sector: string) =>
       relevantSectors.some(relevant => sector.toLowerCase().includes(relevant))
     ).length;
     score += Math.min(relevantCount * 5, 15);
+    console.log('Score after sectors:', score, 'relevantCount:', relevantCount, 'sectors:', sectors);
     
-    return Math.min(Math.round(score), 100); // Score max de 100
+    const finalScore = Math.min(Math.round(score), 100);
+    console.log('Final automatic PMO score:', finalScore, 'total score before cap:', score);
+    return finalScore;
   };
 
   const getFinalScore = (assessments: any) => {

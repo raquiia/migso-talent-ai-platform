@@ -6,26 +6,60 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { ShieldCheck, Info, User, Mail, Database, Lock } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface RGPDConsentManagementProps {
   currentConsent: boolean;
   onConsentUpdate: (consent: boolean) => void;
+  candidateId?: string;
 }
 
-export const RGPDConsentManagement = ({ currentConsent, onConsentUpdate }: RGPDConsentManagementProps) => {
+export const RGPDConsentManagement = ({ currentConsent, onConsentUpdate, candidateId }: RGPDConsentManagementProps) => {
   const [tempConsent, setTempConsent] = useState(currentConsent);
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
 
-  const handleSave = () => {
-    onConsentUpdate(tempConsent);
-    setIsOpen(false);
-    toast({
-      title: tempConsent ? "Consentement accordé" : "Consentement retiré",
-      description: tempConsent 
-        ? "Vos préférences RGPD ont été mises à jour avec succès."
-        : "Votre consentement RGPD a été retiré. Certaines fonctionnalités peuvent être limitées."
-    });
+  const handleSave = async () => {
+    try {
+      // Sauvegarder en base de données si on a un ID candidat
+      if (candidateId) {
+        const { error } = await supabase
+          .from('profiles')
+          .update({
+            gdpr_accepted: tempConsent,
+            gdpr_accepted_date: tempConsent ? new Date().toISOString() : null,
+            data_processing_consent: tempConsent,
+          })
+          .eq('id', candidateId);
+          
+        if (error) {
+          console.error('Erreur mise à jour consentement RGPD:', error);
+          toast({
+            title: "Erreur",
+            description: "Impossible de sauvegarder vos préférences. Veuillez réessayer.",
+            variant: "destructive"
+          });
+          return;
+        }
+      }
+      
+      // Mettre à jour l'état local
+      onConsentUpdate(tempConsent);
+      setIsOpen(false);
+      toast({
+        title: tempConsent ? "Consentement accordé" : "Consentement retiré",
+        description: tempConsent 
+          ? "Vos préférences RGPD ont été mises à jour avec succès."
+          : "Votre consentement RGPD a été retiré. Certaines fonctionnalités peuvent être limitées."
+      });
+    } catch (error) {
+      console.error('Erreur lors de la sauvegarde:', error);
+      toast({
+        title: "Erreur",
+        description: "Une erreur est survenue lors de la sauvegarde.",
+        variant: "destructive"
+      });
+    }
   };
 
   const rights = [

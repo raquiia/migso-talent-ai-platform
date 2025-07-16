@@ -35,6 +35,7 @@ const PositiveConclusion = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [userLocations, setUserLocations] = useState<string[]>([]);
+  const [candidateId, setCandidateId] = useState<string | null>(null);
   
   // Consentements
   const [gdprConsent, setGdprConsent] = useState(false);
@@ -93,13 +94,14 @@ const PositiveConclusion = () => {
   // Fonction pour sauvegarder les données du candidat
   const saveCandidateData = async () => {
     try {
-      const candidateId = uuidv4();
+      const newCandidateId = uuidv4();
+      setCandidateId(newCandidateId);
       
       // 1. Sauvegarder le profil principal
       const { error: profileError } = await supabase
         .from('profiles')
         .insert({
-          id: candidateId,
+          id: newCandidateId,
           full_name: sessionData.personalInfo?.fullName || '',
           first_name: sessionData.personalInfo?.firstName || '',
           last_name: sessionData.personalInfo?.lastName || '',
@@ -130,6 +132,9 @@ const PositiveConclusion = () => {
           application_status: 'accepted',
           gdpr_accepted: true,
           gdpr_accepted_date: new Date().toISOString(),
+          data_processing_consent: gdprConsent,
+          sembly_consent: semblyConsent,
+          sembly_consent_date: semblyConsent ? new Date().toISOString() : null,
           
           // Données CV si disponibles
           cv_filename: sessionData.cvAnalysis?.cvFilename || null,
@@ -154,7 +159,7 @@ const PositiveConclusion = () => {
         const { error: missionError } = await supabase
           .from('mission_preferences')
           .insert({
-            user_id: candidateId,
+            user_id: newCandidateId,
             availability: sessionData.missionProjection?.availability || new Date().toISOString(),
             salary: sessionData.missionProjection?.salary || 0,
             work_mode: sessionData.missionProjection?.workMode || 'hybrid',
@@ -179,7 +184,7 @@ const PositiveConclusion = () => {
         const { error: pmoError } = await supabase
           .from('pmo_assessments')
           .insert({
-            user_id: candidateId,
+            user_id: newCandidateId,
             certification_pmp: sessionData.pmoSkills?.certificationPmp || false,
             certification_prince2: sessionData.pmoSkills?.certificationPrince2 || false,
             certification_other: sessionData.pmoSkills?.certificationOther || '',
@@ -408,6 +413,7 @@ const PositiveConclusion = () => {
                     <RGPDConsentManagement 
                       currentConsent={gdprConsent}
                       onConsentUpdate={setGdprConsent}
+                      candidateId={candidateId || undefined}
                     />
                   </div>
 
@@ -445,6 +451,7 @@ const PositiveConclusion = () => {
                     <SemblyConsentDialog 
                       currentConsent={semblyConsent}
                       onConsentUpdate={setSemblyConsent}
+                      candidateId={candidateId || undefined}
                     />
                   </div>
                 </div>

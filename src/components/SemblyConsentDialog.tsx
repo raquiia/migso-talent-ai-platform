@@ -5,26 +5,59 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { MessageSquare, Mic, Shield, Clock, CheckCircle } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface SemblyConsentDialogProps {
   currentConsent: boolean;
   onConsentUpdate: (consent: boolean) => void;
+  candidateId?: string;
 }
 
-export const SemblyConsentDialog = ({ currentConsent, onConsentUpdate }: SemblyConsentDialogProps) => {
+export const SemblyConsentDialog = ({ currentConsent, onConsentUpdate, candidateId }: SemblyConsentDialogProps) => {
   const [tempConsent, setTempConsent] = useState(currentConsent);
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
 
-  const handleSave = () => {
-    onConsentUpdate(tempConsent);
-    setIsOpen(false);
-    toast({
-      title: tempConsent ? "Consentement Sembly accordé" : "Consentement Sembly retiré",
-      description: tempConsent 
-        ? "Vos entretiens Teams pourront être transcrits automatiquement."
-        : "La transcription automatique ne sera pas disponible pour vos entretiens."
-    });
+  const handleSave = async () => {
+    try {
+      // Sauvegarder en base de données si on a un ID candidat
+      if (candidateId) {
+        const { error } = await supabase
+          .from('profiles')
+          .update({
+            sembly_consent: tempConsent,
+            sembly_consent_date: tempConsent ? new Date().toISOString() : null,
+          })
+          .eq('id', candidateId);
+          
+        if (error) {
+          console.error('Erreur mise à jour consentement Sembly:', error);
+          toast({
+            title: "Erreur",
+            description: "Impossible de sauvegarder vos préférences. Veuillez réessayer.",
+            variant: "destructive"
+          });
+          return;
+        }
+      }
+      
+      // Mettre à jour l'état local
+      onConsentUpdate(tempConsent);
+      setIsOpen(false);
+      toast({
+        title: tempConsent ? "Consentement Sembly accordé" : "Consentement Sembly retiré",
+        description: tempConsent 
+          ? "Vos entretiens Teams pourront être transcrits automatiquement."
+          : "La transcription automatique ne sera pas disponible pour vos entretiens."
+      });
+    } catch (error) {
+      console.error('Erreur lors de la sauvegarde:', error);
+      toast({
+        title: "Erreur",
+        description: "Une erreur est survenue lors de la sauvegarde.",
+        variant: "destructive"
+      });
+    }
   };
 
   const features = [

@@ -771,18 +771,6 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                 <TableHead className="min-w-[120px] bg-primary/5">Expérience Pro</TableHead>
                 <TableHead className="min-w-[150px]">Contact</TableHead>
                 <TableHead className="min-w-[150px] bg-primary/5">Formation</TableHead>
-                <TableHead className="min-w-[120px] bg-accent/20">
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger className="flex items-center gap-1">
-                        Score Final <HelpCircle className="h-3 w-3" />
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Score final calculé selon la priorité: IA PMO → CV IA → Analyse CV → Auto Manuel → Auto Calc → Auto-éval</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </TableHead>
                 <TableHead className="min-w-[150px] bg-accent/20">IA Recommandation</TableHead>
                 <TableHead className="min-w-[120px] bg-accent/20">
                   <TooltipProvider>
@@ -908,22 +896,6 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                       })()}
                     </div>
                   </TableCell>
-
-                   {/* Score Final */}
-                   <TableCell>
-                     <div className="text-sm font-medium">
-                       {(() => {
-                         const finalScore = getFinalScore(candidate.pmo_assessments);
-                         if (!finalScore) return "N/A";
-                         
-                         const scoreColor = finalScore >= 70 ? "text-green-600" : 
-                                          finalScore >= 50 ? "text-orange-500" : "text-red-600";
-                         
-                         return <span className={scoreColor}>{finalScore}/100</span>;
-                       })()}
-                     </div>
-                   </TableCell>
-
 
                   {/* IA Recommandation */}
                   <TableCell>

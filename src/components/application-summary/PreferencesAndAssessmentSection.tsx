@@ -73,6 +73,42 @@ const PreferencesAndAssessmentSection = ({ candidate }: PreferencesAndAssessment
     return createDataSource(null, 0);
   };
 
+  // Helper functions to extract CV analysis data
+  const extractCVSeniority = () => {
+    const cvAnalysis = pmo_assessments?.cv_analysis as any;
+    const teamSize = cvAnalysis?.pmoSkills?.teamSize;
+    if (teamSize === "10+") return "Senior";
+    if (teamSize === "5-10") return "Confirmé";
+    if (teamSize === "2-5") return "Junior";
+    return null;
+  };
+
+  const extractCVTeamSize = () => {
+    const cvAnalysis = pmo_assessments?.cv_analysis as any;
+    const teamSize = cvAnalysis?.pmoSkills?.teamSize;
+    if (teamSize === "10+") return "Plus de 10 personnes";
+    if (teamSize === "5-10") return "5 à 10 personnes";
+    if (teamSize === "2-5") return "2 à 5 personnes";
+    return teamSize;
+  };
+
+  const extractCVBudget = () => {
+    const cvAnalysis = pmo_assessments?.cv_analysis as any;
+    const budget = cvAnalysis?.pmoSkills?.budget;
+    if (budget === "> 1M€") return "Plus de 1 million €";
+    return budget;
+  };
+
+  const extractCVSectors = () => {
+    const cvAnalysis = pmo_assessments?.cv_analysis as any;
+    return cvAnalysis?.sectors || [];
+  };
+
+  const extractCVTools = () => {
+    const cvAnalysis = pmo_assessments?.cv_analysis as any;
+    return cvAnalysis?.tools || [];
+  };
+
   return (
     <div className="space-y-4">
       {/* Préférences de mission */}
@@ -235,11 +271,11 @@ const PreferencesAndAssessmentSection = ({ candidate }: PreferencesAndAssessment
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t">
                 <SmartDataDisplay
                   label="Niveau de séniorité"
-                  data={createDataSource(null, pmo_assessments?.seniority_level)}
+                  data={createDataSource(extractCVSeniority(), pmo_assessments?.seniority_level)}
                 />
                 <SmartDataDisplay
                   label="Taille d'équipe gérée"
-                  data={createDataSource(null, pmo_assessments?.team_size_managed?.toString())}
+                  data={createDataSource(extractCVTeamSize(), pmo_assessments?.team_size_managed?.toString())}
                 />
                 <SmartDataDisplay
                   label="Méthodologie projet"
@@ -248,7 +284,7 @@ const PreferencesAndAssessmentSection = ({ candidate }: PreferencesAndAssessment
                 <SmartDataDisplay
                   label="Budget projet le plus important"
                   data={createDataSource(
-                    null, 
+                    extractCVBudget(), 
                     pmo_assessments?.largest_project_budget ? formatSalary(pmo_assessments.largest_project_budget) : null
                   )}
                 />
@@ -269,21 +305,17 @@ const PreferencesAndAssessmentSection = ({ candidate }: PreferencesAndAssessment
                 </div>
               </div>
 
-              {pmo_assessments?.industries_experience && (
-                <SmartDataDisplay
-                  label="Secteurs d'expérience"
-                  data={createDataSource(null, pmo_assessments.industries_experience)}
-                  displayType="array"
-                />
-              )}
+              <SmartDataDisplay
+                label="Secteurs d'expérience"
+                data={createDataSource(extractCVSectors(), pmo_assessments?.industries_experience)}
+                displayType="array"
+              />
 
-              {pmo_assessments?.project_tools && (
-                <SmartDataDisplay
-                  label="Outils projet"
-                  data={createDataSource(null, pmo_assessments.project_tools)}
-                  displayType="array"
-                />
-              )}
+              <SmartDataDisplay
+                label="Outils projet"
+                data={createDataSource(extractCVTools(), pmo_assessments?.project_tools)}
+                displayType="array"
+              />
             </CardContent>
           </CollapsibleContent>
         </Collapsible>

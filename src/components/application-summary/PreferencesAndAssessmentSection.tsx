@@ -239,30 +239,46 @@ const PreferencesAndAssessmentSection = ({ candidate }: PreferencesAndAssessment
           
           <CollapsibleContent>
             <CardContent className="pt-0 space-y-4">
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {[
-                  { key: 'skills_planning', cvKey: 'planning', label: 'Planification' },
-                  { key: 'skills_budget_management', cvKey: 'budget', label: 'Gestion budgétaire' },
-                  { key: 'skills_risk_management', cvKey: 'risk', label: 'Gestion des risques' },
-                  { key: 'skills_stakeholder_management', cvKey: 'stakeholders', label: 'Gestion des parties prenantes' },
-                  { key: 'skills_governance', cvKey: 'governance', label: 'Gouvernance' }
+                  { key: 'skills_planning', cvKey: 'planning', label: 'Planification', color: 'bg-blue-500' },
+                  { key: 'skills_budget_management', cvKey: 'budget', label: 'Gestion budgétaire', color: 'bg-emerald-500' },
+                  { key: 'skills_risk_management', cvKey: 'risk', label: 'Gestion des risques', color: 'bg-amber-500' },
+                  { key: 'skills_stakeholder_management', cvKey: 'stakeholders', label: 'Gestion des parties prenantes', color: 'bg-purple-500' },
+                  { key: 'skills_governance', cvKey: 'governance', label: 'Gouvernance', color: 'bg-teal-500' }
                 ].map(skill => {
                   const scoreData = getSkillScore(skill.key, skill.cvKey);
                   const score = scoreData.value;
                   const level = getSkillLevel(score);
                   return (
-                    <div key={skill.key} className="space-y-2">
-                      <SmartDataDisplay
-                        label={skill.label}
-                        data={scoreData}
-                        displayType="text"
-                        className="mb-2"
-                      />
-                      <div className="flex items-center justify-between">
-                        <span className={`text-xs font-medium ${level.color}`}>{level.label}</span>
-                        <span className="text-xs text-muted-foreground">{score || 0}/5</span>
+                    <div key={skill.key} className="group p-4 rounded-lg border border-border/50 bg-gradient-to-br from-card to-card/50 shadow-sm hover:shadow-md transition-all duration-200">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${skill.color}`}></div>
+                          <span className="text-sm font-medium text-foreground">{skill.label}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-xs bg-gradient-to-r from-primary/10 to-primary/5 text-primary border-primary/20 shadow-sm">
+                            {scoreData.source === 'cv_analysis' ? 'IA' : scoreData.source === 'manual' ? 'Manuel' : 'Défaut'}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground font-medium">{score || 0}/5</span>
+                        </div>
                       </div>
-                      <Progress value={(score || 0) * 20} className="h-2" />
+                      
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className={`text-xs font-medium ${level.color}`}>{level.label}</span>
+                          <span className="text-xs text-muted-foreground">{Math.round((score || 0) * 20)}%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2.5 shadow-inner">
+                          <div 
+                            className={`${skill.color} h-2.5 rounded-full transition-all duration-500 ease-out shadow-sm`}
+                            style={{ width: `${(score || 0) * 20}%` }}
+                          >
+                            <div className="w-full h-full rounded-full bg-gradient-to-r from-white/20 to-transparent"></div>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   );
                 })}
@@ -291,17 +307,33 @@ const PreferencesAndAssessmentSection = ({ candidate }: PreferencesAndAssessment
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Expérience équipes distantes</label>
-                  <Badge variant={pmo_assessments?.remote_team_experience ? "default" : "secondary"}>
-                    {pmo_assessments?.remote_team_experience ? "Oui" : "Non"}
-                  </Badge>
+                <div className="group p-4 rounded-lg border border-border/50 bg-gradient-to-br from-card to-card/50 shadow-sm hover:shadow-md transition-all duration-200">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-medium text-foreground">Expérience équipes distantes</label>
+                    <Badge variant={pmo_assessments?.remote_team_experience ? "default" : "secondary"} className="shadow-sm">
+                      {pmo_assessments?.remote_team_experience ? "Oui" : "Non"}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${pmo_assessments?.remote_team_experience ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                    <span className="text-xs text-muted-foreground">
+                      {pmo_assessments?.remote_team_experience ? 'Expérience confirmée' : 'Pas d\'expérience'}
+                    </span>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Expérience internationale</label>
-                  <Badge variant={pmo_assessments?.international_experience ? "default" : "secondary"}>
-                    {pmo_assessments?.international_experience ? "Oui" : "Non"}
-                  </Badge>
+                <div className="group p-4 rounded-lg border border-border/50 bg-gradient-to-br from-card to-card/50 shadow-sm hover:shadow-md transition-all duration-200">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-medium text-foreground">Expérience internationale</label>
+                    <Badge variant={pmo_assessments?.international_experience ? "default" : "secondary"} className="shadow-sm">
+                      {pmo_assessments?.international_experience ? "Oui" : "Non"}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${pmo_assessments?.international_experience ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                    <span className="text-xs text-muted-foreground">
+                      {pmo_assessments?.international_experience ? 'Expérience confirmée' : 'Pas d\'expérience'}
+                    </span>
+                  </div>
                 </div>
               </div>
 

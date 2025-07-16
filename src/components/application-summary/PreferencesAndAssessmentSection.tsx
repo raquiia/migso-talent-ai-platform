@@ -5,6 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { ChevronDown, MapPin, Target, MessageSquare, Star, Globe, Euro } from "lucide-react";
 import { CandidateFullData } from "@/hooks/useCandidateData";
 import { SmartDataDisplay, createDataSource } from "./SmartDataDisplay";
+import SectorRankingDisplay from "./SectorRankingDisplay";
 import { useState } from "react";
 
 interface PreferencesAndAssessmentSectionProps {
@@ -272,10 +273,10 @@ const PreferencesAndAssessmentSection = ({ candidate }: PreferencesAndAssessment
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <SmartDataDisplay
-              label="Secteurs préférés"
-              data={createDataSource(null, profile.sectors_of_interest)}
-              displayType="array"
+            <SectorRankingDisplay
+              sectors={profile.sectors_of_interest}
+              cvSectors={pmo_assessments?.cv_analysis ? (pmo_assessments.cv_analysis as any)?.sectors : undefined}
+              showRanking={true}
             />
           </CardContent>
         </Card>

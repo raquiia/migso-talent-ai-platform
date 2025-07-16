@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Building2, X } from "lucide-react";
 import { CandidateFullData } from "@/hooks/useCandidateData";
 import { SmartDataDisplay, createDataSource } from "./SmartDataDisplay";
+import SectorRankingDisplay from "./SectorRankingDisplay";
 
 interface SectorsSectionProps {
   candidate: CandidateFullData;
@@ -29,11 +30,10 @@ const SectorsSection = ({ candidate }: SectorsSectionProps) => {
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Sectors of Interest */}
-        <SmartDataDisplay
-          label="Secteurs d'activité"
-          data={sectorsOfInterest}
-          displayType="array"
-          emptyText="Aucun secteur renseigné"
+        <SectorRankingDisplay
+          sectors={profile?.sectors_of_interest || []}
+          cvSectors={cvAnalysis?.sectors}
+          showRanking={profile?.sectors_of_interest && profile.sectors_of_interest.length > 1}
         />
 
         {/* Show PMO Industrial Score if available */}

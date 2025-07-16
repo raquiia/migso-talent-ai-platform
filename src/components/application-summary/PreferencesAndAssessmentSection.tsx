@@ -44,11 +44,32 @@ const PreferencesAndAssessmentSection = ({ candidate }: PreferencesAndAssessment
   };
 
   const getSkillLevel = (score: number | null) => {
-    if (!score) return { label: 'Non évalué', color: 'text-gray-400' };
+    if (score === null || score === undefined) return { label: 'Non évalué', color: 'text-gray-400' };
+    if (score === 0) return { label: 'Aucune expérience', color: 'text-red-400' };
     if (score >= 4) return { label: 'Expert', color: 'text-green-600' };
     if (score >= 3) return { label: 'Confirmé', color: 'text-blue-600' };
     if (score >= 2) return { label: 'Intermédiaire', color: 'text-yellow-600' };
     return { label: 'Débutant', color: 'text-red-600' };
+  };
+
+  const getSkillScore = (skillKey: string, cvSkillKey: string) => {
+    // Priority 1: Manual score if > 0
+    const manualScore = pmo_assessments?.[skillKey as keyof typeof pmo_assessments] as number;
+    if (manualScore && manualScore > 0) {
+      return createDataSource(null, manualScore);
+    }
+    
+    // Priority 2: AI analysis score if available
+    const cvAnalysis = pmo_assessments?.cv_analysis as any;
+    const aiScore = cvAnalysis?.pmoSkills?.skillsAssessment?.[cvSkillKey];
+    if (aiScore && aiScore > 0) {
+      // Convert from 1-10 scale to 1-5 scale
+      const convertedScore = Math.round((aiScore / 10) * 5);
+      return createDataSource(convertedScore, null);
+    }
+    
+    // Fallback: Return 0 if no data
+    return createDataSource(null, 0);
   };
 
   return (
@@ -183,22 +204,26 @@ const PreferencesAndAssessmentSection = ({ candidate }: PreferencesAndAssessment
             <CardContent className="pt-0 space-y-4">
               <div className="space-y-4">
                 {[
-                  { key: 'skills_planning', label: 'Planification' },
-                  { key: 'skills_budget_management', label: 'Gestion budgétaire' },
-                  { key: 'skills_risk_management', label: 'Gestion des risques' },
-                  { key: 'skills_stakeholder_management', label: 'Gestion des parties prenantes' },
-                  { key: 'skills_governance', label: 'Gouvernance' }
+                  { key: 'skills_planning', cvKey: 'planning', label: 'Planification' },
+                  { key: 'skills_budget_management', cvKey: 'budget', label: 'Gestion budgétaire' },
+                  { key: 'skills_risk_management', cvKey: 'risk', label: 'Gestion des risques' },
+                  { key: 'skills_stakeholder_management', cvKey: 'stakeholders', label: 'Gestion des parties prenantes' },
+                  { key: 'skills_governance', cvKey: 'governance', label: 'Gouvernance' }
                 ].map(skill => {
-                  const score = pmo_assessments?.[skill.key as keyof typeof pmo_assessments] as number;
+                  const scoreData = getSkillScore(skill.key, skill.cvKey);
+                  const score = scoreData.value;
                   const level = getSkillLevel(score);
                   return (
                     <div key={skill.key} className="space-y-2">
+                      <SmartDataDisplay
+                        label={skill.label}
+                        data={scoreData}
+                        displayType="text"
+                        className="mb-2"
+                      />
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">{skill.label}</span>
-                        <div className="flex items-center gap-2">
-                          <span className={`text-xs font-medium ${level.color}`}>{level.label}</span>
-                          <span className="text-xs text-muted-foreground">{score || 0}/5</span>
-                        </div>
+                        <span className={`text-xs font-medium ${level.color}`}>{level.label}</span>
+                        <span className="text-xs text-muted-foreground">{score || 0}/5</span>
                       </div>
                       <Progress value={(score || 0) * 20} className="h-2" />
                     </div>

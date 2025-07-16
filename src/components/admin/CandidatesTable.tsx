@@ -179,7 +179,24 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
   };
 
   const getFinalScore = (assessments: any) => {
-    return assessments?.automated_score || assessments?.ai_pmo_score || null;
+    if (!assessments) return null;
+    
+    // 1. Score automatique (priorité la plus haute)
+    if (assessments.automated_score != null) return assessments.automated_score;
+    
+    // 2. Score IA PMO
+    if (assessments.ai_pmo_score != null) return assessments.ai_pmo_score;
+    
+    // 3. Score PMO du CV
+    if (assessments.cv_pmo_score != null) return assessments.cv_pmo_score;
+    
+    // 4. Score basé sur l'analyse CV
+    const cvAnalysis = assessments.cv_analysis as any;
+    if (cvAnalysis?.overallPMOScore != null) return cvAnalysis.overallPMOScore;
+    if (cvAnalysis?.pmoSkills?.overallScore != null) return cvAnalysis.pmoSkills.overallScore;
+    
+    // 5. Fallback: calculer depuis l'auto-évaluation
+    return calculateAutoEvalScore(assessments);
   };
 
   const getEducationInfo = (candidate: CandidateData) => {

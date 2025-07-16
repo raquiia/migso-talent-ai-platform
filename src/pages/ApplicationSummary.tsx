@@ -5,22 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { auditActions } from "@/lib/audit";
-import CandidateHeader from "@/components/application-summary/CandidateHeader";
-import AIAnalysisSection from "@/components/application-summary/AIAnalysisSection";
-import ScoreComparisonCard from "@/components/application-summary/ScoreComparisonCard";
-import ContactInfoCard from "@/components/application-summary/ContactInfoCard";
-import MotivationSection from "@/components/application-summary/MotivationSection";
-import CVSection from "@/components/application-summary/CVSection";
-import EducationSection from "@/components/application-summary/EducationSection";
-import SectorsSection from "@/components/application-summary/SectorsSection";
-import ExperienceSection from "@/components/application-summary/ExperienceSection";
-import StrengthsCard from "@/components/application-summary/StrengthsCard";
-import ChallengesCard from "@/components/application-summary/ChallengesCard";
-import EnglishSection from "@/components/application-summary/EnglishSection";
-import PMOSkillsSection from "@/components/application-summary/PMOSkillsSection";
-import MobilitySection from "@/components/application-summary/MobilitySection";
-import DataCompletenessCard from "@/components/application-summary/DataCompletenessCard";
-import ActivityHistoryCard from "@/components/application-summary/ActivityHistoryCard";
+import ExecutiveSummaryCard from "@/components/application-summary/ExecutiveSummaryCard";
+import ProfessionalProfileSection from "@/components/application-summary/ProfessionalProfileSection";
+import PreferencesAndAssessmentSection from "@/components/application-summary/PreferencesAndAssessmentSection";
+import AdminActionsPanel from "@/components/application-summary/AdminActionsPanel";
 
 const ApplicationSummary = () => {
   const { candidateId } = useParams<{ candidateId: string }>();
@@ -67,13 +55,14 @@ const ApplicationSummary = () => {
     );
   }
 
+  const candidateName = data.profile?.full_name || data.profile?.first_name || data.profile?.email || 'Candidat';
   const hasMissingData = !data.mission_preferences || !data.pmo_assessments;
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Admin Actions */}
-      <div className="bg-card border-b px-4 py-3">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
+      {/* Header avec navigation */}
+      <div className="bg-card border-b px-4 py-3 print:hidden">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
           <Button 
             onClick={() => navigate("/admin")}
             variant="outline"
@@ -82,60 +71,48 @@ const ApplicationSummary = () => {
             <ArrowLeft className="h-4 w-4 mr-2" />
             Retour Admin
           </Button>
+          
+          <div className="text-center">
+            <h1 className="text-lg font-semibold">Fiche Candidat</h1>
+            <p className="text-sm text-muted-foreground">{candidateName}</p>
+          </div>
+          
+          <div className="w-24"></div> {/* Spacer pour centrer le titre */}
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto p-6 space-y-6">
-        {/* Header */}
-        <CandidateHeader candidate={data} />
+      <div className="max-w-7xl mx-auto p-6 space-y-6">
+        {/* Zone 1: Executive Summary */}
+        <ExecutiveSummaryCard candidate={data} />
 
-        {/* Missing Data Alert */}
+        {/* Alerte données manquantes */}
         {hasMissingData && (
           <Card className="border-yellow-200 bg-yellow-50">
             <CardContent className="p-4">
               <p className="text-yellow-800 text-sm">
-                ⚠️ Certaines informations sont manquantes pour ce candidat
+                ⚠️ Certaines informations sont manquantes pour ce candidat. Les sections vides indiquent des données non fournies.
               </p>
             </CardContent>
           </Card>
         )}
 
-        {/* Main Content */}
-        <Card>
-          <CardContent className="p-6 space-y-8">
-            {/* AI Analysis Section */}
-            <AIAnalysisSection candidate={data} onRefresh={refreshData} />
+        {/* Zone 2: Détails organisés par thématiques */}
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          {/* Colonne 1: Profil professionnel et expérience */}
+          <div className="xl:col-span-1">
+            <ProfessionalProfileSection candidate={data} />
+          </div>
 
-            {/* Score Comparison */}
-            <ScoreComparisonCard candidate={data} />
+          {/* Colonne 2: Préférences et évaluations */}
+          <div className="xl:col-span-1">
+            <PreferencesAndAssessmentSection candidate={data} />
+          </div>
 
-            {/* Data Completeness Card */}
-            <DataCompletenessCard candidate={data} candidateId={candidateId!} onRefresh={refreshData} />
-
-            {/* Grid Layout - Reorganized by data collection process */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Left Column - Core Info & Experience */}
-              <div className="space-y-6">
-                <ContactInfoCard candidate={data} />
-                <CVSection candidate={data} onRefresh={refreshData} />
-                <EducationSection candidate={data} />
-                <ExperienceSection candidate={data} />
-                <SectorsSection candidate={data} />
-                <EnglishSection candidate={data} />
-              </div>
-
-              {/* Right Column - Assessment & Preferences */}
-              <div className="space-y-6">
-                <PMOSkillsSection candidate={data} />
-                <ActivityHistoryCard candidate={data} />
-                <StrengthsCard candidate={data} />
-                <ChallengesCard candidate={data} />
-                <MotivationSection candidate={data} />
-                <MobilitySection candidate={data} />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+          {/* Colonne 3: Actions admin et historique */}
+          <div className="xl:col-span-1 print:hidden">
+            <AdminActionsPanel candidate={data} onRefresh={refreshData} />
+          </div>
+        </div>
       </div>
     </div>
   );

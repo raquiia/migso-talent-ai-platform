@@ -93,6 +93,8 @@ export interface CandidateFullData {
     project_size: string | null;
     case_studies_answers: any | null;
     cv_analysis: any | null;
+    admin_notes: string | null;
+    created_at: string | null;
   } | null;
 }
 

@@ -105,7 +105,7 @@ const NegativeConclusion = () => {
           english_details: sessionData.qualifications?.englishDetails || '',
           
           // Autres données
-          sectors_of_interest: sessionData.sectors?.selectedSectors || [],
+          sectors_of_interest: sessionData.sectors?.preferences?.map((pref: any) => pref.id) || [],
           methodologies: sessionData.pmoSkills?.methodologies || [],
           tools: sessionData.pmoSkills?.tools || [],
           

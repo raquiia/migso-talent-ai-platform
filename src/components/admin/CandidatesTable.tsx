@@ -739,6 +739,7 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                 <TableHead className="min-w-[120px] bg-secondary/10">Mode de travail</TableHead>
                 <TableHead className="min-w-[150px]">Compétences Clés</TableHead>
                 <TableHead className="min-w-[80px]">RGPD</TableHead>
+                <TableHead className="min-w-[80px]">Sembly</TableHead>
                 <TableHead className="min-w-[100px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -935,18 +936,29 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                     </div>
                   </TableCell>
 
-                  {/* RGPD */}
-                  <TableCell>
-                    <div className="text-center">
-                      {candidate.gdpr_accepted ? (
-                        <Shield className="h-4 w-4 text-green-600 mx-auto" />
-                      ) : (
-                        <Shield className="h-4 w-4 text-red-600 mx-auto" />
-                      )}
-                    </div>
-                  </TableCell>
+                   {/* RGPD */}
+                   <TableCell>
+                     <div className="text-center">
+                       {candidate.gdpr_accepted ? (
+                         <Shield className="h-4 w-4 text-green-600 mx-auto" />
+                       ) : (
+                         <Shield className="h-4 w-4 text-red-600 mx-auto" />
+                       )}
+                     </div>
+                   </TableCell>
 
-                  {/* Actions */}
+                   {/* Sembly */}
+                   <TableCell>
+                     <div className="text-center">
+                       {candidate.sembly_consent ? (
+                         <Brain className="h-4 w-4 text-green-600 mx-auto" />
+                       ) : (
+                         <Brain className="h-4 w-4 text-red-600 mx-auto" />
+                       )}
+                     </div>
+                   </TableCell>
+
+                   {/* Actions */}
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Dialog>

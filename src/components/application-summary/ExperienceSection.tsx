@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Briefcase, Wrench, RotateCcw, Calendar } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { Briefcase, Wrench, RotateCcw, Calendar, MapPin, Users, Building, DollarSign } from "lucide-react";
 import { CandidateFullData } from "@/hooks/useCandidateData";
 import { SmartDataDisplay, createDataSource } from "./SmartDataDisplay";
 
@@ -11,6 +12,34 @@ interface ExperienceSectionProps {
 const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
   const { profile, pmo_assessments } = candidate;
   const cvAnalysis = pmo_assessments?.cv_analysis as any;
+
+  // Helper function to calculate duration from period string
+  const calculateDuration = (period: string): string => {
+    try {
+      const parts = period.split(' - ');
+      if (parts.length !== 2) return '';
+      
+      const start = parts[0].trim();
+      const end = parts[1].trim();
+      
+      if (end.toLowerCase().includes('présent')) {
+        return 'En cours';
+      }
+      
+      // Simple duration calculation (can be enhanced)
+      const startYear = parseInt(start.split(/[\s.,]+/).pop() || '0');
+      const endYear = parseInt(end.split(/[\s.,]+/).pop() || '0');
+      
+      if (startYear && endYear && endYear > startYear) {
+        const duration = endYear - startYear;
+        return `${duration} an${duration > 1 ? 's' : ''}`;
+      }
+      
+      return '';
+    } catch {
+      return '';
+    }
+  };
 
   // Create smart data sources
   const yearsOfExperience = createDataSource(
@@ -42,6 +71,10 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
 
   // Get professional experience from CV analysis
   const professionalExperience = cvAnalysis?.professionalExperience?.companies || [];
+  const careerProgression = cvAnalysis?.professionalExperience?.careerProgression;
+  const recentMissions = cvAnalysis?.professionalExperience?.recentMissions;
+  const sectors = cvAnalysis?.sectors || [];
+  const pmoSkills = cvAnalysis?.pmoSkills || {};
 
   const hasExperienceInfo = profile?.recent_missions || profile?.career_changes || 
                           tools.value?.length > 0 || methodologies.value?.length > 0 || 
@@ -59,9 +92,9 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Key Experience Info */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <CardContent className="space-y-6">
+        {/* Overview Section */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <SmartDataDisplay
             label="Années d'expérience"
             data={yearsOfExperience}
@@ -80,33 +113,145 @@ const ExperienceSection = ({ candidate }: ExperienceSectionProps) => {
           />
         </div>
 
-        {/* Professional Experience from CV Analysis */}
-        {professionalExperience.length > 0 && (
-          <div className="border-t pt-4">
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-3">
-              <Calendar className="h-4 w-4" />
-              Parcours professionnel (CV analysé)
+        {/* Industry Sectors */}
+        {sectors.length > 0 && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
+              <Building className="h-4 w-4" />
+              Secteurs d'industrie
             </label>
-            <div className="space-y-3">
-              {professionalExperience.map((exp: any, index: number) => (
-                <div key={index} className="border-l-2 border-blue-200 pl-4 py-2 bg-blue-50/30 rounded-r-lg">
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1">
-                      <p className="font-medium text-sm">{exp.position}</p>
-                      <p className="text-sm text-muted-foreground">{exp.name}</p>
-                      {exp.missions && (
-                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{exp.missions}</p>
-                      )}
-                    </div>
-                    <span className="text-xs text-muted-foreground whitespace-nowrap ml-2">
-                      {exp.period}
-                    </span>
-                  </div>
-                </div>
+            <div className="flex flex-wrap gap-2">
+              {sectors.map((sector: string, index: number) => (
+                <Badge key={index} variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-200">
+                  {sector}
+                </Badge>
               ))}
             </div>
           </div>
         )}
+
+        {/* PMO Skills Overview */}
+        {(pmoSkills.budget || pmoSkills.teamSize || pmoSkills.complexity) && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
+              <DollarSign className="h-4 w-4" />
+              Compétences PMO
+            </label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {pmoSkills.budget && (
+                <div className="bg-green-50 p-3 rounded-lg border border-green-200">
+                  <div className="flex items-center gap-2">
+                    <DollarSign className="h-4 w-4 text-green-600" />
+                    <span className="text-sm font-medium text-green-800">Budget</span>
+                  </div>
+                  <p className="text-sm text-green-700 mt-1">{pmoSkills.budget}</p>
+                </div>
+              )}
+              {pmoSkills.teamSize && (
+                <div className="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-blue-600" />
+                    <span className="text-sm font-medium text-blue-800">Équipe</span>
+                  </div>
+                  <p className="text-sm text-blue-700 mt-1">{pmoSkills.teamSize}</p>
+                </div>
+              )}
+              {pmoSkills.complexity && (
+                <div className="bg-amber-50 p-3 rounded-lg border border-amber-200">
+                  <div className="flex items-center gap-2">
+                    <Wrench className="h-4 w-4 text-amber-600" />
+                    <span className="text-sm font-medium text-amber-800">Complexité</span>
+                  </div>
+                  <p className="text-sm text-amber-700 mt-1">{pmoSkills.complexity}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Professional Experience Timeline */}
+        {professionalExperience.length > 0 && (
+          <div className="border-t pt-4">
+            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-4">
+              <Calendar className="h-4 w-4" />
+              Parcours professionnel détaillé
+            </label>
+            <div className="space-y-4">
+              {professionalExperience.map((exp: any, index: number) => {
+                const duration = calculateDuration(exp.period);
+                return (
+                  <div key={index} className="relative">
+                    {/* Timeline connector */}
+                    {index < professionalExperience.length - 1 && (
+                      <div className="absolute left-6 top-12 w-0.5 h-full bg-gray-200"></div>
+                    )}
+                    
+                    {/* Experience Card */}
+                    <div className="flex gap-4">
+                      {/* Timeline dot */}
+                      <div className="flex-shrink-0 w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center border-2 border-blue-200">
+                        <Briefcase className="h-5 w-5 text-blue-600" />
+                      </div>
+                      
+                      {/* Experience content */}
+                      <div className="flex-1 bg-white border rounded-lg p-4 shadow-sm">
+                        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-2 mb-3">
+                          <div className="flex-1">
+                            <h4 className="font-semibold text-base text-gray-900">{exp.position}</h4>
+                            <p className="text-sm text-gray-600 font-medium">{exp.name}</p>
+                          </div>
+                          <div className="flex flex-col items-end gap-1">
+                            <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                              {exp.period}
+                            </Badge>
+                            {duration && (
+                              <span className="text-xs text-gray-500">({duration})</span>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Mission description */}
+                        {exp.missions && (
+                          <div className="mt-3 p-3 bg-gray-50 rounded-md border-l-4 border-blue-300">
+                            <p className="text-sm text-gray-700 whitespace-pre-wrap">{exp.missions}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Career Progression Summary */}
+        {careerProgression && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
+              <RotateCcw className="h-4 w-4" />
+              Évolution de carrière
+            </label>
+            <div className="p-3 bg-indigo-50 rounded-lg border border-indigo-200">
+              <p className="text-sm text-indigo-800">{careerProgression}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Recent Missions from CV Analysis */}
+        {recentMissions && (
+          <div>
+            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2 mb-2">
+              <Calendar className="h-4 w-4" />
+              Missions récentes (CV analysé)
+            </label>
+            <div className="p-3 bg-green-50 rounded-lg border border-green-200">
+              <p className="text-sm text-green-800">{recentMissions}</p>
+            </div>
+          </div>
+        )}
+
+        <Separator />
 
         {/* Recent Missions */}
         {profile?.recent_missions && (

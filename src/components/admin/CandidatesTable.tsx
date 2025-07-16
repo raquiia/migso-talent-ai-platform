@@ -777,20 +777,8 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                       <TooltipTrigger className="flex items-center gap-1">
                         Score Final <HelpCircle className="h-3 w-3" />
                       </TooltipTrigger>
-                       <TooltipContent>
-                         <p>Score final calculé selon la priorité: IA PMO → CV IA → Analyse CV → Auto Manuel → Auto Calc → Auto-éval</p>
-                       </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </TableHead>
-                <TableHead className="min-w-[100px] bg-accent/20">
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger className="flex items-center gap-1">
-                        Source <HelpCircle className="h-3 w-3" />
-                      </TooltipTrigger>
                       <TooltipContent>
-                        <p>Source du score final utilisé</p>
+                        <p>Score final calculé selon la priorité: IA PMO → CV IA → Analyse CV → Auto Manuel → Auto Calc → Auto-éval</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
@@ -936,29 +924,6 @@ const CandidatesTable = ({ candidates, onDataChange }: CandidatesTableProps) => 
                      </div>
                    </TableCell>
 
-                   {/* Source du Score */}
-                   <TableCell>
-                     <TooltipProvider>
-                       <Tooltip>
-                         <TooltipTrigger>
-                           {(() => {
-                             const scoreSource = getScoreSource(candidate.pmo_assessments);
-                             return (
-                               <Badge 
-                                 variant={scoreSource.badge as any}
-                                 className="text-xs cursor-help"
-                               >
-                                 {scoreSource.source}
-                               </Badge>
-                             );
-                           })()}
-                         </TooltipTrigger>
-                         <TooltipContent>
-                           <p>{getScoreSource(candidate.pmo_assessments).description}</p>
-                         </TooltipContent>
-                       </Tooltip>
-                     </TooltipProvider>
-                   </TableCell>
 
                   {/* IA Recommandation */}
                   <TableCell>

@@ -20,25 +20,25 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
   const [selectedCountry, setSelectedCountry] = useState<string>('FR');
   const [activeTab, setActiveTab] = useState<string>('current-location');
 
-  // Grouper les candidats par pays
+  // Grouper les candidats par pays avec détection automatique
   const candidatesByCountry = useMemo(() => {
     return candidates.reduce((acc: any, candidate) => {
       const location = candidate.current_location || '';
-      const country = candidate.country || 'FR';
+      const detectedCountry = detectCountryFromLocation(location);
       
-      if (!acc[country]) {
-        acc[country] = {
-          name: getCountryName(country),
+      if (!acc[detectedCountry]) {
+        acc[detectedCountry] = {
+          name: getCountryName(detectedCountry),
           candidates: [],
           totalCandidates: 0,
           acceptedCandidates: 0
         };
       }
       
-      acc[country].candidates.push(candidate);
-      acc[country].totalCandidates += 1;
+      acc[detectedCountry].candidates.push(candidate);
+      acc[detectedCountry].totalCandidates += 1;
       if (candidate.application_status === 'accepted') {
-        acc[country].acceptedCandidates += 1;
+        acc[detectedCountry].acceptedCandidates += 1;
       }
       
       return acc;
@@ -47,15 +47,17 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
 
   // Analyse géographique par région pour le pays sélectionné
   const currentLocationData = useMemo(() => {
-    const filteredCandidates = candidates.filter(c => (c.country || 'FR') === selectedCountry);
+    const filteredCandidates = candidates.filter(c => 
+      detectCountryFromLocation(c.current_location || '') === selectedCountry
+    );
     
     return filteredCandidates.reduce((acc: any, candidate) => {
-      const location = candidate.current_location?.split(',')[0]?.trim() || 'Non spécifié';
-      const coordinates = getCityCoordinates(location, selectedCountry);
+      const cityName = extractCityFromLocation(candidate.current_location || '');
+      const coordinates = getCityCoordinates(cityName, selectedCountry);
       
-      if (!acc[location]) {
-        acc[location] = {
-          city: location,
+      if (!acc[cityName]) {
+        acc[cityName] = {
+          city: cityName,
           coordinates,
           total: 0,
           accepted: 0,
@@ -63,10 +65,10 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
         };
       }
       
-      acc[location].total += 1;
-      acc[location].candidates.push(candidate);
+      acc[cityName].total += 1;
+      acc[cityName].candidates.push(candidate);
       if (candidate.application_status === 'accepted') {
-        acc[location].accepted += 1;
+        acc[cityName].accepted += 1;
       }
       
       return acc;
@@ -79,20 +81,23 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
       if (!pref.locations) return acc;
       
       pref.locations.forEach((location: string) => {
-        const city = location.split(',')[0]?.trim() || location;
-        const coordinates = getCityCoordinates(city, selectedCountry);
+        const country = detectCountryFromLocation(location);
+        if (country !== selectedCountry) return; // Filtrer par pays sélectionné
         
-        if (!acc[city]) {
-          acc[city] = {
-            city,
+        const cityName = extractCityFromLocation(location);
+        const coordinates = getCityCoordinates(cityName, selectedCountry);
+        
+        if (!acc[cityName]) {
+          acc[cityName] = {
+            city: cityName,
             coordinates,
             total: 0,
             candidateIds: new Set()
           };
         }
         
-        acc[city].total += 1;
-        acc[city].candidateIds.add(pref.user_id);
+        acc[cityName].total += 1;
+        acc[cityName].candidateIds.add(pref.user_id);
       });
       
       return acc;
@@ -185,15 +190,18 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                     <CardTitle>Carte de concentration</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="h-80 w-full rounded-lg bg-muted/20 flex items-center justify-center">
-                      <div className="text-center">
-                        <MapPin className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                        <p className="text-muted-foreground">Carte interactive disponible bientôt</p>
-                        <p className="text-sm text-muted-foreground mt-2">
-                          {Object.values(currentLocationData).length} villes détectées
-                        </p>
-                      </div>
-                    </div>
+                     <div className="h-80 w-full rounded-lg bg-muted/20 flex items-center justify-center border-2 border-dashed border-muted-foreground/30">
+                       <div className="text-center">
+                         <MapPin className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                         <h4 className="font-medium text-foreground mb-2">Visualisation géographique</h4>
+                         <p className="text-sm text-muted-foreground">
+                           {Object.values(currentLocationData).length} ville{Object.values(currentLocationData).length > 1 ? 's' : ''} avec des candidats
+                         </p>
+                         <p className="text-xs text-muted-foreground mt-2">
+                           Carte interactive en développement
+                         </p>
+                       </div>
+                     </div>
                   </CardContent>
                 </Card>
 
@@ -203,27 +211,32 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                     <CardTitle>Top villes</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-3">
-                      {Object.values(currentLocationData)
-                        .filter((item: any) => item.total >= minCandidatesPerLocation)
-                        .sort((a: any, b: any) => b.total - a.total)
-                        .slice(0, 10)
-                        .map((item: any, index) => (
-                          <div key={index} className="flex justify-between items-center p-3 bg-muted/50 rounded-lg">
-                            <div>
-                              <span className="font-medium">{item.city}</span>
-                              <Badge variant="secondary" className="ml-2">
-                                {item.total} candidats
-                              </Badge>
-                            </div>
-                            {item.accepted > 0 && (
-                              <Badge variant="default">
-                                {Math.round((item.accepted / item.total) * 100)}% acceptés
-                              </Badge>
-                            )}
-                          </div>
-                        ))}
-                    </div>
+                     <div className="space-y-3">
+                       {Object.values(currentLocationData).length === 0 ? (
+                         <div className="text-center py-6 text-muted-foreground">
+                           <Users className="h-8 w-8 mx-auto mb-2" />
+                           <p>Aucun candidat trouvé pour {getCountryName(selectedCountry)}</p>
+                         </div>
+                       ) : Object.values(currentLocationData)
+                         .filter((item: any) => item.total >= minCandidatesPerLocation)
+                         .sort((a: any, b: any) => b.total - a.total)
+                         .slice(0, 10)
+                         .map((item: any, index) => (
+                           <div key={index} className="flex justify-between items-center p-3 bg-muted/50 rounded-lg">
+                             <div>
+                               <span className="font-medium">{item.city}</span>
+                               <Badge variant="secondary" className="ml-2">
+                                 {item.total} candidat{item.total > 1 ? 's' : ''}
+                               </Badge>
+                             </div>
+                             {item.accepted > 0 && (
+                               <Badge variant="default">
+                                 {Math.round((item.accepted / item.total) * 100)}% acceptés
+                               </Badge>
+                             )}
+                           </div>
+                         ))}
+                     </div>
                   </CardContent>
                 </Card>
               </div>
@@ -270,20 +283,25 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-3">
-                      {mobilityPreferencesData
-                        .filter((item: any) => item.total >= minCandidatesPerLocation)
-                        .sort((a: any, b: any) => b.total - a.total)
-                        .slice(0, 10)
-                        .map((item: any, index) => (
-                          <div key={index} className="flex justify-between items-center p-3 bg-muted/50 rounded-lg">
-                            <span className="font-medium">{item.city}</span>
-                            <Badge variant="outline">
-                              {item.total} candidats intéressés
-                            </Badge>
-                          </div>
-                        ))}
-                    </div>
+                     <div className="space-y-3">
+                       {mobilityPreferencesData.length === 0 ? (
+                         <div className="text-center py-6 text-muted-foreground">
+                           <Target className="h-8 w-8 mx-auto mb-2" />
+                           <p>Aucune préférence de mobilité pour {getCountryName(selectedCountry)}</p>
+                         </div>
+                       ) : mobilityPreferencesData
+                         .filter((item: any) => item.total >= minCandidatesPerLocation)
+                         .sort((a: any, b: any) => b.total - a.total)
+                         .slice(0, 10)
+                         .map((item: any, index) => (
+                           <div key={index} className="flex justify-between items-center p-3 bg-muted/50 rounded-lg">
+                             <span className="font-medium">{item.city}</span>
+                             <Badge variant="outline">
+                               {item.total} candidat{item.total > 1 ? 's' : ''} intéressé{item.total > 1 ? 's' : ''}
+                             </Badge>
+                           </div>
+                         ))}
+                     </div>
                   </CardContent>
                 </Card>
               </div>
@@ -322,6 +340,76 @@ function getCountryCenter(code: string): [number, number] {
   return centers[code] || [46.603354, 1.888334];
 }
 
+// Détecter le pays à partir de la localisation
+function detectCountryFromLocation(location: string): string {
+  if (!location) return 'FR';
+  
+  const locationLower = location.toLowerCase();
+  
+  // Détection par patterns spécifiques
+  if (locationLower.includes('(ch)') || 
+      locationLower.includes('switzerland') || 
+      locationLower.includes('suisse') ||
+      locationLower.includes('schweiz') ||
+      locationLower.includes('geneva') ||
+      locationLower.includes('genève') ||
+      locationLower.includes('zurich') ||
+      locationLower.includes('lausanne') ||
+      locationLower.includes('basel') ||
+      locationLower.includes('bern')) {
+    return 'CH';
+  }
+  
+  if (locationLower.includes('(be)') || 
+      locationLower.includes('belgium') || 
+      locationLower.includes('belgique') ||
+      locationLower.includes('brussels') ||
+      locationLower.includes('bruxelles')) {
+    return 'BE';
+  }
+  
+  if (locationLower.includes('(lu)') || 
+      locationLower.includes('luxembourg')) {
+    return 'LU';
+  }
+  
+  if (locationLower.includes('(ca)') || 
+      locationLower.includes('canada')) {
+    return 'CA';
+  }
+  
+  // Par défaut, France
+  return 'FR';
+}
+
+// Extraire le nom de la ville à partir de la localisation
+function extractCityFromLocation(location: string): string {
+  if (!location) return 'Non spécifié';
+  
+  // Nettoyer et extraire la ville
+  let city = location.split(',')[0]?.trim() || location;
+  
+  // Supprimer les codes pays entre parenthèses
+  city = city.replace(/\s*\([A-Z]{2}\)\s*$/, '');
+  
+  // Cas spéciaux pour normaliser les noms
+  const cityMappings: { [key: string]: string } = {
+    'genève': 'Genève',
+    'geneva': 'Genève',
+    'zurich': 'Zurich',
+    'zürich': 'Zurich',
+    'lausanne': 'Lausanne',
+    'basel': 'Bâle',
+    'bern': 'Berne',
+    'paris': 'Paris',
+    'lyon': 'Lyon',
+    'marseille': 'Marseille'
+  };
+  
+  const normalizedCity = cityMappings[city.toLowerCase()] || city;
+  return normalizedCity || 'Non spécifié';
+}
+
 function getCityCoordinates(city: string, country: string): [number, number] | null {
   // Base de données simplifiée des coordonnées des principales villes
   const coordinates: { [key: string]: { [key: string]: [number, number] } } = {
@@ -349,10 +437,21 @@ function getCityCoordinates(city: string, country: string): [number, number] | n
     },
     'CH': {
       'Zurich': [47.3769, 8.5417],
+      'Genève': [46.2044, 6.1432],
       'Geneva': [46.2044, 6.1432],
+      'Bâle': [47.5596, 7.5886],
       'Basel': [47.5596, 7.5886],
+      'Berne': [46.9481, 7.4474],
       'Bern': [46.9481, 7.4474],
       'Lausanne': [46.5197, 6.6323]
+    },
+    'BE': {
+      'Brussels': [50.8503, 4.3517],
+      'Bruxelles': [50.8503, 4.3517],
+      'Antwerp': [51.2194, 4.4025],
+      'Anvers': [51.2194, 4.4025],
+      'Ghent': [51.0543, 3.7174],
+      'Gand': [51.0543, 3.7174]
     }
   };
 

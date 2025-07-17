@@ -541,7 +541,10 @@ const AnalyticsTab = () => {
         <TabsContent value="geography" className="space-y-6">
           <GeographicalAnalytics 
             candidates={candidates || []}
-            missionPreferences={[]} // TODO: Add mission preferences data
+            missionPreferences={(candidates || [])
+              .filter(candidate => candidate.mission_preferences)
+              .map(candidate => candidate.mission_preferences)
+            }
             minCandidatesPerLocation={minCandidatesPerLocation}
           />
         </TabsContent>

@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MapPin, Users, Download, Target } from 'lucide-react';
+import { InteractiveMap } from './InteractiveMap';
 
 interface GeographicalAnalyticsProps {
   candidates: any[];
@@ -191,27 +192,17 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                   <CardHeader>
                     <CardTitle>Carte de concentration</CardTitle>
                   </CardHeader>
-                  <CardContent>
-                     <div className="h-80 w-full rounded-lg bg-muted/20 flex items-center justify-center border-2 border-dashed border-muted-foreground/30">
-                       <div className="text-center">
-                         <MapPin className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                         <h4 className="font-medium text-foreground mb-2">Visualisation géographique</h4>
-                         <p className="text-sm text-muted-foreground">
-                           {Object.values(currentLocationData).length} ville{Object.values(currentLocationData).length > 1 ? 's' : ''} avec des candidats
-                         </p>
-                         <p className="text-xs text-muted-foreground mt-2">
-                           Pays: {getCountryName(selectedCountry)}
-                         </p>
-                         <div className="mt-4 space-y-1">
-                           {Object.values(currentLocationData).slice(0, 3).map((item: any, index) => (
-                             <div key={index} className="flex justify-center items-center gap-2 text-xs">
-                               <div className="w-2 h-2 rounded-full bg-primary"></div>
-                               <span>{item.city}: {item.total} candidat{item.total > 1 ? 's' : ''}</span>
-                             </div>
-                           ))}
-                         </div>
-                       </div>
-                     </div>
+                   <CardContent>
+                     <InteractiveMap 
+                       points={Object.values(currentLocationData).map((item: any) => ({
+                         city: item.city,
+                         coordinates: getCityCoordinates(item.city, selectedCountry) || [0, 0],
+                         count: item.total,
+                         acceptedCount: item.accepted
+                       }))}
+                       country={selectedCountry}
+                       type="current"
+                     />
                   </CardContent>
                 </Card>
 
@@ -271,24 +262,17 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                   <CardHeader>
                     <CardTitle>Zones préférées</CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <div className="h-80 w-full rounded-lg bg-muted/20 flex items-center justify-center border-2 border-dashed border-muted-foreground/30">
-                      <div className="text-center">
-                        <Target className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                        <h4 className="font-medium text-foreground mb-2">Préférences de mobilité</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {mobilityPreferencesData.length} destinations pour {getCountryName(selectedCountry)}
-                        </p>
-                        <div className="mt-4 space-y-1">
-                          {mobilityPreferencesData.slice(0, 3).map((item: any, index) => (
-                            <div key={index} className="flex justify-center items-center gap-2 text-xs">
-                              <div className="w-2 h-2 rounded-full bg-accent"></div>
-                              <span>{item.city}: {item.total} demande{item.total > 1 ? 's' : ''}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
+                   <CardContent>
+                     <InteractiveMap 
+                       points={mobilityPreferencesData.map((item: any) => ({
+                         city: item.city,
+                         coordinates: getCityCoordinates(item.city, selectedCountry) || [0, 0],
+                         count: item.total,
+                         acceptedCount: 0
+                       }))}
+                       country={selectedCountry}
+                       type="mobility"
+                     />
                   </CardContent>
                 </Card>
 

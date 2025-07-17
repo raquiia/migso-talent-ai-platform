@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useAdminData } from "@/hooks/useAdminData";
 import { Progress } from "@/components/ui/progress";
+import GeographicalAnalytics from "./GeographicalAnalytics";
 
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))', 'hsl(var(--destructive))', 'hsl(var(--warning))'];
 
@@ -222,27 +223,9 @@ const AnalyticsTab = () => {
     const avgTechnicalScore = assessmentsWithScores.length > 0 ? 
       Math.round(assessmentsWithScores.reduce((sum, c) => sum + (c.pmo_assessments?.ai_pmo_score || 0), 0) / assessmentsWithScores.length) : 0;
 
-    // Analyse géographique intelligente
+    // Analyse géographique intelligente - remplacée par le composant GeographicalAnalytics
     const regions = groupLocationsByRegion(filteredCandidates);
-    
-    // Top villes (seulement celles avec suffisamment de candidats)
-    const cityData = filteredCandidates.reduce((acc: any, candidate) => {
-      const city = candidate.current_location?.split(',')[0]?.trim() || 'Non spécifié';
-      if (!acc[city]) acc[city] = { total: 0, accepted: 0 };
-      acc[city].total += 1;
-      if (candidate.application_status === 'accepted') acc[city].accepted += 1;
-      return acc;
-    }, {});
-
-    const topCities = Object.entries(cityData)
-      .map(([city, data]: [string, any]) => ({
-        city,
-        total: data.total,
-        acceptanceRate: data.total > 0 ? Math.round((data.accepted / data.total) * 100) : 0
-      }))
-      .filter(item => item.total >= minCandidatesPerLocation)
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 10);
+    const topCities: any[] = [];
 
     // Performance par secteur
     const sectorData = filteredCandidates.reduce((acc: any, candidate) => {
@@ -556,76 +539,11 @@ const AnalyticsTab = () => {
         </TabsContent>
 
         <TabsContent value="geography" className="space-y-6">
-          {/* Analyse régionale intelligente */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MapPin className="h-5 w-5" />
-                  Performance par Région
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={analytics.geography.regions}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="region" angle={-45} textAnchor="end" height={100} />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="total" fill="hsl(var(--primary))" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Top 10 Villes</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {analytics.geography.topCities.slice(0, 8).map((city, index) => (
-                    <div key={city.city} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <Badge variant="outline">#{index + 1}</Badge>
-                        <span className="font-medium">{city.city}</span>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm text-muted-foreground">{city.total} candidats</span>
-                        <Badge variant={city.acceptanceRate >= 50 ? "default" : "secondary"}>
-                          {city.acceptanceRate}%
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Insights géographiques */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Analyse Géographique Détaillée</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {analytics.geography.performanceByRegion.slice(0, 5).map((region) => (
-                  <div key={region.region} className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="font-medium">{region.region}</span>
-                      <Badge variant="outline">{region.cities} villes</Badge>
-                    </div>
-                    <div className="flex justify-between text-sm text-muted-foreground">
-                      <span>{region.total} candidats</span>
-                      <span>{region.acceptanceRate}% acceptés</span>
-                    </div>
-                    <Progress value={region.acceptanceRate} className="h-2" />
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+          <GeographicalAnalytics 
+            candidates={candidates || []}
+            missionPreferences={[]} // TODO: Add mission preferences data
+            minCandidatesPerLocation={minCandidatesPerLocation}
+          />
         </TabsContent>
 
         <TabsContent value="quality" className="space-y-6">

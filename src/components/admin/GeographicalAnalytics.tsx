@@ -342,71 +342,128 @@ function getCountryCenter(code: string): [number, number] {
   return centers[code] || [46.603354, 1.888334];
 }
 
-// Détecter le pays à partir de la localisation
+// Détecter le pays à partir de la localisation avec logique améliorée
 function detectCountryFromLocation(location: string): string {
   if (!location) return 'FR';
   
   const locationLower = location.toLowerCase().trim();
   
-  // Villes suisses connues
-  const swissCities = [
-    'zurich', 'zürich', 'geneva', 'genève', 'lausanne', 'basel', 'bâle', 
-    'bern', 'berne', 'winterthur', 'lucerne', 'lucern', 'st. gallen', 
-    'lugano', 'biel', 'bienne', 'thun', 'köniz', 'la chaux-de-fonds',
-    'schaffhausen', 'fribourg', 'freiburg', 'vernier', 'chur', 'neuchâtel',
-    'uster', 'sion', 'lancy', 'yverdon-les-bains', 'emmen', 'zug',
-    'kriens', 'rapperswil-jona', 'dübendorf', 'dietikon', 'montreux',
-    'frauenfeld', 'wetzikon', 'baar', 'riehen', 'allschwil', 'renens',
-    'bulle', 'horgen', 'nyon', 'meyrin', 'wädenswil', 'carouge',
-    'la tour-de-peilz', 'auvernier'
-  ];
+  // 1. Détection directe du code pays entre parenthèses (ex: "Genève (CH)")
+  const countryCodeMatch = location.match(/\(([A-Z]{2})\)/);
+  if (countryCodeMatch) {
+    return countryCodeMatch[1];
+  }
   
-  // Détection par patterns directs
-  if (locationLower.includes(', switzerland') || 
-      locationLower.includes(' switzerland') ||
-      locationLower.includes('(ch)') ||
-      locationLower.includes(' ch') ||
+  // 2. Patterns explicites par pays
+  if (locationLower.includes('(ch)') || 
+      locationLower.includes('switzerland') || 
       locationLower.includes('suisse') ||
-      locationLower.includes('schweiz')) {
+      locationLower.includes('schweiz') ||
+      locationLower.includes(', ch') ||
+      locationLower.endsWith(' ch')) {
     return 'CH';
   }
   
-  // Détection par ville connue
-  const cityFromLocation = extractCityFromLocation(location).toLowerCase();
-  if (swissCities.includes(cityFromLocation)) {
-    return 'CH';
-  }
-  
-  // Vérifier si c'est une ville suisse dans le format "Ville, Switzerland"
-  const firstPart = locationLower.split(',')[0]?.trim();
-  if (firstPart && swissCities.includes(firstPart)) {
-    return 'CH';
-  }
-  
-  // Autres pays
   if (locationLower.includes('(be)') || 
       locationLower.includes('belgium') || 
       locationLower.includes('belgique') ||
       locationLower.includes('brussels') ||
-      locationLower.includes('bruxelles')) {
+      locationLower.includes('bruxelles') ||
+      locationLower.includes(', be') ||
+      locationLower.endsWith(' be')) {
     return 'BE';
   }
   
   if (locationLower.includes('(lu)') || 
-      locationLower.includes('luxembourg')) {
+      locationLower.includes('luxembourg') ||
+      locationLower.includes(', lu') ||
+      locationLower.endsWith(' lu')) {
     return 'LU';
   }
   
   if (locationLower.includes('(ca)') || 
-      locationLower.includes('canada')) {
+      locationLower.includes('canada') ||
+      locationLower.includes(', ca') ||
+      locationLower.endsWith(' ca')) {
     return 'CA';
   }
   
-  // Par défaut, France
+  if (locationLower.includes('(us)') || 
+      locationLower.includes('united states') ||
+      locationLower.includes('usa') ||
+      locationLower.includes(', us') ||
+      locationLower.endsWith(' us')) {
+    return 'US';
+  }
+  
+  // 3. Mapping par ville connue avec base de données étendue
+  const cityName = extractCityFromLocation(location).toLowerCase();
+  const cityToCountryMap = getCityToCountryMapping();
+  
+  if (cityToCountryMap[cityName]) {
+    return cityToCountryMap[cityName];
+  }
+  
+  // 4. Par défaut, France
   return 'FR';
 }
 
-// Extraire le nom de la ville à partir de la localisation
+// Base de données des villes vers pays
+function getCityToCountryMapping(): { [key: string]: string } {
+  return {
+    // Suisse
+    'geneva': 'CH', 'genève': 'CH', 'zurich': 'CH', 'zürich': 'CH',
+    'lausanne': 'CH', 'basel': 'CH', 'bâle': 'CH', 'bern': 'CH', 'berne': 'CH',
+    'winterthur': 'CH', 'lucerne': 'CH', 'st. gallen': 'CH', 'lugano': 'CH',
+    'biel': 'CH', 'bienne': 'CH', 'thun': 'CH', 'köniz': 'CH',
+    'la chaux-de-fonds': 'CH', 'schaffhausen': 'CH', 'fribourg': 'CH',
+    'vernier': 'CH', 'chur': 'CH', 'neuchâtel': 'CH', 'uster': 'CH',
+    'sion': 'CH', 'lancy': 'CH', 'yverdon-les-bains': 'CH', 'emmen': 'CH',
+    'zug': 'CH', 'kriens': 'CH', 'dübendorf': 'CH', 'dietikon': 'CH',
+    'montreux': 'CH', 'frauenfeld': 'CH', 'wetzikon': 'CH', 'baar': 'CH',
+    'riehen': 'CH', 'allschwil': 'CH', 'renens': 'CH', 'bulle': 'CH',
+    'horgen': 'CH', 'nyon': 'CH', 'meyrin': 'CH', 'wädenswil': 'CH',
+    'carouge': 'CH', 'la tour-de-peilz': 'CH', 'auvernier': 'CH',
+    
+    // France (principales villes)
+    'paris': 'FR', 'lyon': 'FR', 'marseille': 'FR', 'toulouse': 'FR',
+    'nice': 'FR', 'nantes': 'FR', 'strasbourg': 'FR', 'montpellier': 'FR',
+    'bordeaux': 'FR', 'lille': 'FR', 'rennes': 'FR', 'reims': 'FR',
+    'le havre': 'FR', 'saint-étienne': 'FR', 'toulon': 'FR', 'grenoble': 'FR',
+    'dijon': 'FR', 'angers': 'FR', 'nîmes': 'FR', 'villeurbanne': 'FR',
+    'saint-denis': 'FR', 'le mans': 'FR', 'aix-en-provence': 'FR',
+    'clermont-ferrand': 'FR', 'brest': 'FR', 'tours': 'FR', 'limoges': 'FR',
+    'amiens': 'FR', 'annecy': 'FR', 'perpignan': 'FR', 'metz': 'FR',
+    'besançon': 'FR', 'boulogne-billancourt': 'FR', 'orléans': 'FR',
+    'mulhouse': 'FR', 'rouen': 'FR', 'saint-paul': 'FR', 'caen': 'FR',
+    
+    // Belgique
+    'brussels': 'BE', 'bruxelles': 'BE', 'antwerp': 'BE', 'anvers': 'BE',
+    'ghent': 'BE', 'gand': 'BE', 'charleroi': 'BE', 'liège': 'BE',
+    'bruges': 'BE', 'brugge': 'BE', 'namur': 'BE', 'leuven': 'BE',
+    'mons': 'BE', 'aalst': 'BE', 'la louvière': 'BE', 'kortrijk': 'BE',
+    'hasselt': 'BE', 'sint-niklaas': 'BE', 'ostend': 'BE', 'tournai': 'BE',
+    
+    // Luxembourg
+    'luxembourg': 'LU', 'luxembourg-ville': 'LU', 'esch-sur-alzette': 'LU',
+    'differdange': 'LU', 'dudelange': 'LU', 'ettelbruck': 'LU',
+    
+    // Canada (principales villes)
+    'toronto': 'CA', 'montreal': 'CA', 'montréal': 'CA', 'vancouver': 'CA',
+    'calgary': 'CA', 'edmonton': 'CA', 'ottawa': 'CA', 'winnipeg': 'CA',
+    'quebec': 'CA', 'québec': 'CA', 'hamilton': 'CA', 'kitchener': 'CA',
+    'london': 'CA', 'victoria': 'CA', 'halifax': 'CA', 'saskatoon': 'CA',
+    
+    // États-Unis (principales villes)
+    'new york': 'US', 'los angeles': 'US', 'chicago': 'US', 'houston': 'US',
+    'phoenix': 'US', 'philadelphia': 'US', 'san antonio': 'US', 'san diego': 'US',
+    'dallas': 'US', 'san jose': 'US', 'austin': 'US', 'jacksonville': 'US',
+    'fort worth': 'US', 'columbus': 'US', 'san francisco': 'US', 'charlotte': 'US',
+    'indianapolis': 'US', 'seattle': 'US', 'denver': 'US', 'boston': 'US'
+  };
+}
+
+// Extraire le nom de la ville à partir de la localisation avec normalisation améliorée
 function extractCityFromLocation(location: string): string {
   if (!location) return 'Non spécifié';
   
@@ -419,29 +476,49 @@ function extractCityFromLocation(location: string): string {
   // Supprimer les parenthèses avec des codes cantonaux comme (NE), (VD), etc.
   city = city.replace(/\s*\([A-Z]{1,3}\)\s*$/, '');
   
-  // Cas spéciaux pour normaliser les noms de villes
-  const cityMappings: { [key: string]: string } = {
-    // Villes suisses
-    'genève': 'Genève',
-    'geneva': 'Genève',
-    'zurich': 'Zurich',
-    'zürich': 'Zurich',
+  // Supprimer les espaces en début/fin
+  city = city.trim();
+  
+  // Normalisation des noms de villes avec une base étendue
+  const cityNormalizations = getCityNormalizations();
+  const normalizedCity = cityNormalizations[city.toLowerCase()] || 
+                         // Capitaliser la première lettre de chaque mot si pas trouvé
+                         city.split(' ')
+                             .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                             .join(' ');
+  
+  return normalizedCity || 'Non spécifié';
+}
+
+// Base de données de normalisation des noms de villes
+function getCityNormalizations(): { [key: string]: string } {
+  return {
+    // Suisse - variations courantes
+    'genève': 'Genève', 'geneva': 'Genève', 'genf': 'Genève',
+    'zurich': 'Zurich', 'zürich': 'Zurich',
     'lausanne': 'Lausanne',
-    'basel': 'Bâle',
-    'bern': 'Berne',
-    'berne': 'Berne',
-    'lucerne': 'Lucerne',
-    'lucern': 'Lucerne',
-    'st. gallen': 'St. Gallen',
-    'saint-gall': 'St. Gallen',
+    'basel': 'Bâle', 'bâle': 'Bâle', 'basle': 'Bâle',
+    'bern': 'Berne', 'berne': 'Berne',
+    'lucerne': 'Lucerne', 'lucern': 'Lucerne', 'luzern': 'Lucerne',
+    'st. gallen': 'St. Gallen', 'saint-gall': 'St. Gallen', 'sankt gallen': 'St. Gallen',
     'winterthur': 'Winterthur',
+    'lugano': 'Lugano',
+    'biel': 'Biel/Bienne', 'bienne': 'Biel/Bienne',
+    'thun': 'Thun',
     'la chaux-de-fonds': 'La Chaux-de-Fonds',
-    'neuchâtel': 'Neuchâtel',
+    'schaffhausen': 'Schaffhausen', 'schaffhouse': 'Schaffhausen',
+    'fribourg': 'Fribourg', 'freiburg': 'Fribourg',
+    'neuchâtel': 'Neuchâtel', 'neuchatel': 'Neuchâtel',
     'montreux': 'Montreux',
     'la tour-de-peilz': 'La Tour-de-Peilz',
     'auvernier': 'Auvernier',
+    'sion': 'Sion',
+    'nyon': 'Nyon',
+    'yverdon-les-bains': 'Yverdon-les-Bains',
+    'chur': 'Chur', 'coire': 'Chur',
+    'zug': 'Zoug', 'zoug': 'Zoug',
     
-    // Villes françaises
+    // France - principales villes
     'paris': 'Paris',
     'lyon': 'Lyon',
     'marseille': 'Marseille',
@@ -452,11 +529,49 @@ function extractCityFromLocation(location: string): string {
     'montpellier': 'Montpellier',
     'bordeaux': 'Bordeaux',
     'lille': 'Lille',
-    'rennes': 'Rennes'
+    'rennes': 'Rennes',
+    'reims': 'Reims',
+    'le havre': 'Le Havre',
+    'saint-étienne': 'Saint-Étienne', 'saint-etienne': 'Saint-Étienne',
+    'toulon': 'Toulon',
+    'grenoble': 'Grenoble',
+    'dijon': 'Dijon',
+    'angers': 'Angers',
+    'nîmes': 'Nîmes', 'nimes': 'Nîmes',
+    'clermont-ferrand': 'Clermont-Ferrand',
+    'aix-en-provence': 'Aix-en-Provence',
+    'brest': 'Brest',
+    'tours': 'Tours',
+    'amiens': 'Amiens',
+    'limoges': 'Limoges',
+    'annecy': 'Annecy',
+    'perpignan': 'Perpignan',
+    'besançon': 'Besançon', 'besancon': 'Besançon',
+    'metz': 'Metz',
+    'orléans': 'Orléans', 'orleans': 'Orléans',
+    'mulhouse': 'Mulhouse',
+    'rouen': 'Rouen',
+    'caen': 'Caen',
+    
+    // Belgique
+    'brussels': 'Bruxelles', 'bruxelles': 'Bruxelles',
+    'antwerp': 'Anvers', 'anvers': 'Anvers', 'antwerpen': 'Anvers',
+    'ghent': 'Gand', 'gand': 'Gand', 'gent': 'Gand',
+    'charleroi': 'Charleroi',
+    'liège': 'Liège', 'liege': 'Liège', 'luik': 'Liège',
+    'bruges': 'Bruges', 'brugge': 'Bruges',
+    'namur': 'Namur', 'namen': 'Namur',
+    'leuven': 'Louvain', 'louvain': 'Louvain',
+    'mons': 'Mons', 'bergen': 'Mons',
+    
+    // Luxembourg
+    'luxembourg': 'Luxembourg', 'luxembourg-ville': 'Luxembourg',
+    'esch-sur-alzette': 'Esch-sur-Alzette',
+    
+    // Autres variations communes
+    'montréal': 'Montréal', 'montreal': 'Montréal',
+    'québec': 'Québec', 'quebec': 'Québec'
   };
-  
-  const normalizedCity = cityMappings[city.toLowerCase()] || city;
-  return normalizedCity || 'Non spécifié';
 }
 
 function getCityCoordinates(city: string, country: string): [number, number] | null {

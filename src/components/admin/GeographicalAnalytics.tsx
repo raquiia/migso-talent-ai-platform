@@ -81,10 +81,12 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
       if (!pref.locations) return acc;
       
       pref.locations.forEach((location: string) => {
-        const country = detectCountryFromLocation(location);
+        // Normaliser la location pour gérer les formats variés
+        const normalizedLocation = location.trim();
+        const country = detectCountryFromLocation(normalizedLocation);
         if (country !== selectedCountry) return; // Filtrer par pays sélectionné
         
-        const cityName = extractCityFromLocation(location);
+        const cityName = extractCityFromLocation(normalizedLocation);
         const coordinates = getCityCoordinates(cityName, selectedCountry);
         
         if (!acc[cityName]) {
@@ -198,8 +200,16 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                            {Object.values(currentLocationData).length} ville{Object.values(currentLocationData).length > 1 ? 's' : ''} avec des candidats
                          </p>
                          <p className="text-xs text-muted-foreground mt-2">
-                           Carte interactive en développement
+                           Pays: {getCountryName(selectedCountry)}
                          </p>
+                         <div className="mt-4 space-y-1">
+                           {Object.values(currentLocationData).slice(0, 3).map((item: any, index) => (
+                             <div key={index} className="flex justify-center items-center gap-2 text-xs">
+                               <div className="w-2 h-2 rounded-full bg-primary"></div>
+                               <span>{item.city}: {item.total} candidat{item.total > 1 ? 's' : ''}</span>
+                             </div>
+                           ))}
+                         </div>
                        </div>
                      </div>
                   </CardContent>
@@ -262,13 +272,21 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                     <CardTitle>Zones préférées</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="h-80 w-full rounded-lg bg-muted/20 flex items-center justify-center">
+                    <div className="h-80 w-full rounded-lg bg-muted/20 flex items-center justify-center border-2 border-dashed border-muted-foreground/30">
                       <div className="text-center">
                         <Target className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                        <p className="text-muted-foreground">Carte des préférences disponible bientôt</p>
-                        <p className="text-sm text-muted-foreground mt-2">
-                          {mobilityPreferencesData.length} destinations identifiées
+                        <h4 className="font-medium text-foreground mb-2">Préférences de mobilité</h4>
+                        <p className="text-sm text-muted-foreground">
+                          {mobilityPreferencesData.length} destinations pour {getCountryName(selectedCountry)}
                         </p>
+                        <div className="mt-4 space-y-1">
+                          {mobilityPreferencesData.slice(0, 3).map((item: any, index) => (
+                            <div key={index} className="flex justify-center items-center gap-2 text-xs">
+                              <div className="w-2 h-2 rounded-full bg-accent"></div>
+                              <span>{item.city}: {item.total} demande{item.total > 1 ? 's' : ''}</span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </CardContent>
@@ -344,22 +362,44 @@ function getCountryCenter(code: string): [number, number] {
 function detectCountryFromLocation(location: string): string {
   if (!location) return 'FR';
   
-  const locationLower = location.toLowerCase();
+  const locationLower = location.toLowerCase().trim();
   
-  // Détection par patterns spécifiques
-  if (locationLower.includes('(ch)') || 
-      locationLower.includes('switzerland') || 
+  // Villes suisses connues
+  const swissCities = [
+    'zurich', 'zürich', 'geneva', 'genève', 'lausanne', 'basel', 'bâle', 
+    'bern', 'berne', 'winterthur', 'lucerne', 'lucern', 'st. gallen', 
+    'lugano', 'biel', 'bienne', 'thun', 'köniz', 'la chaux-de-fonds',
+    'schaffhausen', 'fribourg', 'freiburg', 'vernier', 'chur', 'neuchâtel',
+    'uster', 'sion', 'lancy', 'yverdon-les-bains', 'emmen', 'zug',
+    'kriens', 'rapperswil-jona', 'dübendorf', 'dietikon', 'montreux',
+    'frauenfeld', 'wetzikon', 'baar', 'riehen', 'allschwil', 'renens',
+    'bulle', 'horgen', 'nyon', 'meyrin', 'wädenswil', 'carouge',
+    'la tour-de-peilz', 'auvernier'
+  ];
+  
+  // Détection par patterns directs
+  if (locationLower.includes(', switzerland') || 
+      locationLower.includes(' switzerland') ||
+      locationLower.includes('(ch)') ||
+      locationLower.includes(' ch') ||
       locationLower.includes('suisse') ||
-      locationLower.includes('schweiz') ||
-      locationLower.includes('geneva') ||
-      locationLower.includes('genève') ||
-      locationLower.includes('zurich') ||
-      locationLower.includes('lausanne') ||
-      locationLower.includes('basel') ||
-      locationLower.includes('bern')) {
+      locationLower.includes('schweiz')) {
     return 'CH';
   }
   
+  // Détection par ville connue
+  const cityFromLocation = extractCityFromLocation(location).toLowerCase();
+  if (swissCities.includes(cityFromLocation)) {
+    return 'CH';
+  }
+  
+  // Vérifier si c'est une ville suisse dans le format "Ville, Switzerland"
+  const firstPart = locationLower.split(',')[0]?.trim();
+  if (firstPart && swissCities.includes(firstPart)) {
+    return 'CH';
+  }
+  
+  // Autres pays
   if (locationLower.includes('(be)') || 
       locationLower.includes('belgium') || 
       locationLower.includes('belgique') ||
@@ -386,14 +426,18 @@ function detectCountryFromLocation(location: string): string {
 function extractCityFromLocation(location: string): string {
   if (!location) return 'Non spécifié';
   
-  // Nettoyer et extraire la ville
-  let city = location.split(',')[0]?.trim() || location;
+  // Nettoyer et extraire la ville (première partie avant la virgule)
+  let city = location.split(',')[0]?.trim() || location.trim();
   
-  // Supprimer les codes pays entre parenthèses
+  // Supprimer les codes pays entre parenthèses comme (CH), (FR), etc.
   city = city.replace(/\s*\([A-Z]{2}\)\s*$/, '');
   
-  // Cas spéciaux pour normaliser les noms
+  // Supprimer les parenthèses avec des codes cantonaux comme (NE), (VD), etc.
+  city = city.replace(/\s*\([A-Z]{1,3}\)\s*$/, '');
+  
+  // Cas spéciaux pour normaliser les noms de villes
   const cityMappings: { [key: string]: string } = {
+    // Villes suisses
     'genève': 'Genève',
     'geneva': 'Genève',
     'zurich': 'Zurich',
@@ -401,9 +445,30 @@ function extractCityFromLocation(location: string): string {
     'lausanne': 'Lausanne',
     'basel': 'Bâle',
     'bern': 'Berne',
+    'berne': 'Berne',
+    'lucerne': 'Lucerne',
+    'lucern': 'Lucerne',
+    'st. gallen': 'St. Gallen',
+    'saint-gall': 'St. Gallen',
+    'winterthur': 'Winterthur',
+    'la chaux-de-fonds': 'La Chaux-de-Fonds',
+    'neuchâtel': 'Neuchâtel',
+    'montreux': 'Montreux',
+    'la tour-de-peilz': 'La Tour-de-Peilz',
+    'auvernier': 'Auvernier',
+    
+    // Villes françaises
     'paris': 'Paris',
     'lyon': 'Lyon',
-    'marseille': 'Marseille'
+    'marseille': 'Marseille',
+    'toulouse': 'Toulouse',
+    'nice': 'Nice',
+    'nantes': 'Nantes',
+    'strasbourg': 'Strasbourg',
+    'montpellier': 'Montpellier',
+    'bordeaux': 'Bordeaux',
+    'lille': 'Lille',
+    'rennes': 'Rennes'
   };
   
   const normalizedCity = cityMappings[city.toLowerCase()] || city;
@@ -443,7 +508,24 @@ function getCityCoordinates(city: string, country: string): [number, number] | n
       'Basel': [47.5596, 7.5886],
       'Berne': [46.9481, 7.4474],
       'Bern': [46.9481, 7.4474],
-      'Lausanne': [46.5197, 6.6323]
+      'Lausanne': [46.5197, 6.6323],
+      'Winterthur': [47.5000, 8.7333],
+      'Lucerne': [47.0502, 8.3093],
+      'St. Gallen': [47.4245, 9.3767],
+      'Lugano': [46.0101, 8.9601],
+      'Biel': [47.1324, 7.2463],
+      'Thun': [46.7581, 7.6281],
+      'La Chaux-de-Fonds': [47.1019, 6.8267],
+      'Schaffhausen': [47.6979, 8.6306],
+      'Fribourg': [46.8059, 7.1612],
+      'Chur': [46.8480, 9.5330],
+      'Neuchâtel': [47.0000, 6.9333],
+      'Uster': [47.3472, 8.7208],
+      'Sion': [46.2297, 7.3606],
+      'Montreux': [46.4312, 6.9123],
+      'Nyon': [46.3833, 6.2333],
+      'La Tour-de-Peilz': [46.4590, 6.8581],
+      'Auvernier': [46.9833, 6.9167]
     },
     'BE': {
       'Brussels': [50.8503, 4.3517],

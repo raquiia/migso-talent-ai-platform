@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MapPin, Users, Download, Target } from 'lucide-react';
 import { InteractiveMap } from './InteractiveMap';
+import { CityDetailsModal } from './CityDetailsModal';
 
 interface GeographicalAnalyticsProps {
   candidates: any[];
@@ -20,6 +21,8 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
 }) => {
   const [selectedCountry, setSelectedCountry] = useState<string>('FR');
   const [activeTab, setActiveTab] = useState<string>('current-location');
+  const [selectedCity, setSelectedCity] = useState<string>('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Grouper les candidats par pays avec détection automatique
   const candidatesByCountry = useMemo(() => {
@@ -95,19 +98,26 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
             city: cityName,
             coordinates,
             total: 0,
-            candidateIds: new Set()
+            candidateIds: new Set(),
+            candidates: []
           };
         }
         
         acc[cityName].total += 1;
         acc[cityName].candidateIds.add(pref.user_id);
+        
+        // Ajouter le candidat à la liste pour cette ville
+        const candidate = candidates.find(c => c.id === pref.user_id);
+        if (candidate && !acc[cityName].candidates.find((c: any) => c.id === candidate.id)) {
+          acc[cityName].candidates.push(candidate);
+        }
       });
       
       return acc;
     }, {});
 
     return Object.values(prefsByLocation);
-  }, [missionPreferences, selectedCountry]);
+  }, [missionPreferences, selectedCountry, candidates]);
 
   const countries = Object.keys(candidatesByCountry).map(code => ({
     code,
@@ -136,6 +146,21 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
     a.href = url;
     a.download = `geographie-${type}-${selectedCountry}.csv`;
     a.click();
+  };
+
+  const handleCityClick = (cityName: string) => {
+    setSelectedCity(cityName);
+    setIsModalOpen(true);
+  };
+
+  const getSelectedCityCandidates = () => {
+    if (activeTab === 'current-location') {
+      const cityData = currentLocationData[selectedCity] as any;
+      return cityData?.candidates || [];
+    } else {
+      const cityData = mobilityPreferencesData.find((item: any) => item.city === selectedCity) as any;
+      return cityData?.candidates || [];
+    }
   };
 
   return (
@@ -202,6 +227,7 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                        }))}
                        country={selectedCountry}
                        type="current"
+                       onCityClick={handleCityClick}
                      />
                   </CardContent>
                 </Card>
@@ -223,7 +249,12 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                          .sort((a: any, b: any) => b.total - a.total)
                          .slice(0, 10)
                          .map((item: any, index) => (
-                           <div key={index} className="flex justify-between items-center p-3 bg-muted/50 rounded-lg">
+                           <Button
+                             key={index}
+                             variant="ghost"
+                             className="flex justify-between items-center p-3 bg-muted/50 rounded-lg h-auto hover:bg-muted/70 cursor-pointer w-full"
+                             onClick={() => handleCityClick(item.city)}
+                           >
                              <div>
                                <span className="font-medium">{item.city}</span>
                                <Badge variant="secondary" className="ml-2">
@@ -235,7 +266,7 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                                  {Math.round((item.accepted / item.total) * 100)}% acceptés
                                </Badge>
                              )}
-                           </div>
+                           </Button>
                          ))}
                      </div>
                   </CardContent>
@@ -272,6 +303,7 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                        }))}
                        country={selectedCountry}
                        type="mobility"
+                       onCityClick={handleCityClick}
                      />
                   </CardContent>
                 </Card>
@@ -296,12 +328,17 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
                          .sort((a: any, b: any) => b.total - a.total)
                          .slice(0, 10)
                          .map((item: any, index) => (
-                           <div key={index} className="flex justify-between items-center p-3 bg-muted/50 rounded-lg">
+                           <Button
+                             key={index}
+                             variant="ghost"
+                             className="flex justify-between items-center p-3 bg-muted/50 rounded-lg h-auto hover:bg-muted/70 cursor-pointer w-full"
+                             onClick={() => handleCityClick(item.city)}
+                           >
                              <span className="font-medium">{item.city}</span>
                              <Badge variant="outline">
                                {item.total} candidat{item.total > 1 ? 's' : ''} intéressé{item.total > 1 ? 's' : ''}
                              </Badge>
-                           </div>
+                           </Button>
                          ))}
                      </div>
                   </CardContent>
@@ -311,6 +348,14 @@ const GeographicalAnalytics: React.FC<GeographicalAnalyticsProps> = ({
           </Tabs>
         </CardContent>
       </Card>
+
+      <CityDetailsModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        cityName={selectedCity}
+        candidates={getSelectedCityCandidates()}
+        type={activeTab as 'current' | 'mobility'}
+      />
     </div>
   );
 };
@@ -450,193 +495,148 @@ function getCityToCountryMapping(): { [key: string]: string } {
     
     // Canada (principales villes)
     'toronto': 'CA', 'montreal': 'CA', 'montréal': 'CA', 'vancouver': 'CA',
-    'calgary': 'CA', 'edmonton': 'CA', 'ottawa': 'CA', 'winnipeg': 'CA',
-    'quebec': 'CA', 'québec': 'CA', 'hamilton': 'CA', 'kitchener': 'CA',
-    'london': 'CA', 'victoria': 'CA', 'halifax': 'CA', 'saskatoon': 'CA',
+    'calgary': 'CA', 'ottawa': 'CA', 'edmonton': 'CA', 'quebec': 'CA',
+    'québec': 'CA', 'winnipeg': 'CA', 'hamilton': 'CA', 'kitchener': 'CA',
+    'london': 'CA', 'victoria': 'CA', 'halifax': 'CA', 'oshawa': 'CA',
+    'windsor': 'CA', 'saskatoon': 'CA', 'regina': 'CA', 'sherbrooke': 'CA',
+    'st. johns': 'CA', 'barrie': 'CA', 'kelowna': 'CA', 'abbotsford': 'CA',
+    'greater sudbury': 'CA', 'kingston': 'CA', 'saguenay': 'CA',
+    'trois-rivières': 'CA', 'guelph': 'CA', 'cambridge': 'CA',
+    'whitby': 'CA', 'brantford': 'CA', 'richmond hill': 'CA', 'nanaimo': 'CA',
+    'peterborough': 'CA', 'chilliwack': 'CA', 'north bay': 'CA',
+    'prince george': 'CA', 'lethbridge': 'CA', 'kamloops': 'CA',
+    'red deer': 'CA', 'medicine hat': 'CA', 'brandon': 'CA',
     
-    // États-Unis (principales villes)
+    // États-Unis (villes principales)
     'new york': 'US', 'los angeles': 'US', 'chicago': 'US', 'houston': 'US',
     'phoenix': 'US', 'philadelphia': 'US', 'san antonio': 'US', 'san diego': 'US',
     'dallas': 'US', 'san jose': 'US', 'austin': 'US', 'jacksonville': 'US',
-    'fort worth': 'US', 'columbus': 'US', 'san francisco': 'US', 'charlotte': 'US',
-    'indianapolis': 'US', 'seattle': 'US', 'denver': 'US', 'boston': 'US'
+    'fort worth': 'US', 'columbus': 'US', 'charlotte': 'US', 'san francisco': 'US',
+    'indianapolis': 'US', 'seattle': 'US', 'denver': 'US', 'washington': 'US',
+    'boston': 'US', 'el paso': 'US', 'detroit': 'US', 'nashville': 'US',
+    'memphis': 'US', 'portland': 'US', 'oklahoma city': 'US', 'las vegas': 'US',
+    'louisville': 'US', 'baltimore': 'US', 'milwaukee': 'US', 'albuquerque': 'US',
+    'tucson': 'US', 'fresno': 'US', 'mesa': 'US', 'sacramento': 'US',
+    'atlanta': 'US', 'kansas city': 'US', 'colorado springs': 'US',
+    'omaha': 'US', 'raleigh': 'US', 'miami': 'US', 'long beach': 'US',
+    'virginia beach': 'US', 'oakland': 'US', 'minneapolis': 'US',
+    'tulsa': 'US', 'arlington': 'US', 'new orleans': 'US', 'wichita': 'US',
   };
 }
 
-// Extraire le nom de la ville à partir de la localisation avec normalisation améliorée
 function extractCityFromLocation(location: string): string {
-  if (!location) return 'Non spécifié';
+  if (!location) return 'Ville inconnue';
   
-  // Nettoyer et extraire la ville (première partie avant la virgule)
-  let city = location.split(',')[0]?.trim() || location.trim();
+  let cityName = location.trim();
   
-  // Supprimer les codes pays entre parenthèses comme (CH), (FR), etc.
-  city = city.replace(/\s*\([A-Z]{2}\)\s*$/, '');
+  // 1. Enlever le code pays entre parenthèses
+  cityName = cityName.replace(/\s*\([A-Z]{2}\)\s*$/, '');
   
-  // Supprimer les parenthèses avec des codes cantonaux comme (NE), (VD), etc.
-  city = city.replace(/\s*\([A-Z]{1,3}\)\s*$/, '');
+  // 2. Prendre la première partie avant toute virgule ou séparateur
+  cityName = cityName.split(',')[0].trim();
+  cityName = cityName.split('-')[0].trim();
+  cityName = cityName.split('/')[0].trim();
   
-  // Supprimer les espaces en début/fin
-  city = city.trim();
+  // 3. Normalisation des noms de villes
+  const normalizations = getCityNormalizations();
+  const normalizedKey = cityName.toLowerCase();
   
-  // Normalisation des noms de villes avec une base étendue
-  const cityNormalizations = getCityNormalizations();
-  const normalizedCity = cityNormalizations[city.toLowerCase()] || 
-                         // Capitaliser la première lettre de chaque mot si pas trouvé
-                         city.split(' ')
-                             .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-                             .join(' ');
+  if (normalizations[normalizedKey]) {
+    return normalizations[normalizedKey];
+  }
   
-  return normalizedCity || 'Non spécifié';
+  return cityName || 'Ville inconnue';
 }
 
-// Base de données de normalisation des noms de villes
 function getCityNormalizations(): { [key: string]: string } {
   return {
-    // Suisse - variations courantes
-    'genève': 'Genève', 'geneva': 'Genève', 'genf': 'Genève',
-    'zurich': 'Zurich', 'zürich': 'Zurich',
-    'lausanne': 'Lausanne',
-    'basel': 'Bâle', 'bâle': 'Bâle', 'basle': 'Bâle',
-    'bern': 'Berne', 'berne': 'Berne',
-    'lucerne': 'Lucerne', 'lucern': 'Lucerne', 'luzern': 'Lucerne',
-    'st. gallen': 'St. Gallen', 'saint-gall': 'St. Gallen', 'sankt gallen': 'St. Gallen',
-    'winterthur': 'Winterthur',
-    'lugano': 'Lugano',
-    'biel': 'Biel/Bienne', 'bienne': 'Biel/Bienne',
-    'thun': 'Thun',
-    'la chaux-de-fonds': 'La Chaux-de-Fonds',
-    'schaffhausen': 'Schaffhausen', 'schaffhouse': 'Schaffhausen',
-    'fribourg': 'Fribourg', 'freiburg': 'Fribourg',
-    'neuchâtel': 'Neuchâtel', 'neuchatel': 'Neuchâtel',
-    'montreux': 'Montreux',
-    'la tour-de-peilz': 'La Tour-de-Peilz',
-    'auvernier': 'Auvernier',
-    'sion': 'Sion',
-    'nyon': 'Nyon',
-    'yverdon-les-bains': 'Yverdon-les-Bains',
-    'chur': 'Chur', 'coire': 'Chur',
-    'zug': 'Zoug', 'zoug': 'Zoug',
-    
-    // France - principales villes
-    'paris': 'Paris',
-    'lyon': 'Lyon',
-    'marseille': 'Marseille',
-    'toulouse': 'Toulouse',
-    'nice': 'Nice',
-    'nantes': 'Nantes',
-    'strasbourg': 'Strasbourg',
-    'montpellier': 'Montpellier',
-    'bordeaux': 'Bordeaux',
-    'lille': 'Lille',
-    'rennes': 'Rennes',
-    'reims': 'Reims',
-    'le havre': 'Le Havre',
-    'saint-étienne': 'Saint-Étienne', 'saint-etienne': 'Saint-Étienne',
-    'toulon': 'Toulon',
-    'grenoble': 'Grenoble',
-    'dijon': 'Dijon',
-    'angers': 'Angers',
-    'nîmes': 'Nîmes', 'nimes': 'Nîmes',
-    'clermont-ferrand': 'Clermont-Ferrand',
-    'aix-en-provence': 'Aix-en-Provence',
-    'brest': 'Brest',
-    'tours': 'Tours',
-    'amiens': 'Amiens',
-    'limoges': 'Limoges',
-    'annecy': 'Annecy',
-    'perpignan': 'Perpignan',
-    'besançon': 'Besançon', 'besancon': 'Besançon',
-    'metz': 'Metz',
-    'orléans': 'Orléans', 'orleans': 'Orléans',
-    'mulhouse': 'Mulhouse',
-    'rouen': 'Rouen',
-    'caen': 'Caen',
-    
-    // Belgique
-    'brussels': 'Bruxelles', 'bruxelles': 'Bruxelles',
-    'antwerp': 'Anvers', 'anvers': 'Anvers', 'antwerpen': 'Anvers',
-    'ghent': 'Gand', 'gand': 'Gand', 'gent': 'Gand',
-    'charleroi': 'Charleroi',
-    'liège': 'Liège', 'liege': 'Liège', 'luik': 'Liège',
-    'bruges': 'Bruges', 'brugge': 'Bruges',
-    'namur': 'Namur', 'namen': 'Namur',
-    'leuven': 'Louvain', 'louvain': 'Louvain',
-    'mons': 'Mons', 'bergen': 'Mons',
-    
-    // Luxembourg
-    'luxembourg': 'Luxembourg', 'luxembourg-ville': 'Luxembourg',
-    'esch-sur-alzette': 'Esch-sur-Alzette',
-    
-    // Autres variations communes
-    'montréal': 'Montréal', 'montreal': 'Montréal',
-    'québec': 'Québec', 'quebec': 'Québec'
+    'geneve': 'Genève',
+    'zurich': 'Zurich', 
+    'bale': 'Bâle',
+    'berne': 'Bern',
+    'lausane': 'Lausanne',
+    'st-gallen': 'St. Gallen',
+    'neuchatel': 'Neuchâtel',
+    'bruxelles': 'Brussels',
+    'anvers': 'Antwerp',
+    'gand': 'Ghent',
+    'liege': 'Liège',
+    'quebec': 'Québec',
+    'montreal': 'Montréal',
   };
 }
 
 function getCityCoordinates(city: string, country: string): [number, number] | null {
   // Base de données simplifiée des coordonnées des principales villes
-  const coordinates: { [key: string]: { [key: string]: [number, number] } } = {
-    'FR': {
-      'Paris': [48.8566, 2.3522],
-      'Lyon': [45.7640, 4.8357],
-      'Marseille': [43.2965, 5.3698],
-      'Toulouse': [43.6047, 1.4442],
-      'Nice': [43.7102, 7.2620],
-      'Nantes': [47.2184, -1.5536],
-      'Strasbourg': [48.5734, 7.7521],
-      'Montpellier': [43.6110, 3.8767],
-      'Bordeaux': [44.8378, -0.5792],
-      'Lille': [50.6292, 3.0573],
-      'Rennes': [48.1173, -1.6778],
-      'Reims': [49.2583, 4.0317],
-      'Le Havre': [49.4944, 0.1079],
-      'Saint-Étienne': [45.4397, 4.3872],
-      'Toulon': [43.1242, 5.9280],
-      'Angers': [47.4784, -0.5632],
-      'Grenoble': [45.1885, 5.7245],
-      'Dijon': [47.3220, 5.0415],
-      'Brest': [48.3905, -4.4860],
-      'Le Mans': [48.0061, 0.1996]
-    },
-    'CH': {
-      'Zurich': [47.3769, 8.5417],
-      'Genève': [46.2044, 6.1432],
-      'Geneva': [46.2044, 6.1432],
-      'Bâle': [47.5596, 7.5886],
-      'Basel': [47.5596, 7.5886],
-      'Berne': [46.9481, 7.4474],
-      'Bern': [46.9481, 7.4474],
-      'Lausanne': [46.5197, 6.6323],
-      'Winterthur': [47.5000, 8.7333],
-      'Lucerne': [47.0502, 8.3093],
-      'St. Gallen': [47.4245, 9.3767],
-      'Lugano': [46.0101, 8.9601],
-      'Biel': [47.1324, 7.2463],
-      'Thun': [46.7581, 7.6281],
-      'La Chaux-de-Fonds': [47.1019, 6.8267],
-      'Schaffhausen': [47.6979, 8.6306],
-      'Fribourg': [46.8059, 7.1612],
-      'Chur': [46.8480, 9.5330],
-      'Neuchâtel': [47.0000, 6.9333],
-      'Uster': [47.3472, 8.7208],
-      'Sion': [46.2297, 7.3606],
-      'Montreux': [46.4312, 6.9123],
-      'Nyon': [46.3833, 6.2333],
-      'La Tour-de-Peilz': [46.4590, 6.8581],
-      'Auvernier': [46.9833, 6.9167]
-    },
-    'BE': {
-      'Brussels': [50.8503, 4.3517],
-      'Bruxelles': [50.8503, 4.3517],
-      'Antwerp': [51.2194, 4.4025],
-      'Anvers': [51.2194, 4.4025],
-      'Ghent': [51.0543, 3.7174],
-      'Gand': [51.0543, 3.7174]
-    }
+  const coordinates: { [key: string]: [number, number] } = {
+    // France
+    'Paris': [48.8566, 2.3522],
+    'Lyon': [45.7640, 4.8357],
+    'Marseille': [43.2965, 5.3698],
+    'Toulouse': [43.6047, 1.4442],
+    'Nice': [43.7102, 7.2620],
+    'Nantes': [47.2184, -1.5536],
+    'Strasbourg': [48.5734, 7.7521],
+    'Montpellier': [43.6108, 3.8767],
+    'Bordeaux': [44.8378, -0.5792],
+    'Lille': [50.6292, 3.0573],
+    
+    // Suisse
+    'Genève': [46.2044, 6.1432],
+    'Zurich': [47.3769, 8.5417],
+    'Bâle': [47.5596, 7.5886],
+    'Bern': [46.9481, 7.4474],
+    'Lausanne': [46.5197, 6.6323],
+    'Winterthur': [47.4979, 8.7240],
+    'Lucerne': [47.0502, 8.3093],
+    'St. Gallen': [47.4245, 9.3767],
+    'Lugano': [46.0101, 8.9601],
+    'Neuchâtel': [47.0000, 6.9500],
+    
+    // Belgique
+    'Brussels': [50.8503, 4.3517],
+    'Antwerp': [51.2194, 4.4025],
+    'Ghent': [51.0543, 3.7174],
+    'Charleroi': [50.4108, 4.4446],
+    'Liège': [50.6326, 5.5797],
+    'Bruges': [51.2093, 3.2247],
+    
+    // Luxembourg
+    'Luxembourg': [49.6116, 6.1319],
+    
+    // Canada
+    'Toronto': [43.6532, -79.3832],
+    'Montréal': [45.5017, -73.5673],
+    'Vancouver': [49.2827, -123.1207],
+    'Calgary': [51.0447, -114.0719],
+    'Ottawa': [45.4215, -75.6972],
+    'Edmonton': [53.5461, -113.4938],
+    'Québec': [46.8139, -71.2080],
+    
+    // États-Unis
+    'New York': [40.7128, -74.0060],
+    'Los Angeles': [34.0522, -118.2437],
+    'Chicago': [41.8781, -87.6298],
+    'Houston': [29.7604, -95.3698],
+    'Phoenix': [33.4484, -112.0740],
+    'Philadelphia': [39.9526, -75.1652],
+    'San Antonio': [29.4241, -98.4936],
+    'San Diego': [32.7157, -117.1611],
+    'Dallas': [32.7767, -96.7970],
+    'San Jose': [37.3382, -121.8863],
+    'Austin': [30.2672, -97.7431],
+    'San Francisco': [37.7749, -122.4194],
+    'Seattle': [47.6062, -122.3321],
+    'Denver': [39.7392, -104.9903],
+    'Washington': [38.9072, -77.0369],
+    'Boston': [42.3601, -71.0589],
+    'Las Vegas': [36.1699, -115.1398],
+    'Portland': [45.5152, -122.6784],
+    'Miami': [25.7617, -80.1918],
+    'Atlanta': [33.7490, -84.3880],
   };
-
-  return coordinates[country]?.[city] || null;
+  
+  return coordinates[city] || null;
 }
 
 export default GeographicalAnalytics;

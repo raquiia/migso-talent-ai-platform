@@ -13,6 +13,7 @@ interface InteractiveMapProps {
   points: MapPoint[];
   country: string;
   type: 'current' | 'mobility';
+  onCityClick?: (cityName: string) => void;
 }
 
 const getCountryName = (code: string): string => {
@@ -29,7 +30,7 @@ const getCountryName = (code: string): string => {
   return names[code] || code;
 };
 
-export const InteractiveMap: React.FC<InteractiveMapProps> = ({ points, country, type }) => {
+export const InteractiveMap: React.FC<InteractiveMapProps> = ({ points, country, type, onCityClick }) => {
   const maxCount = Math.max(...points.map(p => p.count), 1);
 
   if (points.length === 0) {
@@ -88,6 +89,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({ points, country,
           opacity: 0.8,
           fillOpacity: 0.6
         }).addTo(map);
+
+        // Add click handler
+        if (onCityClick) {
+          circle.on('click', () => {
+            onCityClick(point.city);
+          });
+          circle.getElement()!.style.cursor = 'pointer';
+        }
 
         // Add popup with information
         const popupContent = `

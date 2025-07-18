@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { CVAnalysisModal } from '@/components/CVAnalysisModal';
 import { Loader2, Upload, MapPin, User, Building, Phone, Calendar, X, RefreshCw, Trash2, Sparkles, CheckCircle2, Target } from 'lucide-react';
+import { VoiceDictationButton } from '@/components/VoiceDictationButton';
 
 const PersonalInfo = () => {
   const [loading, setLoading] = useState(false);
@@ -722,7 +723,17 @@ const PersonalInfo = () => {
                   </h3>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="motivationMigso">Pourquoi souhaitez-vous rejoindre MIGSO ?</Label>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="motivationMigso">Pourquoi souhaitez-vous rejoindre MIGSO ?</Label>
+                      <VoiceDictationButton
+                        onTextTranscribed={(text) => setFormData(prev => ({ 
+                          ...prev, 
+                          motivationMigso: prev.motivationMigso ? prev.motivationMigso + ' ' + text : text 
+                        }))}
+                        size="sm"
+                        variant="outline"
+                      />
+                    </div>
                     <Textarea
                       id="motivationMigso"
                       value={formData.motivationMigso}
@@ -733,7 +744,17 @@ const PersonalInfo = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="keyCriteria">Quels sont vos critères déterminants pour votre prochaine mission ?</Label>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="keyCriteria">Quels sont vos critères déterminants pour votre prochaine mission ?</Label>
+                      <VoiceDictationButton
+                        onTextTranscribed={(text) => setFormData(prev => ({ 
+                          ...prev, 
+                          keyCriteria: prev.keyCriteria ? prev.keyCriteria + ' ' + text : text 
+                        }))}
+                        size="sm"
+                        variant="outline"
+                      />
+                    </div>
                     <Textarea
                       id="keyCriteria"
                       value={formData.keyCriteria}

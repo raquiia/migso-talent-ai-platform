@@ -441,7 +441,7 @@ const PersonalInfo = () => {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <Label htmlFor="anonymous-mode" className="text-base font-medium">
-                      Mode candidature simplifiée
+                      Mode de candidature anonyme
                     </Label>
                     <TooltipProvider>
                       <Tooltip>

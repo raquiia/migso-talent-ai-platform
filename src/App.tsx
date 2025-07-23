@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -16,6 +17,7 @@ import PositiveConclusion from "./pages/PositiveConclusion";
 import NegativeConclusion from "./pages/NegativeConclusion";
 import AdminDashboard from "./pages/AdminDashboard";
 import ApplicationSummary from "./pages/ApplicationSummary";
+import Documentation from "./pages/Documentation";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -40,6 +42,7 @@ const App = () => (
             <Route path="/negative-conclusion" element={<NegativeConclusion />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/application-summary/:candidateId" element={<ApplicationSummary />} />
+            <Route path="/documentation" element={<Documentation />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

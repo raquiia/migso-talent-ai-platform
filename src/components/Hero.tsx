@@ -1,224 +1,100 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+
 import { Button } from "@/components/ui/button";
-import { ArrowRight, CheckCircle, Users, Target, Zap, RefreshCw } from "lucide-react";
-import { useSession } from "@/hooks/useSession";
-import heroImage from "@/assets/hero-image.jpg";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ArrowRight, FileText, Users, Shield } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export const Hero = () => {
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const navigate = useNavigate();
-  const { startNewEvaluation, sessionId } = useSession();
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({
-        x: (e.clientX / window.innerWidth - 0.5) * 50,
-        y: (e.clientY / window.innerHeight - 0.5) * 50
-      });
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
-
-  const handleStartApplication = () => {
-    // Force start a completely new evaluation session
-    startNewEvaluation();
-    navigate("/personal-info");
-  };
-
   return (
-    <section className="relative min-h-screen bg-gradient-hero overflow-hidden">
-      {/* Background Image with Overlay */}
-      <div className="absolute inset-0">
-        <img 
-          src={heroImage} 
-          alt="MIGSO Team Collaboration" 
-          className="w-full h-full object-cover opacity-20"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-secondary/90" />
-      </div>
+    <section className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 min-h-screen flex items-center">
+      {/* Background Elements */}
+      <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+      <div className="absolute top-20 right-20 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
+      <div className="absolute top-40 left-20 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
+      <div className="absolute bottom-20 left-40 w-72 h-72 bg-indigo-200 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
       
-      {/* Advanced Floating Particles System */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {/* Layer 1 - Background particles (slowest) */}
-        <div 
-          className="absolute top-[10%] right-[15%] w-24 h-24 bg-accent/15 rounded-full animate-orbit-slow"
-          style={{ transform: `translate(${mousePosition.x * 0.1}px, ${mousePosition.y * 0.1}px)` }}
-        />
-        <div 
-          className="absolute bottom-[20%] left-[10%] w-16 h-16 bg-primary-light/15 animate-figure-eight-slow"
-          style={{ 
-            transform: `translate(${mousePosition.x * 0.1}px, ${mousePosition.y * 0.1}px)`,
-            animationDelay: '2s'
-          }}
-        />
-        <div 
-          className="absolute top-[60%] right-[8%] w-20 h-20 bg-secondary/15 rounded-lg animate-spiral-slow"
-          style={{ 
-            transform: `translate(${mousePosition.x * 0.1}px, ${mousePosition.y * 0.1}px) rotate(45deg)`,
-            animationDelay: '4s'
-          }}
-        />
-
-        {/* Layer 2 - Mid particles (medium speed) */}
-        <div 
-          className="absolute top-[30%] left-[20%] w-18 h-18 bg-accent/25 animate-breathe-medium"
-          style={{ 
-            transform: `translate(${mousePosition.x * 0.2}px, ${mousePosition.y * 0.2}px)`,
-            clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
-            animationDelay: '1s'
-          }}
-        />
-        <div 
-          className="absolute bottom-[40%] right-[25%] w-14 h-14 bg-primary/25 rounded-full animate-orbit-medium"
-          style={{ 
-            transform: `translate(${mousePosition.x * 0.2}px, ${mousePosition.y * 0.2}px)`,
-            animationDelay: '3s'
-          }}
-        />
-        <div 
-          className="absolute top-[80%] left-[30%] w-22 h-22 bg-secondary/25 animate-float-complex"
-          style={{ 
-            transform: `translate(${mousePosition.x * 0.2}px, ${mousePosition.y * 0.2}px)`,
-            clipPath: 'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)',
-            animationDelay: '5s'
-          }}
-        />
-
-        {/* Layer 3 - Foreground particles (fastest) */}
-        <div 
-          className="absolute top-[15%] left-[70%] w-12 h-12 bg-accent/35 rounded-full animate-pulse-custom"
-          style={{ 
-            transform: `translate(${mousePosition.x * 0.3}px, ${mousePosition.y * 0.3}px)`,
-            animationDelay: '0.5s'
-          }}
-        />
-        <div 
-          className="absolute bottom-[60%] right-[40%] w-10 h-10 bg-primary-light/35 animate-figure-eight-fast"
-          style={{ 
-            transform: `translate(${mousePosition.x * 0.3}px, ${mousePosition.y * 0.3}px) rotate(30deg)`,
-            clipPath: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
-            animationDelay: '1.5s'
-          }}
-        />
-      </div>
-      
-      <div className="relative z-10 container mx-auto px-4 pt-20 pb-16">
-        <div className="grid lg:grid-cols-2 gap-12 items-center min-h-screen">
-          
-          {/* Left Column - Content */}
-          <div className="text-white space-y-8 animate-fade-in">
-            <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full border border-white/20">
-                <Zap className="w-4 h-4 text-accent" />
-                <span className="text-sm font-medium">Plateforme IA de Recrutement PMO</span>
-              </div>
-              
-              <h1 className="text-5xl lg:text-6xl font-bold leading-tight">
-                Rejoignez l'élite des{" "}
-                <span className="text-gradient-accent">
-                  Project Managers
-                </span>
-              </h1>
-              
-              <p className="text-xl text-white/80 leading-relaxed max-w-lg">
-                MIGSO révolutionne le recrutement PMO avec l'IA. 
-                Découvrez votre potentiel, obtenez un scoring personnalisé 
-                et accédez aux meilleures missions.
-              </p>
+      <div className="container mx-auto px-4 py-20 relative z-10">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-16">
+            <div className="flex justify-center mb-6">
+              <Badge variant="secondary" className="bg-blue-100 text-blue-800 px-4 py-2">
+                🚀 Plateforme de Recrutement PMO
+              </Badge>
             </div>
             
-            {/* Key Benefits */}
-            <div className="space-y-3">
-              {[
-                "Évaluation IA en 6 étapes structurées",
-                "Scoring automatique de vos compétences PMO",
-                "Accès aux missions premium MIGSO"
-              ].map((benefit, index) => (
-                <div key={index} className="flex items-center gap-3 animate-slide-up" style={{ animationDelay: `${index * 200}ms` }}>
-                  <CheckCircle className="w-5 h-5 text-success flex-shrink-0" />
-                  <span className="text-white/90">{benefit}</span>
-                </div>
-              ))}
-            </div>
+            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
+              Trouvez les meilleurs
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 block">
+                talents PMO
+              </span>
+            </h1>
             
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <Button 
-                onClick={handleStartApplication}
-                size="lg"
-                className="btn-hero group px-8 py-3 text-lg"
-              >
-                Commencer mon évaluation
-                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </Button>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8 leading-relaxed">
+              Plateforme intelligente de recrutement avec évaluation IA, analyse de CV automatisée 
+              et matching précis des compétences PMO pour les entreprises innovantes.
+            </p>
+            
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              <Link to="/personal-info">
+                <Button size="lg" className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-4 text-lg font-semibold transition-all duration-300 transform hover:scale-105">
+                  Démarrer ma candidature
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
+              </Link>
               
-              <Button 
-                variant="outline"
-                size="lg"
-                className="border-white/40 text-white bg-white/10 hover:bg-white/20 hover:text-secondary backdrop-blur-sm px-8 py-3 text-lg font-medium"
-                onClick={() => window.open('https://www.migso-pcubed.com/fr', '_blank')}
-              >
-                Découvrir MIGSO
-              </Button>
-            </div>
-            
-            {/* Trust Indicators */}
-            <div className="flex items-center gap-8 pt-8 border-t border-white/20">
-              <div className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-accent" />
-                <span className="text-white/80">500+ PMO recrutés</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Target className="w-5 h-5 text-accent" />
-                <span className="text-white/80">95% de satisfaction</span>
-              </div>
+              <Link to="/documentation">
+                <Button variant="outline" size="lg" className="px-8 py-4 text-lg font-semibold border-2 border-blue-200 hover:border-blue-300 transition-all duration-300">
+                  <FileText className="mr-2 h-5 w-5" />
+                  Documentation technique
+                </Button>
+              </Link>
             </div>
           </div>
           
-          {/* Right Column - Interactive Element */}
-          <div className="lg:flex hidden justify-center animate-scale-in" style={{ animationDelay: '400ms' }}>
-            <div className="card-elevated bg-white/10 backdrop-blur-lg border-white/20 p-8 max-w-md">
-              <div className="space-y-6">
-                <div className="text-center">
-                  <h3 className="text-2xl font-bold text-white mb-2">
-                    Votre parcours en 6 étapes
-                  </h3>
-                  <p className="text-white/80">
-                    Processus d'évaluation personnalisé
-                  </p>
+          {/* Feature Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16">
+            <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-white/80 backdrop-blur-sm hover:transform hover:scale-105">
+              <CardContent className="p-6 text-center">
+                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                  <Users className="h-6 w-6 text-blue-600" />
                 </div>
-                
-                {/* Process Steps */}
-                <div className="space-y-4">
-                  {[
-                    { step: 1, title: "Informations personnelles", completed: false },
-                    { step: 2, title: "Qualifications", completed: false },
-                    { step: 3, title: "Secteurs d'intérêt", completed: false },
-                    { step: 4, title: "Compétences PMO", completed: false },
-                    { step: 5, title: "Projection de mission", completed: false },
-                    { step: 6, title: "Évaluation IA", completed: false }
-                  ].map((item, index) => (
-                    <div key={index} className="flex items-center gap-3">
-                      <div className="progress-step">
-                        <span className="text-sm font-semibold">{item.step}</span>
-                      </div>
-                      <span className="text-white/90 text-sm">{item.title}</span>
-                    </div>
-                  ))}
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">
+                  Candidature Simplifiée
+                </h3>
+                <p className="text-gray-600 leading-relaxed">
+                  Processus de candidature intuitif avec assistance IA et dictée vocale pour une expérience optimale.
+                </p>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-white/80 backdrop-blur-sm hover:transform hover:scale-105">
+              <CardContent className="p-6 text-center">
+                <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                  <FileText className="h-6 w-6 text-purple-600" />
                 </div>
-                
-                <div className="pt-4 border-t border-white/20">
-                  <div className="flex justify-between text-sm text-white/80">
-                    <span>Durée estimée:</span>
-                    <span className="font-semibold text-accent">15-20 min</span>
-                  </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">
+                  Analyse IA Avancée
+                </h3>
+                <p className="text-gray-600 leading-relaxed">
+                  Évaluation automatique des CV et compétences PMO avec scoring intelligent et recommandations personnalisées.
+                </p>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-white/80 backdrop-blur-sm hover:transform hover:scale-105">
+              <CardContent className="p-6 text-center">
+                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                  <Shield className="h-6 w-6 text-green-600" />
                 </div>
-              </div>
-            </div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-3">
+                  Sécurité & Conformité
+                </h3>
+                <p className="text-gray-600 leading-relaxed">
+                  Chiffrement bout-en-bout, conformité RGPD et authentification Azure SSO pour une sécurité maximale.
+                </p>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>

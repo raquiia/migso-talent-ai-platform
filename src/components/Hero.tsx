@@ -1,8 +1,7 @@
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, FileText, Users, Shield } from "lucide-react";
+import { ArrowRight, Users, Shield, FileText } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export const Hero = () => {
@@ -35,18 +34,11 @@ export const Hero = () => {
               et matching précis des compétences PMO pour les entreprises innovantes.
             </p>
             
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <div className="flex justify-center">
               <Link to="/personal-info">
                 <Button size="lg" className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-4 text-lg font-semibold transition-all duration-300 transform hover:scale-105">
                   Démarrer ma candidature
                   <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-              </Link>
-              
-              <Link to="/documentation">
-                <Button variant="outline" size="lg" className="px-8 py-4 text-lg font-semibold border-2 border-blue-200 hover:border-blue-300 transition-all duration-300">
-                  <FileText className="mr-2 h-5 w-5" />
-                  Documentation technique
                 </Button>
               </Link>
             </div>

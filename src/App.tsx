@@ -18,6 +18,7 @@ import NegativeConclusion from "./pages/NegativeConclusion";
 import AdminDashboard from "./pages/AdminDashboard";
 import ApplicationSummary from "./pages/ApplicationSummary";
 import Documentation from "./pages/Documentation";
+import BusinessPresentation from "./pages/BusinessPresentation";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -43,6 +44,7 @@ const App = () => (
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/application-summary/:candidateId" element={<ApplicationSummary />} />
             <Route path="/documentation" element={<Documentation />} />
+            <Route path="/business-presentation" element={<BusinessPresentation />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

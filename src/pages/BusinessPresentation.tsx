@@ -118,37 +118,34 @@ const BusinessPresentation = () => {
           </CardContent>
         </Card>
 
-        {/* Impact Business */}
+        {/* Valeur Ajoutée Business */}
         <Card className="shadow-lg">
           <CardContent className="p-6">
-            <h3 className="text-lg font-semibold mb-4 text-center">Impact Business Quantifié</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <h3 className="text-lg font-semibold mb-4 text-center">Valeur Ajoutée Business</h3>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               
-              <div className="text-center space-y-2">
+              <div className="text-center space-y-3">
                 <Users className="h-8 w-8 text-primary mx-auto" />
-                <h4 className="font-semibold">Expérience Candidat</h4>
-                <div className="space-y-1">
-                  <Badge variant="secondary">94% Satisfaction</Badge>
-                  <Badge variant="secondary">15-20 min Process</Badge>
-                </div>
+                <h4 className="font-semibold">Expérience Candidat Optimisée</h4>
+                <p className="text-sm text-muted-foreground">Process fluide et intuitif avec feedback automatique personnalisé</p>
               </div>
 
-              <div className="text-center space-y-2">
+              <div className="text-center space-y-3">
                 <Target className="h-8 w-8 text-green-600 mx-auto" />
-                <h4 className="font-semibold">Qualité Screening</h4>
-                <div className="space-y-1">
-                  <Badge variant="secondary">92% Précision IA</Badge>
-                  <Badge variant="secondary">&lt; 8% False +</Badge>
-                </div>
+                <h4 className="font-semibold">Qualité Screening Cohérente</h4>
+                <p className="text-sm text-muted-foreground">Évaluation standardisée et objective pour tous les candidats PMO</p>
               </div>
 
-              <div className="text-center space-y-2">
+              <div className="text-center space-y-3">
                 <TrendingUp className="h-8 w-8 text-blue-600 mx-auto" />
-                <h4 className="font-semibold">ROI Opérationnel</h4>
-                <div className="space-y-1">
-                  <Badge variant="secondary">-60% Coûts</Badge>
-                  <Badge variant="secondary">+40% Conversion</Badge>
-                </div>
+                <h4 className="font-semibold">Process Scalable</h4>
+                <p className="text-sm text-muted-foreground">Montée en charge automatique sans dégradation de qualité</p>
+              </div>
+
+              <div className="text-center space-y-3">
+                <Database className="h-8 w-8 text-purple-600 mx-auto" />
+                <h4 className="font-semibold">Intégration Native ATS</h4>
+                <p className="text-sm text-muted-foreground">Données structurées prêtes pour système de recrutement existant</p>
               </div>
             </div>
           </CardContent>

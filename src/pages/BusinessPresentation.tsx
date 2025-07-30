@@ -118,34 +118,34 @@ const BusinessPresentation = () => {
           </CardContent>
         </Card>
 
-        {/* Impact Business Quantifié */}
+        {/* Valeur Ajoutée Business */}
         <Card className="shadow-lg">
           <CardContent className="p-6">
-            <h3 className="text-lg font-semibold mb-4 text-center">Impact Business Quantifié</h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <h3 className="text-lg font-semibold mb-4 text-center">Valeur Ajoutée Business</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               
-              <div className="text-center space-y-2">
-                <TrendingUp className="h-8 w-8 text-green-600 mx-auto" />
-                <div className="text-2xl font-bold text-green-600">85%</div>
-                <div className="text-sm text-muted-foreground">ROI T1</div>
+              <div className="text-center space-y-3">
+                <Users className="h-8 w-8 text-primary mx-auto" />
+                <h4 className="font-semibold">Expérience Candidat Optimisée</h4>
+                <p className="text-sm text-muted-foreground">Process fluide et intuitif avec feedback automatique personnalisé</p>
               </div>
 
-              <div className="text-center space-y-2">
-                <Clock className="h-8 w-8 text-blue-600 mx-auto" />
-                <div className="text-2xl font-bold text-blue-600">15 min</div>
-                <div className="text-sm text-muted-foreground">Time-to-Screen</div>
+              <div className="text-center space-y-3">
+                <Target className="h-8 w-8 text-green-600 mx-auto" />
+                <h4 className="font-semibold">Qualité Screening Cohérente</h4>
+                <p className="text-sm text-muted-foreground">Évaluation standardisée et objective pour tous les candidats PMO</p>
               </div>
 
-              <div className="text-center space-y-2">
-                <Target className="h-8 w-8 text-purple-600 mx-auto" />
-                <div className="text-2xl font-bold text-purple-600">92%</div>
-                <div className="text-sm text-muted-foreground">Précision IA</div>
+              <div className="text-center space-y-3">
+                <TrendingUp className="h-8 w-8 text-blue-600 mx-auto" />
+                <h4 className="font-semibold">Process Scalable</h4>
+                <p className="text-sm text-muted-foreground">Montée en charge automatique sans dégradation de qualité</p>
               </div>
 
-              <div className="text-center space-y-2">
-                <Users className="h-8 w-8 text-orange-600 mx-auto" />
-                <div className="text-2xl font-bold text-orange-600">+40%</div>
-                <div className="text-sm text-muted-foreground">Conversion</div>
+              <div className="text-center space-y-3">
+                <Database className="h-8 w-8 text-purple-600 mx-auto" />
+                <h4 className="font-semibold">Intégration Native ATS</h4>
+                <p className="text-sm text-muted-foreground">Données structurées prêtes pour système de recrutement existant</p>
               </div>
             </div>
           </CardContent>

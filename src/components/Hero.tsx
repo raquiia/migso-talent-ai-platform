@@ -24,15 +24,15 @@ export const Hero = () => {
             </div>
             
             <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-              Trouvez les meilleurs
+              Valorisez vos
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 block">
-                talents PMO
+                compétences PMO
               </span>
             </h1>
             
             <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8 leading-relaxed">
-              Plateforme intelligente de recrutement avec évaluation IA, analyse de CV automatisée 
-              et matching précis des compétences PMO pour les entreprises innovantes.
+              Évaluation intelligente de vos compétences PMO avec feedback personnalisé, analyse automatisée 
+              de votre profil et accès aux meilleures opportunités de carrière.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">

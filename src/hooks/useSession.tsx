@@ -1,5 +1,7 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { v4 as uuidv4 } from 'uuid';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
 
 interface SessionData {
   personalInfo?: any;
@@ -24,16 +26,21 @@ interface SessionContextType {
   hasCompletedStep: (step: string) => boolean;
   startNewEvaluation: () => void;
   isSessionExpired: () => boolean;
+  resumeToken: string | null;
 }
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
 
-// Session expires after 24 hours
-const SESSION_EXPIRY_HOURS = 24;
+// Session expires after 7 days (matching DB default)
+const SESSION_EXPIRY_HOURS = 168; // 7 days
+const AUTO_SAVE_INTERVAL = 30000; // 30 seconds
 
 export const SessionProvider = ({ children }: { children: React.ReactNode }) => {
   const [sessionId, setSessionId] = useState<string>('');
   const [sessionData, setSessionData] = useState<SessionData>({});
+  const [resumeToken, setResumeToken] = useState<string | null>(null);
+  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [completedSteps, setCompletedSteps] = useState<string[]>([]);
 
   const isSessionExpired = (): boolean => {
     const storedData = localStorage.getItem('candidateSessionData');
@@ -136,10 +143,82 @@ export const SessionProvider = ({ children }: { children: React.ReactNode }) => 
     }
   }, []);
 
+  // Auto-save to backend every 30 seconds
+  const autoSaveToBackend = async () => {
+    if (!sessionData.personalInfo?.email) {
+      console.log('⏭️ Skipping auto-save: no email yet');
+      return;
+    }
+
+    try {
+      console.log('💾 Auto-saving session to backend...');
+      const { data, error } = await supabase.functions.invoke('auto-save-session', {
+        body: {
+          sessionId,
+          email: sessionData.personalInfo.email,
+          formData: sessionData,
+          currentStep: getCurrentStep(),
+          completedSteps
+        }
+      });
+
+      if (error) throw error;
+      
+      if (data?.resumeToken && !resumeToken) {
+        setResumeToken(data.resumeToken);
+        localStorage.setItem('candidateResumeToken', data.resumeToken);
+      }
+      
+      console.log('✅ Auto-save successful');
+    } catch (error) {
+      console.error('❌ Auto-save failed:', error);
+      // Don't show error to user, just log it
+    }
+  };
+
+  // Get current step based on completed data
+  const getCurrentStep = (): string => {
+    if (!sessionData.personalInfo) return 'personal-info';
+    if (!sessionData.qualifications) return 'qualifications';
+    if (!sessionData.sectors) return 'sectors';
+    if (!sessionData.pmoSkills) return 'pmo-skills';
+    if (!sessionData.pmoExperience) return 'pmo-experience';
+    if (!sessionData.missionProjection) return 'mission-projection';
+    return 'mission-projection';
+  };
+
+  // Setup auto-save timer
+  useEffect(() => {
+    if (sessionData.personalInfo?.email) {
+      // Clear existing timer
+      if (autoSaveTimerRef.current) {
+        clearInterval(autoSaveTimerRef.current);
+      }
+
+      // Set up new timer
+      autoSaveTimerRef.current = setInterval(() => {
+        autoSaveToBackend();
+      }, AUTO_SAVE_INTERVAL);
+
+      // Cleanup on unmount
+      return () => {
+        if (autoSaveTimerRef.current) {
+          clearInterval(autoSaveTimerRef.current);
+        }
+      };
+    }
+  }, [sessionId, sessionData, completedSteps]);
+
   const updateSessionData = (section: keyof SessionData, data: any) => {
     setSessionData(prev => {
       const updated = { ...prev, [section]: data };
       localStorage.setItem('candidateSessionData', JSON.stringify(updated));
+      
+      // Update completed steps
+      if (!completedSteps.includes(section as string)) {
+        setCompletedSteps(prev => [...prev, section as string]);
+      }
+      
       return updated;
     });
   };
@@ -163,7 +242,8 @@ export const SessionProvider = ({ children }: { children: React.ReactNode }) => 
     clearSession,
     hasCompletedStep,
     startNewEvaluation,
-    isSessionExpired
+    isSessionExpired,
+    resumeToken
   };
 
   return (

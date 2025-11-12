@@ -46,6 +46,14 @@ const AIAnalysisSection = ({ candidate, onRefresh }: AIAnalysisSectionProps) => 
     }
 
     setIsAnalyzing(true);
+    
+    // Show processing toast
+    const processingToast = toast({
+      title: "Analyse en cours...",
+      description: "Le modèle IA analyse le CV avec Lovable AI Gateway (Gemini 2.5)",
+      duration: Infinity,
+    });
+
     try {
       const { data, error } = await supabase.functions.invoke('analyze-cv', {
         body: {
@@ -56,17 +64,22 @@ const AIAnalysisSection = ({ candidate, onRefresh }: AIAnalysisSectionProps) => 
 
       if (error) throw error;
 
+      processingToast.dismiss();
       toast({
-        title: "Analyse terminée",
-        description: "L'analyse IA a été générée avec succès"
+        title: "✅ Analyse terminée",
+        description: "L'analyse IA a été générée avec succès via Lovable AI",
       });
       
       onRefresh();
     } catch (error) {
+      processingToast.dismiss();
       console.error('Error generating analysis:', error);
+      
+      const errorMessage = error instanceof Error ? error.message : "Impossible de générer l'analyse IA";
+      
       toast({
         title: "Erreur",
-        description: "Impossible de générer l'analyse IA",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {

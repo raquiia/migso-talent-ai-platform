@@ -2,3 +2,27 @@ project_id = "moumaajdtyfvuyhvllph"
 
 [functions.evaluate-candidate]
 verify_jwt = false
+
+[functions.auto-save-session]
+verify_jwt = false
+
+[functions.resume-session]
+verify_jwt = false
+
+[functions.save-session-data]
+verify_jwt = false
+
+[functions.analyze-cv]
+verify_jwt = false
+
+[functions.extract-cv-text]
+verify_jwt = false
+
+[functions.sync-cv-data]
+verify_jwt = false
+
+[functions.voice-to-text]
+verify_jwt = false
+
+[functions.chat-completion]
+verify_jwt = false

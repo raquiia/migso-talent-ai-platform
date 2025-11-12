@@ -1,14 +1,35 @@
 import { useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import AdminTabs from "@/components/admin/AdminTabs";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { auditActions } from "@/lib/audit";
 
-// TEMPORAIRE: Accès admin sans authentification
-// À restaurer lors de l'implémentation du SSO Azure
 const AdminDashboard = () => {
+  const { isAdmin, loading } = useAdminCheck();
+
   // Log admin access
   useEffect(() => {
-    auditActions.adminLogin();
-  }, []);
+    if (isAdmin) {
+      auditActions.adminLogin();
+    }
+  }, [isAdmin]);
+
+  // Show loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary/5 to-secondary/5 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Vérification des permissions...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Redirect if not admin
+  if (!isAdmin) {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/5 to-secondary/5">

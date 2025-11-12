@@ -10,6 +10,7 @@ import {
   Brain, 
   MapPin, 
   Trophy,
+  Briefcase,
   ArrowRight,
   Clock,
   CheckCircle,
@@ -33,47 +34,38 @@ export const ProcessSection = () => {
     {
       number: 2,
       icon: GraduationCap,
-      title: "Qualifications & Expérience",
-      description: "Détaillez votre parcours académique, professionnel et vos certifications PMO",
-      duration: "4-5 min",
-      features: ["Diplômes et formations", "Méthodologies maîtrisées", "Outils techniques"],
+      title: "Profil & Secteurs",
+      description: "Votre parcours académique, méthodologies et secteurs d'intérêt en une seule étape",
+      duration: "5-6 min",
+      features: ["Formation et expérience", "Méthodologies et outils", "Choix des secteurs"],
       color: "accent"
     },
     {
       number: 3,
-      icon: Building,
-      title: "Secteurs d'Intérêt",
-      description: "Sélectionnez les industries qui vous passionnent pour un matching optimal",
-      duration: "1-2 min",
-      features: ["8 secteurs disponibles", "Sélection multiple", "Préférences personnalisées"],
+      icon: Brain,
+      title: "Compétences PMO",
+      description: "Auto-évaluez vos compétences PMO dans 5 domaines clés",
+      duration: "3-4 min",
+      features: ["5 domaines d'expertise", "Auto-évaluation guidée", "Analyse rapide"],
       color: "primary"
     },
     {
       number: 4,
-      icon: Brain,
-      title: "Compétences PMO",
-      description: "Auto-évaluez vos compétences et répondez à des cas pratiques concrets",
-      duration: "5-7 min",
-      features: ["5 domaines d'expertise", "Cas pratiques réels", "Auto-évaluation guidée"],
+      icon: Briefcase,
+      title: "Expérience Détaillée",
+      description: "Partagez votre expérience concrète en gestion de projet (+ cas pratique optionnel)",
+      duration: "4-5 min",
+      features: ["Projets gérés", "Budgets et équipes", "Cas pratique bonus"],
       color: "accent"
     },
     {
       number: 5,
       icon: MapPin,
       title: "Projection de Mission",
-      description: "Définissez vos préférences de mobilité, salaire et type de missions",
+      description: "Définissez vos préférences et objectifs professionnels",
       duration: "3-4 min",
       features: ["Préférences géographiques", "Fourchette salariale", "Mode de travail"],
       color: "primary"
-    },
-    {
-      number: 6,
-      icon: Trophy,
-      title: "Évaluation IA Finale",
-      description: "Recevez votre score PMO personnalisé et vos recommandations",
-      duration: "Instantané",
-      features: ["Score sur 100", "Analyse détaillée", "Recommandations carrière"],
-      color: "accent"
     }
   ];
 
@@ -98,7 +90,7 @@ export const ProcessSection = () => {
           </Badge>
           
           <h2 className="text-4xl font-bold mb-6">
-            6 étapes pour révéler votre{" "}
+            5 étapes pour révéler votre{" "}
             <span className="text-gradient-primary">potentiel PMO</span>
           </h2>
           
@@ -136,7 +128,7 @@ export const ProcessSection = () => {
           
           {/* Step Navigation */}
           <div className="flex justify-center mb-8">
-            <TabsList className="grid grid-cols-6 w-full max-w-4xl h-auto bg-muted/50">
+            <TabsList className="grid grid-cols-5 w-full max-w-4xl h-auto bg-muted/50">
               {steps.map((step, index) => {
                 const IconComponent = step.icon;
                 return (
@@ -194,7 +186,7 @@ export const ProcessSection = () => {
                                 variant={step.color === 'primary' ? 'default' : 'secondary'}
                                 className="mb-2"
                               >
-                                Étape {step.number} / 6
+                                Étape {step.number} / 5
                               </Badge>
                               <h3 className="text-2xl font-bold">{step.title}</h3>
                             </div>

@@ -178,11 +178,11 @@ const PMOSkills = () => {
                   Compétences PMO
                 </h1>
                 <p className="text-muted-foreground">
-                  Étape 4/7 - Évaluez votre niveau dans chaque domaine de compétence
+                  Étape 3/5 - Évaluez votre niveau dans chaque domaine de compétence
                 </p>
               </div>
             </div>
-            <Progress value={57} className="h-2 mb-4" />
+            <Progress value={60} className="h-2 mb-4" />
           </div>
 
           {/* Main Card */}

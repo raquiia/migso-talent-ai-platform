@@ -386,7 +386,7 @@ const PersonalInfo = () => {
       description: "Vos informations personnelles ont été enregistrées avec succès."
     });
     
-    navigate('/qualifications-info');
+    navigate('/profile-and-sectors');
   };
 
   // Auto-save to session every 30 seconds

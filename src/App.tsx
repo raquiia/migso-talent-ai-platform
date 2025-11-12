@@ -7,8 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { SessionProvider } from "@/hooks/useSession";
 import Index from "./pages/Index";
 import PersonalInfo from "./pages/PersonalInfo";
-import QualificationsInfo from "./pages/QualificationsInfo";
-import SectorsInfo from "./pages/SectorsInfo";
+import ProfileAndSectors from "./pages/ProfileAndSectors";
 import PMOSkills from "./pages/PMOSkills";
 import PMOExperience from "./pages/PMOExperience";
 import PMOCasePractique from "./pages/PMOCasePractique";
@@ -33,8 +32,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/personal-info" element={<PersonalInfo />} />
-            <Route path="/qualifications-info" element={<QualificationsInfo />} />
-            <Route path="/sectors-info" element={<SectorsInfo />} />
+            <Route path="/profile-and-sectors" element={<ProfileAndSectors />} />
             <Route path="/pmo-skills" element={<PMOSkills />} />
             <Route path="/pmo-experience" element={<PMOExperience />} />
             <Route path="/pmo-case-study" element={<PMOCasePractique />} />

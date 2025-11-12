@@ -281,11 +281,11 @@ const MissionProjection = () => {
                   Projection de mission
                 </h1>
                 <p className="text-muted-foreground">
-                  Étape 5/6 - Définissez vos préférences et objectifs professionnels
+                  Étape 5/5 - Définissez vos préférences et objectifs professionnels
                 </p>
               </div>
             </div>
-            <Progress value={83} className="h-2 mb-4" />
+            <Progress value={100} className="h-2 mb-4" />
           </div>
 
           {/* Profile Badges */}

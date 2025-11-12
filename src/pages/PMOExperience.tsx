@@ -131,6 +131,11 @@ const PMOExperience = () => {
     }
 
     updateSessionData('pmoExperience', formData);
+    navigate('/mission-projection');
+  };
+
+  const handleCaseStudy = () => {
+    updateSessionData('pmoExperience', formData);
     navigate('/pmo-case-study');
   };
 
@@ -162,7 +167,7 @@ const PMOExperience = () => {
                   Expérience PMO
                 </h1>
                 <p className="text-muted-foreground">
-                  Étape 5/7 - Partagez votre expérience concrète en gestion de projet
+                  Étape 4/5 - Partagez votre expérience concrète en gestion de projet
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -693,13 +698,23 @@ const PMOExperience = () => {
                   Précédent
                 </Button>
 
-                <Button
-                  onClick={handleContinue}
-                  className="btn-hero flex items-center gap-2"
-                >
-                  Continuer
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={handleCaseStudy}
+                    className="flex items-center gap-2"
+                  >
+                    📝 Cas pratique (optionnel)
+                  </Button>
+
+                  <Button
+                    onClick={handleContinue}
+                    className="btn-hero flex items-center gap-2"
+                  >
+                    Continuer
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>

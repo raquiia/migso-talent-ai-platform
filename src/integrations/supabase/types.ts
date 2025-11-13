@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.3 (519615d)"
@@ -86,6 +86,48 @@ export type Database = {
           max_salary_annual?: number
           min_salary_annual?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      candidate_sessions: {
+        Row: {
+          completed_steps: string[] | null
+          created_at: string | null
+          current_step: string | null
+          email: string
+          expires_at: string | null
+          form_data: Json
+          id: string
+          last_activity_at: string | null
+          resume_token: string | null
+          session_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          completed_steps?: string[] | null
+          created_at?: string | null
+          current_step?: string | null
+          email: string
+          expires_at?: string | null
+          form_data?: Json
+          id?: string
+          last_activity_at?: string | null
+          resume_token?: string | null
+          session_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          completed_steps?: string[] | null
+          created_at?: string | null
+          current_step?: string | null
+          email?: string
+          expires_at?: string | null
+          form_data?: Json
+          id?: string
+          last_activity_at?: string | null
+          resume_token?: string | null
+          session_id?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -500,20 +542,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cleanup_expired_sessions: { Args: never; Returns: number }
       insert_audit_log: {
         Args: {
           p_action: string
-          p_target_type: string
-          p_target_id?: string
           p_details?: string
           p_ip_address?: string
+          p_target_id?: string
+          p_target_type: string
         }
         Returns: string
       }
-      is_admin: {
-        Args: { user_id: string }
-        Returns: boolean
-      }
+      is_admin: { Args: { user_id: string }; Returns: boolean }
     }
     Enums: {
       communication_frequency_type: "daily" | "weekly" | "bi_weekly" | "monthly"

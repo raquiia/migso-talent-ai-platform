@@ -20,6 +20,7 @@ import ApplicationSummary from "./pages/ApplicationSummary";
 import Documentation from "./pages/Documentation";
 import BusinessPresentation from "./pages/BusinessPresentation";
 import Auth from "./pages/Auth";
+import AccessDenied from "./pages/AccessDenied";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,6 +48,7 @@ const App = () => (
               <Route path="/application-summary/:candidateId" element={<ApplicationSummary />} />
               <Route path="/documentation" element={<Documentation />} />
               <Route path="/business-presentation" element={<BusinessPresentation />} />
+              <Route path="/access-denied" element={<AccessDenied />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

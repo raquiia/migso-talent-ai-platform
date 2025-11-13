@@ -32,9 +32,9 @@ const AdminDashboard = () => {
     return <Navigate to="/auth" replace />;
   }
 
-  // Redirect to home if authenticated but not admin
+  // Redirect to access denied page if authenticated but not admin
   if (!isAdmin) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/access-denied" replace />;
   }
 
   return (

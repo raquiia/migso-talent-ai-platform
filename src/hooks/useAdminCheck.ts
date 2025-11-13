@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 export const useAdminCheck = () => {
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -12,9 +13,12 @@ export const useAdminCheck = () => {
         
         if (!user) {
           setIsAdmin(false);
+          setIsAuthenticated(false);
           setLoading(false);
           return;
         }
+
+        setIsAuthenticated(true);
 
         const { data, error } = await supabase
           .from('user_roles')
@@ -30,6 +34,7 @@ export const useAdminCheck = () => {
       } catch (error) {
         console.error('Error checking admin status:', error);
         setIsAdmin(false);
+        setIsAuthenticated(false);
       } finally {
         setLoading(false);
       }
@@ -38,5 +43,5 @@ export const useAdminCheck = () => {
     checkAdminStatus();
   }, []);
 
-  return { isAdmin, loading };
+  return { isAdmin, isAuthenticated, loading };
 };

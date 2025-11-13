@@ -5,7 +5,7 @@ import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { auditActions } from "@/lib/audit";
 
 const AdminDashboard = () => {
-  const { isAdmin, loading } = useAdminCheck();
+  const { isAdmin, isAuthenticated, loading } = useAdminCheck();
 
   // Log admin access
   useEffect(() => {
@@ -26,7 +26,12 @@ const AdminDashboard = () => {
     );
   }
 
-  // Redirect if not admin
+  // Redirect to auth if not authenticated
+  if (!isAuthenticated) {
+    return <Navigate to="/auth" replace />;
+  }
+
+  // Redirect to home if authenticated but not admin
   if (!isAdmin) {
     return <Navigate to="/" replace />;
   }

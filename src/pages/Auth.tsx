@@ -75,10 +75,28 @@ const Auth = () => {
         const { error } = await signIn(formData.email, formData.password);
         
         if (error) {
+          // Enhanced error messages
+          let errorTitle = "Erreur de connexion";
+          let errorDescription = error.message;
+          
+          if (error.message.includes("Invalid login credentials")) {
+            errorTitle = "Identifiants incorrects";
+            errorDescription = "L'email ou le mot de passe est incorrect. Si vous avez oublié votre mot de passe, utilisez le lien ci-dessous.";
+          } else if (error.message.includes("Email not confirmed")) {
+            errorTitle = "Email non confirmé";
+            errorDescription = "Veuillez vérifier votre boîte email et cliquer sur le lien de confirmation.";
+          }
+          
           toast({
-            title: "Erreur de connexion",
-            description: error.message,
-            variant: "destructive"
+            title: errorTitle,
+            description: errorDescription,
+            variant: "destructive",
+            duration: 6000
+          });
+          
+          console.log('[Auth] Login error (non-sensitive):', { 
+            errorType: error.message.includes("Invalid") ? "invalid_credentials" : "other",
+            timestamp: new Date().toISOString() 
           });
         } else {
           // Check if user is admin
@@ -275,14 +293,15 @@ const Auth = () => {
             </form>
 
             {!isSignUp && (
-              <div className="mt-4 text-center">
-                <button
+              <div className="mt-4">
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => navigate("/forgot-password")}
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                  className="w-full"
                 >
                   Mot de passe oublié ?
-                </button>
+                </Button>
               </div>
             )}
 

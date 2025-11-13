@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import AdminTabs from "@/components/admin/AdminTabs";
+import PasswordChangeCard from "@/components/admin/PasswordChangeCard";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { auditActions } from "@/lib/audit";
 
@@ -47,6 +48,8 @@ const AdminDashboard = () => {
             Gestion des candidats et analyse des données
           </p>
         </div>
+        
+        <PasswordChangeCard />
         
         <AdminTabs />
       </div>

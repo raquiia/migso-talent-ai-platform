@@ -1,10 +1,67 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
+import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Input validation schemas
+const PersonalInfoSchema = z.object({
+  email: z.string().email().max(255),
+  first_name: z.string().min(1).max(100).trim().optional(),
+  last_name: z.string().min(1).max(100).trim().optional(),
+  full_name: z.string().max(200).trim().optional(),
+  phone: z.string().max(50).trim().optional(),
+  current_company: z.string().max(200).trim().optional(),
+  last_position: z.string().max(200).trim().optional(),
+  linkedin_profile: z.string().url().max(500).optional().or(z.literal('')),
+  current_location: z.string().max(200).trim().optional(),
+  country: z.string().max(50).trim().optional(),
+  city: z.string().max(100).trim().optional(),
+  postal_code: z.string().max(20).trim().optional(),
+  street: z.string().max(300).trim().optional(),
+  address_complement: z.string().max(300).trim().optional(),
+}).passthrough();
+
+const SessionDataSchema = z.object({
+  personalInfo: PersonalInfoSchema.optional(),
+  qualifications: z.object({
+    education_level: z.string().max(100).optional(),
+    education_field: z.string().max(200).optional(),
+    diploma_title: z.string().max(200).optional(),
+    diploma_school: z.string().max(200).optional(),
+    diploma_year: z.string().max(10).optional(),
+  }).passthrough().optional(),
+  sectors: z.object({
+    selectedSectors: z.array(z.string().max(100)).max(20).optional(),
+  }).passthrough().optional(),
+  pmoSkills: z.object({
+    skills: z.record(z.number().min(0).max(10)).optional(),
+    essay: z.string().max(5000).optional(),
+  }).passthrough().optional(),
+  pmoExperience: z.object({
+    projectMethodology: z.string().max(100).optional(),
+    largestProjectBudget: z.union([z.string(), z.number()]).optional(),
+    teamSizeManaged: z.union([z.string(), z.number()]).optional(),
+    internationalExperience: z.union([z.string(), z.boolean()]).optional(),
+    remoteTeamExperience: z.union([z.string(), z.boolean()]).optional(),
+    stakeholderCommunicationFrequency: z.string().max(100).optional(),
+    certificationPmp: z.boolean().optional(),
+    certificationPrince2: z.boolean().optional(),
+    certificationOther: z.string().max(200).optional(),
+  }).passthrough().optional(),
+  missionProjection: z.object({
+    availability: z.string().optional(),
+    salary: z.number().positive().max(10000000).optional(),
+    locations: z.array(z.string().max(100)).max(20).optional(),
+    work_mode: z.string().max(50).optional(),
+  }).passthrough().optional(),
+  caseStudyResults: z.any().optional(),
+  cvAnalysis: z.any().optional(),
+  gdprConsent: z.boolean().optional(),
+}).passthrough();
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -18,11 +75,25 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { sessionData } = await req.json();
+    const rawData = await req.json();
     
-    if (!sessionData) {
-      throw new Error('Session data is required');
+    // Validate input
+    const validationResult = z.object({
+      sessionData: SessionDataSchema
+    }).safeParse(rawData);
+    
+    if (!validationResult.success) {
+      console.error('❌ Validation error:', validationResult.error.format());
+      return new Response(JSON.stringify({
+        error: 'Invalid session data',
+        details: validationResult.error.format()
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
+
+    const { sessionData } = validationResult.data;
 
     console.log('💾 Saving session data:', {
       hasPersonalInfo: !!sessionData.personalInfo,

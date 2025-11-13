@@ -1,11 +1,22 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
+import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Input validation schema
+const MessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().min(1).max(10000, "Message content exceeds maximum length")
+});
+
+const AdminChatRequestSchema = z.object({
+  messages: z.array(MessageSchema).min(1, "At least one message is required").max(50, "Too many messages")
+});
 
 interface Message {
   role: 'user' | 'assistant';
@@ -28,12 +39,23 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    const { messages }: { messages: Message[] } = await req.json();
-    console.log('Messages received:', messages.length);
-
-    if (!messages || messages.length === 0) {
-      throw new Error('Messages are required');
+    // Parse and validate input
+    const rawData = await req.json();
+    const validationResult = AdminChatRequestSchema.safeParse(rawData);
+    
+    if (!validationResult.success) {
+      console.error('❌ Validation error:', validationResult.error.format());
+      return new Response(JSON.stringify({
+        error: 'Invalid request data',
+        details: validationResult.error.format()
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
+
+    const { messages } = validationResult.data;
+    console.log('Messages received:', messages.length);
 
     // Initialize Supabase client for accessing candidate data
     const supabase = createClient(

@@ -1,9 +1,29 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3'
+import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
+
+// Input validation schema
+const EvaluationRequestSchema = z.object({
+  workMode: z.enum(['remote', 'hybrid', 'onsite'], {
+    errorMap: () => ({ message: "Work mode must be 'remote', 'hybrid', or 'onsite'" })
+  }),
+  primaryCity: z.string().min(1).max(100).trim(),
+  primaryCountry: z.string().length(2).trim(), // ISO country code
+  secondaryCity: z.string().max(100).trim().optional(),
+  secondaryCountry: z.string().length(2).trim().optional(),
+  salary: z.number().positive().max(10000000, "Salary exceeds maximum limit"),
+  sessionData: z.object({
+    cvAnalysis: z.object({
+      pmoCompatibilityScore: z.object({
+        overallScore: z.number().min(0).max(100).optional()
+      }).optional()
+    }).optional()
+  }).passthrough() // Allow additional fields but validate structure
+})
 
 interface EvaluationRequest {
   workMode: string;
@@ -35,6 +55,21 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
+    // Parse and validate input
+    const rawData = await req.json();
+    const validationResult = EvaluationRequestSchema.safeParse(rawData);
+    
+    if (!validationResult.success) {
+      console.error('❌ Validation error:', validationResult.error.format());
+      return new Response(JSON.stringify({
+        error: 'Invalid input data',
+        details: validationResult.error.format()
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const {
       workMode,
       primaryCity,
@@ -43,7 +78,7 @@ Deno.serve(async (req) => {
       secondaryCountry,
       salary,
       sessionData
-    }: EvaluationRequest = await req.json();
+    } = validationResult.data;
 
     console.log('Evaluating candidate:', {
       workMode,

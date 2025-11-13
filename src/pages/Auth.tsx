@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 import { Loader2, Mail, Lock, User, FileText } from 'lucide-react';
 
 const Auth = () => {
@@ -80,7 +81,24 @@ const Auth = () => {
             variant: "destructive"
           });
         } else {
-          navigate('/personal-info');
+          // Check if user is admin
+          const { data: { user } } = await supabase.auth.getUser();
+          
+          if (user) {
+            const { data: roleData } = await supabase
+              .from('user_roles')
+              .select('role')
+              .eq('user_id', user.id)
+              .single();
+            
+            if (roleData?.role === 'admin') {
+              navigate('/admin');
+            } else {
+              navigate('/personal-info');
+            }
+          } else {
+            navigate('/personal-info');
+          }
         }
       }
     } catch (error) {

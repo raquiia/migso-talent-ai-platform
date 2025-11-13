@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BrandBanner } from "@/components/BrandBanner";
 import { 
   User, 
   GraduationCap, 
@@ -270,6 +271,9 @@ export const ProcessSection = () => {
             </Button>
           </div>
         </Tabs>
+
+        {/* Brand Banner */}
+        <BrandBanner />
 
         {/* Bottom CTA */}
         <div className="text-center mt-16 animate-fade-in">

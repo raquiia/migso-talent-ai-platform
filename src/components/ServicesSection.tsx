@@ -24,11 +24,11 @@ export const ServicesSection = () => {
     {
       icon: Brain,
       title: "Analyse IA Avancée",
-      description: "Scoring précis de votre profil PMO par algorithme GPT-4.",
+      description: "Scoring précis par Intelligence Artificielle Avancée MI-GSO PCUBED.",
       features: ["Auto-extraction", "Score/100"],
       highlight: "IA",
       details: {
-        fullDescription: "Notre IA GPT-4 analyse votre CV et vos réponses pour générer un score PMO précis. L'algorithme évalue vos compétences techniques, managériales et méthodologiques selon les standards du marché.",
+        fullDescription: "Notre Intelligence Artificielle Avancée analyse votre CV et vos réponses pour générer un score PMO précis. L'algorithme MI-GSO PCUBED évalue vos compétences techniques, managériales et méthodologiques selon les standards du marché, calibré sur 15 ans d'expertise conseil.",
         fullFeatures: ["Extraction automatique des données CV", "Analyse sémantique des compétences", "Score de compatibilité /100", "Recommandations personnalisées", "Benchmarking sectoriel"],
         example: "Exemple : Upload de CV → Score 87/100 en gestion de projets IT avec recommandations pour améliorer la certification PMP",
         benefit: "Économisez 2h d'évaluation manuelle avec une précision de 94%"
@@ -113,11 +113,11 @@ export const ServicesSection = () => {
           </Badge>
           
           <h2 className="text-2xl font-bold mb-3">
-            Plateforme <span className="text-gradient-primary">IA</span> pour PMO
+            Plateforme <span className="text-gradient-primary">IA</span> MI-GSO PCUBED pour PMO
           </h2>
           
           <p className="text-sm text-muted-foreground">
-            Révolutionnez votre carrière avec l'IA de pointe
+            Excellence et innovation au service de votre carrière PMO
           </p>
         </div>
 

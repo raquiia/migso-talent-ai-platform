@@ -19,20 +19,21 @@ export const Hero = () => {
           <div className="text-center mb-16">
             <div className="flex justify-center mb-6">
               <Badge variant="secondary" className="bg-blue-100 text-blue-800 px-4 py-2">
-                🚀 Plateforme de Recrutement PMO
+                🚀 MI-GSO PCUBED | Recrutement PMO Nouvelle Génération
               </Badge>
             </div>
             
             <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-              Bienvenue
+              Rejoignez MI-GSO PCUBED
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 block">
-                compétences PMO
+                Excellence en Management de Projet
               </span>
             </h1>
             
             <p className="text-xl text-gray-600 max-w-3xl mx-auto mb-8 leading-relaxed">
-              Évaluation intelligente de vos compétences PMO avec feedback personnalisé, analyse automatisée 
-              de votre profil et accès aux meilleures opportunités de carrière.
+              MI-GSO PCUBED, leader mondial du conseil en management de projet, recherche les meilleurs talents PMO. 
+              Bénéficiez d'une évaluation intelligente de vos compétences par IA et accédez à des missions 
+              d'excellence auprès de nos clients grands comptes.
             </p>
             
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -56,7 +57,7 @@ export const Hero = () => {
                   Candidature Simplifiée
                 </h3>
                 <p className="text-gray-600 leading-relaxed">
-                  Processus de candidature intuitif avec assistance IA et dictée vocale pour une expérience optimale.
+                  Processus de candidature intuitif MI-GSO PCUBED avec assistance IA et dictée vocale pour une expérience optimale et rapide.
                 </p>
               </CardContent>
             </Card>
@@ -70,7 +71,7 @@ export const Hero = () => {
                   Analyse IA Avancée
                 </h3>
                 <p className="text-gray-600 leading-relaxed">
-                  Évaluation automatique des CV et compétences PMO avec scoring intelligent et recommandations personnalisées.
+                  Scoring précis de votre profil PMO par les algorithmes d'IA de MI-GSO PCUBED, calibrés sur 15 ans d'expertise conseil en management de projet.
                 </p>
               </CardContent>
             </Card>

@@ -90,13 +90,13 @@ export const ProcessSection = () => {
           </Badge>
           
           <h2 className="text-4xl font-bold mb-6">
-            5 étapes pour révéler votre{" "}
-            <span className="text-gradient-primary">potentiel PMO</span>
+            Le processus d'évaluation{" "}
+            <span className="text-gradient-primary">MI-GSO PCUBED</span>
           </h2>
           
           <p className="text-xl text-muted-foreground leading-relaxed">
-            Notre processus d'évaluation structuré combine expertise métier 
-            et intelligence artificielle pour un diagnostic précis de vos compétences.
+            Notre méthodologie propriétaire combine 15 ans d'expertise conseil en management de projet 
+            et intelligence artificielle avancée pour un diagnostic précis de vos compétences PMO.
           </p>
         </div>
 
@@ -275,11 +275,11 @@ export const ProcessSection = () => {
         <div className="text-center mt-16 animate-fade-in">
           <div className="max-w-2xl mx-auto space-y-6">
             <h3 className="text-2xl font-bold">
-              Prêt à commencer votre évaluation ?
+              Prêt à rejoindre MI-GSO PCUBED ?
             </h3>
             <p className="text-muted-foreground">
-              Le processus complet prend 15-20 minutes. Vous pouvez sauvegarder 
-              et reprendre à tout moment.
+              Le processus d'évaluation complet prend 15-20 minutes. Vous pouvez sauvegarder 
+              et reprendre à tout moment. Accédez ensuite aux meilleures missions PMO.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <Button size="lg" className="btn-hero px-8">

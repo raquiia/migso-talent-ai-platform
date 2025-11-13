@@ -6,7 +6,8 @@ import {
   BarChart3, 
   FileSearch, 
   UserCog, 
-  Shield 
+  Shield,
+  Sparkles
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import CandidatesTab from "./CandidatesTab";
@@ -15,13 +16,14 @@ import AnalyticsTab from "./AnalyticsTab";
 import AuditLogsTab from "./AuditLogsTab";
 import PermissionsTab from "./PermissionsTab";
 import GDPRTab from "./GDPRTab";
+import AdminAIChatTab from "./AdminAIChatTab";
 
 const AdminTabs = () => {
   const [deletedCount, setDeletedCount] = useState(0);
 
   return (
     <Tabs defaultValue="candidates" className="w-full">
-      <TabsList className="grid w-full grid-cols-6 bg-white/50 backdrop-blur-sm border">
+      <TabsList className="grid w-full grid-cols-7 bg-white/50 backdrop-blur-sm border">
         <TabsTrigger value="candidates" className="flex items-center gap-2">
           <Users className="h-4 w-4" />
           <span className="hidden sm:inline">Candidats</span>
@@ -56,6 +58,11 @@ const AdminTabs = () => {
           <Shield className="h-4 w-4" />
           <span className="hidden sm:inline">RGPD</span>
         </TabsTrigger>
+        
+        <TabsTrigger value="ai-chat" className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4" />
+          <span className="hidden sm:inline">Assistant IA</span>
+        </TabsTrigger>
       </TabsList>
 
       <div className="mt-6">
@@ -81,6 +88,10 @@ const AdminTabs = () => {
 
         <TabsContent value="gdpr" className="space-y-6">
           <GDPRTab />
+        </TabsContent>
+
+        <TabsContent value="ai-chat" className="space-y-6">
+          <AdminAIChatTab />
         </TabsContent>
       </div>
     </Tabs>

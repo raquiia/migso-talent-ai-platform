@@ -20,6 +20,8 @@ import ApplicationSummary from "./pages/ApplicationSummary";
 import Documentation from "./pages/Documentation";
 import BusinessPresentation from "./pages/BusinessPresentation";
 import Auth from "./pages/Auth";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import AccessDenied from "./pages/AccessDenied";
 import NotFound from "./pages/NotFound";
 
@@ -36,6 +38,8 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/personal-info" element={<PersonalInfo />} />
               <Route path="/profile-and-sectors" element={<ProfileAndSectors />} />
               <Route path="/pmo-skills" element={<PMOSkills />} />

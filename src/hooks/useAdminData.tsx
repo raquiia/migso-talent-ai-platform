@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -310,10 +310,10 @@ export const useAdminData = () => {
     fetchCandidates();
   }, []);
 
-  const refreshData = () => {
+  const refreshData = useCallback(() => {
     console.log('refreshData: Refreshing candidates data...');
     fetchCandidates();
-  };
+  }, []);
 
   return {
     candidates,

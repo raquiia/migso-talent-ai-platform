@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,9 +17,16 @@ import GeographicalAnalytics from "./GeographicalAnalytics";
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))', 'hsl(var(--destructive))', 'hsl(var(--warning))'];
 
 const AnalyticsTab = () => {
-  const { candidates } = useAdminData();
+  const { candidates, refreshData } = useAdminData();
   const [timeRange, setTimeRange] = useState('30d');
   const [minCandidatesPerLocation, setMinCandidatesPerLocation] = useState(3);
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
+  const [trends, setTrends] = useState({
+    candidatesChange: 0,
+    todayChange: 0,
+    acceptanceChange: 0
+  });
   const [analytics, setAnalytics] = useState({
     // Dashboard temps réel
     realTime: {
@@ -163,6 +171,45 @@ const AnalyticsTab = () => {
       };
     });
   };
+
+  // Setup real-time subscription
+  useEffect(() => {
+    console.log('Setting up realtime subscription for profiles...');
+    
+    const channel = supabase
+      .channel('analytics-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'profiles'
+        },
+        (payload) => {
+          console.log('Realtime update received:', payload);
+          setLastUpdate(new Date());
+          refreshData();
+          
+          // Calculate trend (simple increment for now)
+          if (payload.eventType === 'INSERT') {
+            setTrends(prev => ({
+              ...prev,
+              candidatesChange: prev.candidatesChange + 1,
+              todayChange: prev.todayChange + 1
+            }));
+          }
+        }
+      )
+      .subscribe((status) => {
+        console.log('Realtime status:', status);
+        setRealtimeConnected(status === 'SUBSCRIBED');
+      });
+
+    return () => {
+      console.log('Cleaning up realtime subscription');
+      supabase.removeChannel(channel);
+    };
+  }, [refreshData]);
 
   useEffect(() => {
     if (!candidates || candidates.length === 0) {
@@ -336,6 +383,26 @@ const AnalyticsTab = () => {
 
   return (
     <div className="space-y-6">
+      {/* Status bar avec realtime */}
+      <div className="flex items-center justify-between p-4 bg-gradient-to-r from-primary/10 via-secondary/10 to-accent/10 rounded-lg border-2 border-primary/20">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <div className={`w-2 h-2 rounded-full ${realtimeConnected ? 'bg-success animate-pulse' : 'bg-destructive'}`} />
+            <span className="text-sm font-medium">
+              {realtimeConnected ? 'Temps réel activé' : 'Connexion...'}
+            </span>
+          </div>
+          <div className="h-4 w-px bg-border" />
+          <span className="text-sm text-muted-foreground">
+            Dernière mise à jour: {lastUpdate.toLocaleTimeString('fr-FR')}
+          </span>
+        </div>
+        <Badge variant="outline" className="gap-2">
+          <BarChart3 className="h-3 w-3" />
+          Dashboard Analytics en Direct
+        </Badge>
+      </div>
+
       {/* Contrôles et filtres */}
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-muted/20 rounded-lg">
         <div className="flex items-center gap-4">
@@ -382,58 +449,108 @@ const AnalyticsTab = () => {
 
       {/* KPIs temps réel */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        <Card>
+        <Card className="relative overflow-hidden border-2 hover:border-warning/50 transition-colors">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-warning/5 rounded-full blur-2xl" />
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">En attente</CardTitle>
-            <Clock className="h-4 w-4 text-warning" />
+            <div className="p-2 rounded-lg bg-warning/10">
+              <Clock className="h-4 w-4 text-warning" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-warning">{analytics.realTime.pendingApplications}</div>
-            <p className="text-xs text-muted-foreground">Candidatures à traiter</p>
+            <div className="text-3xl font-bold text-warning animate-pulse">
+              {analytics.realTime.pendingApplications}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Candidatures à traiter</p>
+            {analytics.realTime.pendingApplications > 0 && (
+              <Progress value={(analytics.realTime.pendingApplications / analytics.kpis.totalCandidates) * 100} className="h-1 mt-2" />
+            )}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="relative overflow-hidden border-2 hover:border-primary/50 transition-colors">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full blur-2xl" />
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Aujourd'hui</CardTitle>
-            <TrendingUp className="h-4 w-4 text-primary" />
+            <div className="p-2 rounded-lg bg-primary/10">
+              <TrendingUp className="h-4 w-4 text-primary" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{analytics.realTime.todayApplications}</div>
-            <p className="text-xs text-muted-foreground">Nouvelles candidatures</p>
+            <div className="flex items-baseline gap-2">
+              <div className="text-3xl font-bold">{analytics.realTime.todayApplications}</div>
+              {trends.todayChange > 0 && (
+                <Badge variant="default" className="gap-1 animate-in slide-in-from-bottom">
+                  <TrendingUp className="h-3 w-3" />
+                  +{trends.todayChange}
+                </Badge>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">Nouvelles candidatures</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="relative overflow-hidden border-2 hover:border-success/50 transition-colors">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-success/5 rounded-full blur-2xl" />
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Taux d'acceptation</CardTitle>
-            <CheckCircle className="h-4 w-4 text-success" />
+            <div className="p-2 rounded-lg bg-success/10">
+              <CheckCircle className="h-4 w-4 text-success" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-success">{analytics.kpis.acceptanceRate}%</div>
-            <p className="text-xs text-muted-foreground">Candidats validés</p>
+            <div className="text-3xl font-bold text-success">{analytics.kpis.acceptanceRate}%</div>
+            <p className="text-xs text-muted-foreground mt-1">Candidats validés</p>
+            <div className="mt-2 flex items-center gap-2">
+              <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-gradient-to-r from-success to-success/60 transition-all duration-500"
+                  style={{ width: `${analytics.kpis.acceptanceRate}%` }}
+                />
+              </div>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="relative overflow-hidden border-2 hover:border-accent/50 transition-colors">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-accent/5 rounded-full blur-2xl" />
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Temps moyen</CardTitle>
-            <Timer className="h-4 w-4 text-muted-foreground" />
+            <div className="p-2 rounded-lg bg-accent/10">
+              <Timer className="h-4 w-4 text-accent" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{analytics.kpis.avgProcessingTime}h</div>
-            <p className="text-xs text-muted-foreground">Traitement complet</p>
+            <div className="text-3xl font-bold">{analytics.kpis.avgProcessingTime}h</div>
+            <p className="text-xs text-muted-foreground mt-1">Traitement complet</p>
+            {analytics.kpis.avgProcessingTime <= 24 && (
+              <Badge variant="outline" className="mt-2 gap-1">
+                <Zap className="h-3 w-3" />
+                Rapide
+              </Badge>
+            )}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="relative overflow-hidden border-2 hover:border-primary/50 transition-colors">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full blur-2xl" />
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Indice qualité</CardTitle>
-            <Star className="h-4 w-4 text-primary" />
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Star className="h-4 w-4 text-primary" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{analytics.kpis.qualityIndex}/100</div>
-            <p className="text-xs text-muted-foreground">Score composite</p>
+            <div className="text-3xl font-bold text-primary">{analytics.kpis.qualityIndex}/100</div>
+            <p className="text-xs text-muted-foreground mt-1">Score composite</p>
+            <div className="mt-2 flex items-center gap-1">
+              {[...Array(5)].map((_, i) => (
+                <Star 
+                  key={i}
+                  className={`h-3 w-3 ${i < Math.round(analytics.kpis.qualityIndex / 20) ? 'fill-primary text-primary' : 'text-muted'}`}
+                />
+              ))}
+            </div>
           </CardContent>
         </Card>
       </div>
